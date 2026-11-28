@@ -7,6 +7,7 @@ import { LOCATIONS_PATH, hasHub, hubPath, publishedHubs, serviceableCities } fro
 import { CITY_HUBS, cityHub } from "../data/cityHubs";
 import { GUIDES, GUIDES_PATH } from "../data/guides";
 import { IMAGE_SITEMAP_NS, productImages, urlEntry } from "../data/imageSitemap";
+import { CORPORATE_FLORAL_GIFTING_LINK } from "../data/navigation";
 
 // Prerendered — built once at build time from the exact same real data
 // every other page already uses, not a second, parallel catalogue.
@@ -39,6 +40,7 @@ export const prerender = true;
 const staticPages = [
   "/",
   "/custom-orders",
+  CORPORATE_FLORAL_GIFTING_LINK.href,
   "/about",
   "/occasions",
   "/shipping",

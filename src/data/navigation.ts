@@ -23,6 +23,7 @@ export type NavItem = { label: string; href: string; links?: NavLink[]; extra?: 
 export const POOJA_FLOWERS_LINK: NavLink = { label: "Pooja flowers", href: "/categories/pooja-flowers" };
 // Vehicle flower decoration (src/data/carDecoration.ts), a collection link like Pooja flowers.
 export const CAR_DECORATION_LINK: NavLink = { label: "Car decoration", href: "/categories/car-decoration" };
+export const CORPORATE_FLORAL_GIFTING_LINK: NavLink = { label: "Corporate Floral Gifting", href: "/categories/corporate-floral-gifting" };
 // The whole public flower catalogue. Linked first.
 export const ALL_FLOWERS_LINK: NavLink = { label: "All flowers", href: "/categories/all-flowers" };
 
@@ -36,6 +37,7 @@ const shopLinks: NavLink[] = [
   ...readyCategories().flatMap((category) => [{ label: `All ${category.label.toLowerCase()}`, href: category.href }, ...groupLinks(category.id, category.href)]),
   POOJA_FLOWERS_LINK,
   CAR_DECORATION_LINK,
+  CORPORATE_FLORAL_GIFTING_LINK,
   // Local preview only: the garland drafts, clearly labelled.
   ...(GARLAND_PREVIEW ? [{ label: "Garlands / Poola Mala — draft preview", href: "/categories/garlands" }] : []),
 ];
