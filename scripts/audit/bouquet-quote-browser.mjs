@@ -86,7 +86,8 @@ try {
     const label = (await all.textContent())?.trim() ?? '';
     const count = Number(label.match(/(\d+)/)?.[1]);
     await all.tap();
-    await page.waitForLoadState('networkidle');
+    await page.waitForURL(/collection=all-bouquets/);
+    await page.waitForFunction(() => /^All \d+ products/.test(document.querySelector('[data-shop-summary]')?.textContent ?? ''), null, { timeout: 15000 }).catch(() => {});
     const national = await (await ctx.newPage()).goto(`${base}/categories/bouquets`).then(async (response) => {
       const html = await response.text();
       return new Set([...html.split('<main')[1].matchAll(/href="\/products\/([a-z0-9-]+)/g)].map((m) => m[1])).size;
@@ -98,7 +99,8 @@ try {
     const featured = page.locator('[data-shop-collection="bouquets"]');
     await featured.scrollIntoViewIfNeeded();
     await featured.tap();
-    await page.waitForTimeout(800);
+    await page.waitForURL(/collection=bouquets(&|$)/);
+    await page.waitForFunction(() => /^All \d+ products/.test(document.querySelector('[data-shop-summary]')?.textContent ?? ''), null, { timeout: 15000 }).catch(() => {});
     const after = (await page.locator('[data-shop-summary]').textContent()) ?? '';
     check('Bengaluru shop: switching to the featured collection works on a phone', new URL(page.url()).searchParams.get('collection') === 'bouquets' && /All \d+ products/.test(after) && !after.includes(`All ${national} `), after.trim());
   }
