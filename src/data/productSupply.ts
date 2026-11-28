@@ -120,6 +120,9 @@ export const PRODUCT_IDENTITY: Record<string, string> = {
   "pink-gerbera-posy-ribbon-bows": "Gerbera posy with ribbon bows",
   "mixed-posy-ribbon-frame-car-decoration": "Posy with a ribbon-framed windscreen",
   "gerbera-crescent-bonnet-spray": "Crescent-shaped bonnet spray",
+  "white-lily-eucalyptus-bonnet-garland": "White lily and eucalyptus bonnet garland",
+  "pastel-rose-gypsophila-car-decoration": "Pastel rose line with mirror posies",
+  "marigold-rose-bonnet-carpet": "Flower carpet with a marigold border",
 };
 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1).toLowerCase().replace(/\basiatic\b/g, "Asiatic");

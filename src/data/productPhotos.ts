@@ -50,6 +50,9 @@ export const PHOTO_DESCRIPTIONS: Record<string, string> = {
   "/images/car-decoration/pink-gerbera-posy-ribbon-bows.webp": "A round posy of pink gerberas and roses on the bonnet of a champagne MPV, with pink ribbons to the roof and pink bows on the headlamps and bumper; the number plate is blank",
   "/images/car-decoration/mixed-posy-ribbon-frame-car-decoration.webp": "A compact posy of yellow gerberas, pink roses and purple flowers on the bonnet of a white sedan, with curled red and white ribbon along the windscreen pillars; the number plate is blank",
   "/images/car-decoration/gerbera-crescent-bonnet-spray.webp": "A crescent of pink gerberas with yellow and white flowers and looped green leaves across the bonnet of a dark grey MPV, with yellow ribbons to the roof",
+  "/images/car-decoration/white-lily-eucalyptus-bonnet-garland.webp": "a white sedan with a low garland of white lilies, white roses and eucalyptus across the front of the bonnet; the number plate is blank",
+  "/images/car-decoration/pastel-rose-gypsophila-car-decoration.webp": "a silver hatchback with a line of peach and pink roses and gypsophila below the windscreen and small rose posies on both side mirrors; the number plate is blank",
+  "/images/car-decoration/marigold-rose-bonnet-carpet.webp": "a dark SUV with its bonnet covered in red roses, white chrysanthemums and orange marigolds, edged with a thick marigold border; the number plate is blank",
 };
 
 /**
@@ -60,6 +63,9 @@ export const PHOTO_DESCRIPTIONS: Record<string, string> = {
 export const CONCEPT_IMAGES: ReadonlySet<string> = new Set([
   "/images/car-decoration/bike-scooter-flower-garland.webp",
   "/images/car-decoration/white-rose-pearl-wedding-car-decoration.webp",
+  "/images/car-decoration/white-lily-eucalyptus-bonnet-garland.webp",
+  "/images/car-decoration/pastel-rose-gypsophila-car-decoration.webp",
+  "/images/car-decoration/marigold-rose-bonnet-carpet.webp",
 ]);
 export const isConceptImage = (path: string | null | undefined) => Boolean(path && CONCEPT_IMAGES.has(path));
 
@@ -173,6 +179,9 @@ export const PHOTO_REVIEWS: Record<string, PhotoReview> = {
   "pink-gerbera-posy-ribbon-bows": { photo: "/images/car-decoration/pink-gerbera-posy-ribbon-bows.webp", sha256: "c1a4cda222823702", verdict: "product" },
   "mixed-posy-ribbon-frame-car-decoration": { photo: "/images/car-decoration/mixed-posy-ribbon-frame-car-decoration.webp", sha256: "5cbbb9fd95daf60f", verdict: "product" },
   "gerbera-crescent-bonnet-spray": { photo: "/images/car-decoration/gerbera-crescent-bonnet-spray.webp", sha256: "0c3bfe4fd939dba9", verdict: "product" },
+  "white-lily-eucalyptus-bonnet-garland": { photo: "/images/car-decoration/white-lily-eucalyptus-bonnet-garland.webp", sha256: "74fdaa3957ffb27d", verdict: "illustrative" },
+  "pastel-rose-gypsophila-car-decoration": { photo: "/images/car-decoration/pastel-rose-gypsophila-car-decoration.webp", sha256: "24cb9a56dddfe6e3", verdict: "illustrative" },
+  "marigold-rose-bonnet-carpet": { photo: "/images/car-decoration/marigold-rose-bonnet-carpet.webp", sha256: "04917e1ea4ae9434", verdict: "illustrative" },
 };
 
 export const PLACEHOLDER_PHOTO = "/images/product-placeholder.svg";

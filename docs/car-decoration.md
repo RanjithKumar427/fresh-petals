@@ -1,6 +1,6 @@
 # Car Decoration (28 November 2026)
 
-`/categories/car-decoration` — vehicle flower decoration: car gajamala, new-vehicle garlands, vehicle pooja, wedding cars, two-wheeler garlands. 14 products, all quoted on WhatsApp (11 from 28 Nov, 3 added the same night from further real photographs, with alternate photographs on 5 listings).
+`/categories/car-decoration` — vehicle flower decoration: car gajamala, new-vehicle garlands, vehicle pooja, wedding cars, two-wheeler garlands. 17 products, all quoted on WhatsApp (11 from 28 Nov, 3 added the same night from further real photographs, with alternate photographs on 5 listings, and 3 concept designs added on 29 Nov).
 
 ## Where things live
 
@@ -25,7 +25,7 @@
 
 ## Photographs
 
-Source: 49 images supplied on 28 Nov 2026. Published: 9 WhatsApp photographs of real jobs (treated as Fresh Petals' own, owner-confirmed) and 2 AI-generated concept images (owner-approved, labelled "Concept image" on cards, product pages and alt text, reviewed `illustrative`, kept out of the image sitemap). 18 Pinterest downloads were not used (third-party work, not authorised).
+Source: 49 images supplied on 28 Nov 2026. Published: 9 WhatsApp photographs of real jobs (treated as Fresh Petals' own, owner-confirmed) and 5 AI-generated concept images (owner-approved, labelled "Concept image" on cards, product pages and alt text, reviewed `illustrative`, kept out of the image sitemap). 18 Pinterest downloads were not used (third-party work, not authorised).
 
 Every registration plate, including background vehicles, was blanked by localised editing: only the characters inside the plate are lifted to the plate's own colour; frame, IND strip and lighting stay. Bystanders' faces are blurred. Flowers are untouched; images are cropped to 4:5 and saved as WebP without metadata. Originals are unchanged in the owner's folder; the redaction script, coordinates and processed files are in the owner's local pack (`fresh-petals-processed/` beside the originals), not in this repository.
 
@@ -59,5 +59,5 @@ Never publish records before step 3: a build from older code would list them wit
 
 - Added from real photographs: Pink Gerbera Posy with Ribbon Bows, Mixed Flower Posy with Ribbon Windscreen Frame, Gerbera Crescent Bonnet Spray.
 - Alternate photographs (`CAR_DECORATION_GALLERY`, reviewed by hash) on the ribbon decoration, diagonal sash, rose spray, pooja posy and crescent spray.
-- Pinterest downloads were used only as style references. New concept designs from them (full-length car gajamala, white lily bonnet cascade, pastel rose cascade with mirror posies, floral bonnet bed, marigold and rose car mala) are not in the catalogue yet: their original concept images were generated in Canva but could not be brought into the repository from this session (one, the marigold mala, has no image — the generation quota ran out). Add each as a catalogue entry with `concept: true` once its image is in `public/images/car-decoration/`.
+- Pinterest downloads were used only as style references. Concept designs from them, generated in Canva (originals kept outside the repository; published copies are 640×800 WebP, 4:5, no metadata): white lily and eucalyptus bonnet garland, pastel rose line with mirror posies, and marigold and rose bonnet carpet are published (29 Nov). Not published: the full-length car gajamala concept (it duplicates `new-car-rose-gajamala`, which has a real photograph, and is close to the Pinterest V-gajamala references) and the marigold and rose car mala (no image; the generation quota ran out). Add any further design as a catalogue entry with `concept: true` once an original image is in `public/images/car-decoration/`.
 - Not used: one WhatsApp screenshot (letterboxed, low resolution) and the 8 unused AI images, which closely recreate the third-party photographs.
