@@ -80,6 +80,20 @@ jobs:
             '{name:"Car decoration preview checks", head_sha:$sha, status:"completed", conclusion:$c, output:{title:"Car decoration on the preview Worker", summary:($t|split("\n")|last // ""), text:("```\n"+$t+"\n```")}}' \
             | gh api "repos/$GITHUB_REPOSITORY/check-runs" --input - > /dev/null
           exit $code
+      - name: Bouquet quote checks on the preview (phone browser, WhatsApp and analytics intercepted)
+        if: always()
+        run: |
+          sub=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | jq -r .result.subdomain)
+          set +e
+          node scripts/audit/bouquet-quote-browser.mjs "https://fresh-petals-preview.$sub.workers.dev" > "$RUNNER_TEMP/bq.txt" 2>&1
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/bq.txt"
+          conclusion=$([ $code -eq 0 ] && echo success || echo failure)
+          jq -n --arg sha "$GITHUB_SHA" --arg c "$conclusion" --arg t "$(tail -c 60000 "$RUNNER_TEMP/bq.txt")" \
+            '{name:"Bouquet quote browser checks", head_sha:$sha, status:"completed", conclusion:$c, output:{title:"bouquet-quote-browser.mjs on the preview Worker", summary:($t|split("\n")|last // ""), text:("```\n"+$t+"\n```")}}' \
+            | gh api "repos/$GITHUB_REPOSITORY/check-runs" --input - > /dev/null
+          exit $code
       - name: Step log as a check run
         if: always()
         run: |
