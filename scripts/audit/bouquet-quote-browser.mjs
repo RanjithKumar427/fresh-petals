@@ -44,11 +44,11 @@ try {
     const page = await ctx.newPage();
     await page.goto(`${base}/products/red-affair`, { waitUntil: 'networkidle' });
     const brief = page.locator('[data-quick-quote]');
-    check('Red Affair: quick quote fields on a phone (date, locality or pincode)', (await brief.isVisible()) && (await page.locator('[data-quick-date]').getAttribute('min')) !== null);
+    check('Red Affair: quick quote fields on a phone (date, locality or pincode)', (await brief.isVisible()) && (await page.locator('[data-quote-brief-date]').getAttribute('min')) !== null);
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     check('Red Affair: no horizontal overflow at 390px', width <= 390, `${width}px`);
-    await page.locator('[data-quick-date]').fill(DATE);
-    await page.locator('[data-quick-area]').fill(AREA);
+    await page.locator('[data-quote-brief-date]').fill(DATE);
+    await page.locator('[data-quote-brief-area]').fill(AREA);
     await page.locator('[data-simple-whatsapp]').tap();
     await page.waitForTimeout(800);
     check('Red Affair, no city: blocked, no WhatsApp, no enquiry event', log.drafts.length === 0 && (await events(page)).length === 0 && (await page.locator('#recipient-city [data-destination-error]').first().isVisible()));
@@ -70,7 +70,7 @@ try {
     const { ctx, log } = await phone({ savedCity: 'mysuru' });
     const page = await ctx.newPage();
     await page.goto(`${base}/products/red-affair`, { waitUntil: 'networkidle' });
-    await page.locator('[data-quick-date]').fill(DATE);
+    await page.locator('[data-quote-brief-date]').fill(DATE);
     await page.locator('[data-simple-whatsapp]').tap();
     await page.waitForTimeout(1500);
     const draft = log.drafts.at(-1) ?? '';

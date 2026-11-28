@@ -94,6 +94,9 @@ test('quick quote brief: date and locality or pincode, labelled blanks when not 
   const handler = options.slice(options.indexOf('simpleWhatsappButton?.addEventListener'));
   assert(handler.indexOf('requireRecipientCity') < handler.indexOf('quickBriefLines()'));
   assert(handler.indexOf('if (!city)') < handler.indexOf('trackWhatsappEnquiry(meta)'));
+  // Its own attribute names: the detailed panel's Today/Tomorrow buttons use data-quick-date.
+  assert.doesNotMatch(options.match(/data-quick-quote[\s\S]*?<\/div>/)[0], /data-quick-date|data-quick-area/);
+  assert.match(options, /data-quote-brief-date/);
 });
 
 test('product page main image: the original is listed at its measured width', () => {

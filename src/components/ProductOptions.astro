@@ -122,11 +122,11 @@ const timeSlots = DELIVERY_METHOD_OPTIONS;
     <div class="mb-4 grid grid-cols-2 gap-3" data-quick-quote>
       <label class="block min-w-0 text-[13px] font-semibold text-ink">
         {QUOTE_BRIEF_DATE_LABEL} <span class="font-normal text-moss">(optional)</span>
-        <input type="date" data-quick-date class="mt-1 block min-h-[44px] w-full min-w-0 rounded-xl border border-line bg-paper px-3 text-[15px] font-normal text-ink" />
+        <input type="date" data-quote-brief-date class="mt-1 block min-h-[44px] w-full min-w-0 rounded-xl border border-line bg-paper px-3 text-[15px] font-normal text-ink" />
       </label>
       <label class="block min-w-0 text-[13px] font-semibold text-ink">
         {QUOTE_BRIEF_AREA_LABEL} <span class="font-normal text-moss">(optional)</span>
-        <input type="text" data-quick-area maxlength="60" autocomplete="off" placeholder="e.g. Indiranagar or 560038" class="mt-1 block min-h-[44px] w-full min-w-0 rounded-xl border border-line bg-paper px-3 text-[15px] font-normal text-ink" />
+        <input type="text" data-quote-brief-area maxlength="60" autocomplete="off" placeholder="e.g. Indiranagar or 560038" class="mt-1 block min-h-[44px] w-full min-w-0 rounded-xl border border-line bg-paper px-3 text-[15px] font-normal text-ink" />
       </label>
       <p class="col-span-2 text-[12px] leading-5 text-moss">For the quote only: we confirm availability, delivery and the price for that date and area. No name, phone number or full address is needed yet.</p>
     </div>
@@ -601,8 +601,8 @@ const timeSlots = DELIVERY_METHOD_OPTIONS;
   // locality or pincode, written into the draft only. Without the fields
   // (other products) nothing is added; empty fields leave labelled lines.
   const quickQuote = document.querySelector<HTMLElement>("[data-quick-quote]");
-  const quickDate = quickQuote?.querySelector<HTMLInputElement>("[data-quick-date]") ?? null;
-  const quickArea = quickQuote?.querySelector<HTMLInputElement>("[data-quick-area]") ?? null;
+  const quickDate = quickQuote?.querySelector<HTMLInputElement>("[data-quote-brief-date]") ?? null;
+  const quickArea = quickQuote?.querySelector<HTMLInputElement>("[data-quote-brief-area]") ?? null;
   if (quickDate) quickDate.min = todayInIndia();
   function quickBriefLines(): string[] {
     if (!quickQuote) return [];
