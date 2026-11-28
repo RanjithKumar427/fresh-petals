@@ -2691,6 +2691,29 @@ const baseCatalog: Product[] = [
     toConfirm: ["Size of your bonnet", "Flower colours"],
     careNotes: ["The carpet must stay on the bonnet, below the windscreen and clear of the wipers, headlamps and grille.", "It is heavier than a spray: drive slowly and only for short distances with it on.", "Keep the car shaded until the event so the flowers stay fresh."],
   },
+  {
+    id: "car-018",
+    slug: "marigold-rose-car-mala",
+    name: "Traditional Marigold & Rose Car Mala",
+    category: "Car Decoration",
+    image: "/images/car-decoration/marigold-rose-car-mala.webp",
+    priceLabel: "Price on WhatsApp",
+    priceType: "quote",
+    description: "A hand-strung mala of orange and yellow marigolds with red roses spaced along it, tied in one loop across the front of the car.",
+    longDescription:
+      "The traditional garland for a new car or a vehicle pooja: orange and yellow marigolds strung close by hand, with a red rose every few inches and a small tassel of mango leaves and a rose at the centre. It is tied at both ends of the bonnet so it hangs in one loop across the grille. The picture is a concept image of the style, not a photograph of a car we decorated; we make the mala to your car's width and confirm the flowers available on your date.",
+    isAvailable: true,
+    requiresConfirmation: true,
+    badge: "Concept image",
+    ratingLabel: "Cars and SUVs",
+    collectionTags: ["car-decoration"],
+    occasionTags: ["pooja", "congratulations"],
+    flowerTypes: ["Orange marigold", "Yellow marigold", "Red roses", "Mango leaves"],
+    idealFor: ["New car delivery", "Vehicle pooja", "Ayudha Pooja"],
+    whatsIncluded: ["Hand-strung marigold and rose mala with a centre tassel, delivered ready to tie"],
+    toConfirm: ["Mala length for your car", "Whether you want the centre tassel", "Delivery or fitting on site"],
+    careNotes: ["Tie it on after the car is parked; take it off before a longer drive.", "Keep it clear of the headlamps and the radiator air intake, and shorten the tassel so the number plate stays readable.", "Keep the mala cool and lightly sprinkled with water until you tie it on."],
+  },
 ];
 // Garlands are not in this static catalogue: they are managed in the admin
 // dashboard and rendered live on request (src/data/garlands.ts), so admin

@@ -123,6 +123,7 @@ export const PRODUCT_IDENTITY: Record<string, string> = {
   "white-lily-eucalyptus-bonnet-garland": "White lily and eucalyptus bonnet garland",
   "pastel-rose-gypsophila-car-decoration": "Pastel rose line with mirror posies",
   "marigold-rose-bonnet-carpet": "Flower carpet with a marigold border",
+  "marigold-rose-car-mala": "Marigold and rose mala for a car",
 };
 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1).toLowerCase().replace(/\basiatic\b/g, "Asiatic");

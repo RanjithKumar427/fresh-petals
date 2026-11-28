@@ -51,6 +51,7 @@ export const CAR_DECORATION_FACTS: Record<string, CarDecorationFacts> = {
   "white-lily-eucalyptus-bonnet-garland": { fulfilment: "on-site", vehicle: "Cars and SUVs", concept: true },
   "pastel-rose-gypsophila-car-decoration": { fulfilment: "on-site", vehicle: "Cars", concept: true },
   "marigold-rose-bonnet-carpet": { fulfilment: "on-site", vehicle: "Cars, SUVs and MPVs", concept: true },
+  "marigold-rose-car-mala": { fulfilment: "delivered", vehicle: "Cars and SUVs", concept: true },
 };
 
 

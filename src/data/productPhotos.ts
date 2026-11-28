@@ -53,6 +53,7 @@ export const PHOTO_DESCRIPTIONS: Record<string, string> = {
   "/images/car-decoration/white-lily-eucalyptus-bonnet-garland.webp": "a white sedan with a low garland of white lilies, white roses and eucalyptus across the front of the bonnet; the number plate is blank",
   "/images/car-decoration/pastel-rose-gypsophila-car-decoration.webp": "a silver hatchback with a line of peach and pink roses and gypsophila below the windscreen and small rose posies on both side mirrors; the number plate is blank",
   "/images/car-decoration/marigold-rose-bonnet-carpet.webp": "a dark SUV with its bonnet covered in red roses, white chrysanthemums and orange marigolds, edged with a thick marigold border; the number plate is blank",
+  "/images/car-decoration/marigold-rose-car-mala.webp": "a white car with a strung garland of orange and yellow marigolds and spaced red roses hanging in one loop across the grille, with a small mango-leaf and rose tassel at the centre; the number plate is blank",
 };
 
 /**
@@ -66,6 +67,7 @@ export const CONCEPT_IMAGES: ReadonlySet<string> = new Set([
   "/images/car-decoration/white-lily-eucalyptus-bonnet-garland.webp",
   "/images/car-decoration/pastel-rose-gypsophila-car-decoration.webp",
   "/images/car-decoration/marigold-rose-bonnet-carpet.webp",
+  "/images/car-decoration/marigold-rose-car-mala.webp",
 ]);
 export const isConceptImage = (path: string | null | undefined) => Boolean(path && CONCEPT_IMAGES.has(path));
 
@@ -182,6 +184,7 @@ export const PHOTO_REVIEWS: Record<string, PhotoReview> = {
   "white-lily-eucalyptus-bonnet-garland": { photo: "/images/car-decoration/white-lily-eucalyptus-bonnet-garland.webp", sha256: "74fdaa3957ffb27d", verdict: "illustrative" },
   "pastel-rose-gypsophila-car-decoration": { photo: "/images/car-decoration/pastel-rose-gypsophila-car-decoration.webp", sha256: "24cb9a56dddfe6e3", verdict: "illustrative" },
   "marigold-rose-bonnet-carpet": { photo: "/images/car-decoration/marigold-rose-bonnet-carpet.webp", sha256: "04917e1ea4ae9434", verdict: "illustrative" },
+  "marigold-rose-car-mala": { photo: "/images/car-decoration/marigold-rose-car-mala.webp", sha256: "2f6b05eddbbcf315", verdict: "illustrative" },
 };
 
 export const PLACEHOLDER_PHOTO = "/images/product-placeholder.svg";
