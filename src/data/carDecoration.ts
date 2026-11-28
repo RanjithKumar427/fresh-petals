@@ -45,6 +45,38 @@ export const CAR_DECORATION_FACTS: Record<string, CarDecorationFacts> = {
   "red-yellow-rose-bonnet-spray": { fulfilment: "on-site", vehicle: "Cars and SUVs" },
   "bike-scooter-flower-garland": { fulfilment: "delivered", vehicle: "Bikes and scooters", concept: true },
   "white-rose-pearl-wedding-car-decoration": { fulfilment: "on-site", vehicle: "Cars", concept: true },
+  "pink-gerbera-posy-ribbon-bows": { fulfilment: "on-site", vehicle: "Cars, SUVs and MPVs" },
+  "mixed-posy-ribbon-frame-car-decoration": { fulfilment: "on-site", vehicle: "Cars" },
+  "gerbera-crescent-bonnet-spray": { fulfilment: "on-site", vehicle: "Cars, SUVs and MPVs" },
+};
+
+
+/**
+ * More photographs of a design: other real jobs in the same style, plates
+ * blanked and bystanders blurred like the main photographs. Reviewed byte for
+ * byte (sha256 prefix) by scripts/audit/car-decoration.test.mjs. Shown under
+ * "More photographs of this style" on the product page.
+ */
+export type CarGalleryPhoto = { photo: string; sha256: string; alt: string };
+export const CAR_DECORATION_GALLERY: Record<string, CarGalleryPhoto[]> = {
+  "gerbera-rose-ribbon-car-decoration": [
+    { photo: "/images/car-decoration/gerbera-rose-ribbon-car-decoration-2.webp", sha256: "e5dd71375554993c", alt: "The same style in red and orange gerberas on a silver MPV, with ribbons to the roof" },
+    { photo: "/images/car-decoration/gerbera-rose-ribbon-car-decoration-3.webp", sha256: "699df039c44cd59c", alt: "A smaller version in pink roses and yellow and red gerberas on a grey SUV" },
+  ],
+  "gerbera-diagonal-bonnet-sash": [
+    { photo: "/images/car-decoration/gerbera-diagonal-bonnet-sash-2.webp", sha256: "a81bb3d5c6288f05", alt: "The sash in yellow gerberas, white daisies and red roses on a red SUV" },
+    { photo: "/images/car-decoration/gerbera-diagonal-bonnet-sash-3.webp", sha256: "87d5785c0b8f1bcf", alt: "The sash in orange, yellow and pink flowers on a silver MPV" },
+    { photo: "/images/car-decoration/gerbera-diagonal-bonnet-sash-4.webp", sha256: "bdf937e1b8186edd", alt: "A lighter sash of yellow and white flowers across a white SUV" },
+  ],
+  "red-yellow-rose-bonnet-spray": [
+    { photo: "/images/car-decoration/red-yellow-rose-bonnet-spray-2.webp", sha256: "5b1b00c6801b064d", alt: "A round red and pink rose posy on a blue SUV, with ribbons to the roof" },
+  ],
+  "vehicle-pooja-bonnet-posy": [
+    { photo: "/images/car-decoration/vehicle-pooja-bonnet-posy-2.webp", sha256: "dfa8ab29aa533c03", alt: "A small mixed posy with ribbons and bumper bows on a white utility SUV" },
+  ],
+  "gerbera-crescent-bonnet-spray": [
+    { photo: "/images/car-decoration/gerbera-crescent-bonnet-spray-2.webp", sha256: "31e580aaddc222fe", alt: "The crescent in red blooms on a silver sedan, with ribbons to the roof" },
+  ],
 };
 
 export const isCarDecoration = (product: Pick<Product, "category">) => product.category === CAR_DECORATION_CATEGORY;

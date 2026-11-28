@@ -2,12 +2,13 @@
 // Product-page panel for Car Decoration products: how this one is fulfilled,
 // the safety points, and what the quote needs (src/data/carDecoration.ts).
 import type { Product } from "../../data/productCatalog";
-import { CAR_DECORATION_PATH, CAR_ENQUIRY_POINTS, FULFILMENT_COPY, VEHICLE_SAFETY, carDecorationFacts } from "../../data/carDecoration";
+import { CAR_DECORATION_GALLERY, CAR_DECORATION_PATH, CAR_ENQUIRY_POINTS, FULFILMENT_COPY, VEHICLE_SAFETY, carDecorationFacts } from "../../data/carDecoration";
 
 type Props = { product: Product };
 const { product } = Astro.props;
 const facts = carDecorationFacts(product.slug);
 const mode = facts ? FULFILMENT_COPY[facts.fulfilment] : null;
+const gallery = CAR_DECORATION_GALLERY[product.slug] ?? [];
 ---
 
 {facts && mode && (
@@ -36,5 +37,20 @@ const mode = facts ? FULFILMENT_COPY[facts.fulfilment] : null;
         See every design in <a href={CAR_DECORATION_PATH} class="font-semibold text-ink underline underline-offset-4">Car Decoration</a>.
       </p>
     </div>
+    {gallery.length > 0 && (
+      <div class="md:col-span-2" data-car-gallery>
+        <h2 class="text-[12px] font-semibold uppercase tracking-[0.28em] text-ink">More photographs of this style</h2>
+        <p class="mt-2 text-sm leading-6 text-moss">Other vehicles we decorated in this style. Flowers and colours vary with the day and your choice; registration plates are blanked.</p>
+        <ul class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+          {gallery.map((item) => (
+            <li>
+              <a href={item.photo} target="_blank" rel="noopener" class="block overflow-hidden rounded-[18px] border border-line bg-linen">
+                <img src={item.photo} alt={`${product.name}: ${item.alt}`} width="360" height="450" loading="lazy" decoding="async" class="aspect-[4/5] w-full object-cover" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
   </div>
 )}
