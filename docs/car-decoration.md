@@ -1,6 +1,6 @@
 # Car Decoration (28 November 2026)
 
-`/categories/car-decoration` — vehicle flower decoration: car gajamala, new-vehicle garlands, vehicle pooja, wedding cars, two-wheeler garlands. 11 products, all quoted on WhatsApp.
+`/categories/car-decoration` — vehicle flower decoration: car gajamala, new-vehicle garlands, vehicle pooja, wedding cars, two-wheeler garlands. 14 products, all quoted on WhatsApp (11 from 28 Nov, 3 added the same night from further real photographs, with alternate photographs on 5 listings).
 
 ## Where things live
 
@@ -54,3 +54,10 @@ Never publish records before step 3: a build from older code would list them wit
 ## Rollback
 
 `rollback` (or unpublish in the admin), then the next production publish withdraws the pages. Code: revert the merge on `main`.
+
+## Expansion (28 Nov 2026, night)
+
+- Added from real photographs: Pink Gerbera Posy with Ribbon Bows, Mixed Flower Posy with Ribbon Windscreen Frame, Gerbera Crescent Bonnet Spray.
+- Alternate photographs (`CAR_DECORATION_GALLERY`, reviewed by hash) on the ribbon decoration, diagonal sash, rose spray, pooja posy and crescent spray.
+- Pinterest downloads were used only as style references. New concept designs from them (full-length car gajamala, white lily bonnet cascade, pastel rose cascade with mirror posies, floral bonnet bed, marigold and rose car mala) are not in the catalogue yet: their original concept images were generated in Canva but could not be brought into the repository from this session (one, the marigold mala, has no image — the generation quota ran out). Add each as a catalogue entry with `concept: true` once its image is in `public/images/car-decoration/`.
+- Not used: one WhatsApp screenshot (letterboxed, low resolution) and the 8 unused AI images, which closely recreate the third-party photographs.

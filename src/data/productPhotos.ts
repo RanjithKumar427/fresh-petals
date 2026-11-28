@@ -47,6 +47,9 @@ export const PHOTO_DESCRIPTIONS: Record<string, string> = {
   "/images/car-decoration/red-yellow-rose-bonnet-spray.webp": "A spray of red and yellow roses on long green leaves across the bonnet of a grey SUV, with single roses on the mirrors; the number plate is blank",
   "/images/car-decoration/bike-scooter-flower-garland.webp": "a red rose garland with yellow marigold and gold accents hung in a V from the handlebar of a white scooter",
   "/images/car-decoration/white-rose-pearl-wedding-car-decoration.webp": "a white sedan with white rose and gypsophila clusters on the front and rear doors, linked by draped pearl strands",
+  "/images/car-decoration/pink-gerbera-posy-ribbon-bows.webp": "A round posy of pink gerberas and roses on the bonnet of a champagne MPV, with pink ribbons to the roof and pink bows on the headlamps and bumper; the number plate is blank",
+  "/images/car-decoration/mixed-posy-ribbon-frame-car-decoration.webp": "A compact posy of yellow gerberas, pink roses and purple flowers on the bonnet of a white sedan, with curled red and white ribbon along the windscreen pillars; the number plate is blank",
+  "/images/car-decoration/gerbera-crescent-bonnet-spray.webp": "A crescent of pink gerberas with yellow and white flowers and looped green leaves across the bonnet of a dark grey MPV, with yellow ribbons to the roof",
 };
 
 /**
@@ -167,6 +170,9 @@ export const PHOTO_REVIEWS: Record<string, PhotoReview> = {
   "red-yellow-rose-bonnet-spray": { photo: "/images/car-decoration/red-yellow-rose-bonnet-spray.webp", sha256: "d6af114caaf3bdcc", verdict: "product" },
   "bike-scooter-flower-garland": { photo: "/images/car-decoration/bike-scooter-flower-garland.webp", sha256: "9010e628b5a8365d", verdict: "illustrative" },
   "white-rose-pearl-wedding-car-decoration": { photo: "/images/car-decoration/white-rose-pearl-wedding-car-decoration.webp", sha256: "c766aec84a3c9c65", verdict: "illustrative" },
+  "pink-gerbera-posy-ribbon-bows": { photo: "/images/car-decoration/pink-gerbera-posy-ribbon-bows.webp", sha256: "c1a4cda222823702", verdict: "product" },
+  "mixed-posy-ribbon-frame-car-decoration": { photo: "/images/car-decoration/mixed-posy-ribbon-frame-car-decoration.webp", sha256: "5cbbb9fd95daf60f", verdict: "product" },
+  "gerbera-crescent-bonnet-spray": { photo: "/images/car-decoration/gerbera-crescent-bonnet-spray.webp", sha256: "0c3bfe4fd939dba9", verdict: "product" },
 };
 
 export const PLACEHOLDER_PHOTO = "/images/product-placeholder.svg";

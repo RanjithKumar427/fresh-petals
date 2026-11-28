@@ -54,6 +54,16 @@ test('car decoration: photographs reviewed byte for byte, concept images labelle
     // Published files carry no camera or location metadata.
     assert(!/Exif|GPS/.test(readFileSync(file).subarray(0, 4096).toString('latin1')), `${p.slug}: metadata`);
   }
+  for (const [slug, items] of Object.entries(car.CAR_DECORATION_GALLERY)) {
+    assert(products.some((p) => p.slug === slug), `${slug}: gallery without a product`);
+    for (const item of items) {
+      const file = `public${item.photo}`;
+      assert(existsSync(file), file);
+      assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 16), item.sha256, `${item.photo}: file changed since review`);
+      assert(item.alt && !photos.isConceptImage(item.photo));
+      assert(!/Exif|GPS/.test(readFileSync(file).subarray(0, 4096).toString('latin1')), `${item.photo}: metadata`);
+    }
+  }
   const card = readFileSync('src/components/ProductCard.astro', 'utf8');
   assert(/isConceptImage\(image\)/.test(card) && /Concept image/.test(card));
 });
