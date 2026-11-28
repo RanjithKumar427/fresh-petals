@@ -1,0 +1,284 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import DestinationCity from "../../components/DestinationCity.astro";
+import { CORPORATE_FLORAL_GIFTING_LINK } from "../../data/navigation";
+import { photoDimensions, photoSrcset } from "../../data/photoManifest";
+import { isProductPhotograph, productPhotoAlt } from "../../data/productPhotos";
+import { loadPublicCatalogue } from "../../server/services/PublicCatalogue";
+
+export const prerender = true;
+
+const { label: category, href } = CORPORATE_FLORAL_GIFTING_LINK;
+const occasions = [
+  {
+    id: "employee-recognition",
+    title: "Employee recognition",
+    description: "Matching bouquets for team appreciation, or individual flowers for birthdays, work anniversaries and award days.",
+    example: "sunshine-story",
+  },
+  {
+    id: "client-appreciation",
+    title: "Client appreciation",
+    description: "A hand-tied bouquet or flower box for a thank-you, a partnership milestone or a festive gesture.",
+    example: "fragrance-festive-giftbox",
+  },
+  {
+    id: "business-celebrations",
+    title: "Business celebrations",
+    description: "Flowers for speakers, award recipients and guests at launches, store openings and company celebrations.",
+    example: "daisy-morning",
+  },
+];
+
+const catalogue = await loadPublicCatalogue();
+const examples = new Map(catalogue.filter(isProductPhotograph).map((product) => [product.slug, product]));
+const hero = examples.get("peach-petal-promise");
+const title = "Corporate Floral Gifting in Bengaluru | Fresh Petals";
+const description = "Fresh corporate flowers for employee recognition, client gifts and business celebrations in Bengaluru. Share your date, quantity and delivery plan for a quote on WhatsApp.";
+const breadcrumbs = {
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Home", item: new URL("/", Astro.site) },
+    { "@type": "ListItem", position: 2, name: category, item: new URL(href, Astro.site) },
+  ],
+};
+const primaryButton = "inline-flex min-h-[48px] items-center justify-center rounded-full bg-berry px-6 py-3 text-sm font-semibold text-white transition hover:bg-berry-deep";
+---
+
+<BaseLayout title={title} description={description} image={hero?.image} showCategoryCarousel={false} jsonLd={[breadcrumbs]}>
+  <main data-track-list={category} class="bg-ivory">
+    <section class="mx-auto max-w-6xl px-5 pt-7 pb-12 md:px-8 md:pt-10 md:pb-16" aria-labelledby="corporate-title">
+      <nav aria-label="Breadcrumb" class="mb-5 flex gap-2 text-xs text-moss">
+        <a href="/" class="underline underline-offset-4">Home</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{category}</span>
+      </nav>
+      <div class:list={["grid overflow-hidden rounded-[28px] bg-linen", { "md:grid-cols-[1.1fr_1fr]": hero }]}>
+        <div class="self-center px-6 py-9 sm:px-9 md:px-12 md:py-14">
+          <h1 id="corporate-title" class="fp-serif max-w-lg text-[clamp(2.35rem,5vw,4.2rem)] leading-[1.04] text-ink">
+            Corporate floral gifting in Bengaluru
+          </h1>
+          <p class="mt-5 max-w-md text-base leading-7 text-moss">
+            Fresh flowers for team milestones, client thank-yous and business celebrations. Tell us who you’re gifting and when, and we’ll quote for your order.
+          </p>
+          <a href="#corporate-quote" class:list={[primaryButton, "mt-7"]}>Request a corporate quote</a>
+        </div>
+        {hero && (
+          <div class="relative min-h-[320px] md:min-h-[420px]">
+            <img
+              src={hero.image}
+              srcset={photoSrcset(hero.image)}
+              sizes="(min-width: 1200px) 520px, (min-width: 768px) 46vw, 92vw"
+              width={photoDimensions[hero.image]?.width}
+              height={photoDimensions[hero.image]?.height}
+              alt={productPhotoAlt(hero)}
+              fetchpriority="high"
+              class="absolute inset-0 h-full w-full object-cover"
+            />
+          </div>
+        )}
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-6xl px-5 pb-12 md:px-8 md:pb-16" aria-labelledby="corporate-occasions">
+      <h2 id="corporate-occasions" class="fp-serif text-3xl text-ink md:text-4xl">Who are you gifting?</h2>
+      <div class="mt-6 grid gap-5 md:grid-cols-3">
+        {occasions.map(({ id, title, description, example }) => {
+          const product = examples.get(example);
+          return (
+            <article class="flex flex-col overflow-hidden rounded-[22px] border border-line bg-paper">
+              {product && (
+                <img
+                  src={product.image}
+                  srcset={photoSrcset(product.image)}
+                  sizes="(min-width: 1200px) 350px, (min-width: 768px) 30vw, 92vw"
+                  width={photoDimensions[product.image]?.width}
+                  height={photoDimensions[product.image]?.height}
+                  alt={productPhotoAlt(product)}
+                  loading="lazy"
+                  class="aspect-[4/3] w-full object-cover"
+                />
+              )}
+              <div class="flex flex-1 flex-col p-5">
+                <h3 class="fp-serif text-2xl text-ink">{title}</h3>
+                <p class="mt-2 text-sm leading-6 text-moss">{description}</p>
+                {product && (
+                  <a class="mt-3 text-sm font-semibold text-ink underline underline-offset-4" href={`/products/${product.slug}`}>
+                    Example: {product.name}
+                  </a>
+                )}
+                <div class="mt-auto pt-3">
+                  <a href="#corporate-quote" data-corporate-occasion={id} aria-label={`Get a quote for ${title.toLowerCase()}`} class="inline-flex min-h-[44px] items-center text-sm font-semibold text-berry underline underline-offset-4">
+                    Get a quote
+                  </a>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+
+    <section id="corporate-quote" class="scroll-mt-24 bg-linen px-5 py-12 md:px-8 md:py-16" aria-labelledby="corporate-quote-title">
+      <div class="mx-auto grid max-w-6xl gap-8 md:grid-cols-[0.8fr_1.2fr] md:gap-12">
+        <div>
+          <h2 id="corporate-quote-title" class="fp-serif text-3xl text-ink md:text-4xl">Get a floral gifting quote</h2>
+          <p class="mt-4 max-w-sm text-sm leading-7 text-moss">
+            We’ll confirm the floral options for your date, delivery and the total. You can edit the message before sending it.
+          </p>
+          <div class="mt-7 space-y-3 text-sm leading-6 text-ink">
+            <details class="rounded-xl border border-line bg-paper px-4 py-3">
+              <summary class="cursor-pointer font-semibold">Can we order in bulk or on a recurring basis?</summary>
+              <p class="mt-2 text-moss">Yes, you can enquire about either. For repeat gifting, tell us how many gifts you need per delivery and how often.</p>
+            </details>
+            <details class="rounded-xl border border-line bg-paper px-4 py-3">
+              <summary class="cursor-pointer font-semibold">Can we add a company message or preferred colours?</summary>
+              <p class="mt-2 text-moss">Include your card message, colours or branding needs in the brief. We’ll confirm the options for your order.</p>
+            </details>
+            <details class="rounded-xl border border-line bg-paper px-4 py-3">
+              <summary class="cursor-pointer font-semibold">Can you deliver to more than one address?</summary>
+              <p class="mt-2 text-moss">Tell us the areas or pincodes and how many deliveries you need. We’ll confirm coverage, timing and charges with your quote.</p>
+            </details>
+          </div>
+        </div>
+
+        <form data-corporate-quote={category} data-enquiry-scope method="post" class="rounded-[24px] border border-line bg-paper p-5 sm:p-7">
+          <div class="grid gap-5 sm:grid-cols-2">
+            <label class="quote-field">
+              What’s the occasion?
+              <select name="occasion" required>
+                <option value="">Choose an occasion</option>
+                {occasions.map(({ id, title }) => <option value={id}>{title}</option>)}
+                <option value="other">Other corporate gifting</option>
+              </select>
+            </label>
+            <label class="quote-field">
+              Company name <span>(optional)</span>
+              <input name="company" autocomplete="organization" maxlength="100" />
+            </label>
+            <label class="quote-field">
+              Number of gifts
+              <input name="quantity" type="number" inputmode="numeric" min="1" max="999999" step="1" required />
+            </label>
+            <label class="quote-field">
+              Needed by
+              <input name="date" type="date" required />
+            </label>
+            <DestinationCity label="Recipient city" />
+            <label class="quote-field">
+              Delivery plan
+              <select name="delivery" required>
+                <option value="">Choose a delivery plan</option>
+                <option>One office or venue</option>
+                <option>Multiple addresses</option>
+                <option>To be confirmed</option>
+              </select>
+            </label>
+            <label class="quote-field">
+              Area or pincodes <span>(optional)</span>
+              <input name="area" maxlength="160" />
+            </label>
+            <label class="quote-field">
+              Budget per gift <span>(optional)</span>
+              <input name="budget" maxlength="65" placeholder="Approximate amount in ₹" />
+            </label>
+            <label class="quote-field sm:col-span-2">
+              Anything else? <span>(optional)</span>
+              <textarea name="notes" rows="2" maxlength="350" placeholder="Bouquet or box, preferred colours, cards, or repeat dates"></textarea>
+            </label>
+          </div>
+          <button type="submit" disabled class:list={[primaryButton, "mt-6 disabled:opacity-60"]}>Continue to WhatsApp</button>
+          <noscript><p class="mt-3 text-sm text-moss">For a corporate quote, <a href="/contact" class="underline">contact Fresh Petals</a> with your date, quantity and recipient city.</p></noscript>
+        </form>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .quote-field {
+    display: block;
+    min-width: 0;
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .quote-field span {
+    color: var(--color-moss);
+    font-weight: 400;
+  }
+  .quote-field :is(input, select, textarea) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.75rem;
+    margin-top: 0.35rem;
+    background: var(--color-paper);
+    padding: 0.55rem 0.7rem;
+    color: var(--color-ink);
+    font-size: 1rem;
+    font-weight: 400;
+  }
+  .quote-field :is(input, select, textarea):focus-visible {
+    outline: 2px solid var(--color-berry);
+    outline-offset: 2px;
+  }
+</style>
+
+<script>
+  import { productEnquiryHref, requireRecipientCity } from "../../utils/productEnquiry";
+
+  const form = document.querySelector<HTMLFormElement>("[data-corporate-quote]");
+  const button = form?.querySelector<HTMLButtonElement>("button[type='submit']");
+  const occasion = form?.querySelector<HTMLSelectElement>("[name='occasion']");
+  const date = form?.querySelector<HTMLInputElement>("[name='date']");
+
+  if (form && button && occasion && date) {
+    date.min = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const city = requireRecipientCity(button);
+      if (!city) return;
+
+      const values = new FormData(form);
+      const fields = [
+        ["Company", values.get("company")],
+        ["Occasion", occasion.selectedOptions[0]?.text],
+        ["Number of gifts", Number(values.get("quantity"))],
+        ["Needed by", values.get("date")],
+        ["Delivery plan", values.get("delivery")],
+        ["Area or pincodes", values.get("area")],
+        ["Budget per gift", values.get("budget")],
+        ["Notes", values.get("notes")],
+      ];
+      const draft = ["Hi Fresh Petals, I’d like a quote for corporate floral gifting."];
+      for (const [label, rawValue] of fields) {
+        const value = String(rawValue ?? "").replace(/\s+/g, " ").trim();
+        if (value) draft.push(`${label}: ${value}`);
+      }
+
+      window.open(productEnquiryHref(draft.join("\n"), city), "_blank", "noopener,noreferrer");
+      const track = (window as Window & { fpTrack?: (name: string, params?: Record<string, string>) => void }).fpTrack;
+      track?.("whatsapp_enquiry_click", {
+        item_category: form.dataset.corporateQuote ?? "",
+        item_id: occasion.value,
+        link_type: "page",
+        destination_city: city,
+      });
+    });
+
+    document.querySelectorAll<HTMLAnchorElement>("[data-corporate-occasion]").forEach((link) => {
+      link.addEventListener("click", () => {
+        occasion.value = link.dataset.corporateOccasion ?? "";
+      });
+    });
+    button.disabled = false;
+  }
+</script>
