@@ -231,17 +231,9 @@
     "width": 736,
     "height": 1308
   },
-  "/images/addon-chocolates.jpg": {
-    "width": 736,
-    "height": 1308
-  },
   "/images/addon-candle.jpg": {
     "width": 600,
     "height": 900
-  },
-  "/images/addon-card.jpg": {
-    "width": 735,
-    "height": 754
   },
   "/images/banner-pooja.jpg": {
     "width": 736,
@@ -354,5 +346,13 @@
   "/images/car-decoration/marigold-rose-car-mala.webp": {
     "width": 640,
     "height": 800
+  },
+  "/images/product-placeholder.svg": {
+    "width": 400,
+    "height": 400
+  },
+  "/images/cards/iloveu.jpg": {
+    "width": 736,
+    "height": 981
   }
 }

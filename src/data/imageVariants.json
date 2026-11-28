@@ -256,8 +256,7 @@
   },
   "/images/bouquet-6.jpg": {
     "240": "/images/bouquet-6-240w.webp",
-    "480": "/images/bouquet-6-480w.webp",
-    "720": "/images/bouquet-6-720w.webp"
+    "480": "/images/bouquet-6-480w.webp"
   },
   "/images/bouquet-3.jpg": {
     "240": "/images/bouquet-3-240w.webp",
@@ -276,8 +275,7 @@
   },
   "/images/bouquet-4.jpg": {
     "240": "/images/bouquet-4-240w.webp",
-    "480": "/images/bouquet-4-480w.webp",
-    "720": "/images/bouquet-4-720w.webp"
+    "480": "/images/bouquet-4-480w.webp"
   },
   "/images/bouquet-1.jpg": {
     "240": "/images/bouquet-1-240w.webp",
@@ -289,20 +287,9 @@
     "480": "/images/bouquet-2-480w.webp",
     "720": "/images/bouquet-2-720w.webp"
   },
-  "/images/addon-chocolates.jpg": {
-    "240": "/images/addon-chocolates-240w.webp",
-    "480": "/images/addon-chocolates-480w.webp",
-    "720": "/images/addon-chocolates-720w.webp"
-  },
   "/images/addon-candle.jpg": {
     "240": "/images/addon-candle-240w.webp",
-    "480": "/images/addon-candle-480w.webp",
-    "720": "/images/addon-candle-720w.webp"
-  },
-  "/images/addon-card.jpg": {
-    "240": "/images/addon-card-240w.webp",
-    "480": "/images/addon-card-480w.webp",
-    "720": "/images/addon-card-720w.webp"
+    "480": "/images/addon-candle-480w.webp"
   },
   "/images/banner-pooja.jpg": {
     "240": "/images/banner-pooja-240w.webp",
@@ -356,8 +343,7 @@
   },
   "/images/car-decoration/new-car-rose-gajamala.webp": {
     "240": "/images/car-decoration/new-car-rose-gajamala-240w.webp",
-    "480": "/images/car-decoration/new-car-rose-gajamala-480w.webp",
-    "720": "/images/car-decoration/new-car-rose-gajamala-720w.webp"
+    "480": "/images/car-decoration/new-car-rose-gajamala-480w.webp"
   },
   "/images/car-decoration/vehicle-pooja-bonnet-posy.webp": {
     "240": "/images/car-decoration/vehicle-pooja-bonnet-posy-240w.webp",
@@ -376,8 +362,7 @@
   },
   "/images/car-decoration/gerbera-diagonal-bonnet-sash.webp": {
     "240": "/images/car-decoration/gerbera-diagonal-bonnet-sash-240w.webp",
-    "480": "/images/car-decoration/gerbera-diagonal-bonnet-sash-480w.webp",
-    "720": "/images/car-decoration/gerbera-diagonal-bonnet-sash-720w.webp"
+    "480": "/images/car-decoration/gerbera-diagonal-bonnet-sash-480w.webp"
   },
   "/images/car-decoration/windscreen-flower-border-car-decoration.webp": {
     "240": "/images/car-decoration/windscreen-flower-border-car-decoration-240w.webp",
@@ -391,13 +376,11 @@
   },
   "/images/car-decoration/full-car-decoration-marigold-border.webp": {
     "240": "/images/car-decoration/full-car-decoration-marigold-border-240w.webp",
-    "480": "/images/car-decoration/full-car-decoration-marigold-border-480w.webp",
-    "720": "/images/car-decoration/full-car-decoration-marigold-border-720w.webp"
+    "480": "/images/car-decoration/full-car-decoration-marigold-border-480w.webp"
   },
   "/images/car-decoration/red-yellow-rose-bonnet-spray.webp": {
     "240": "/images/car-decoration/red-yellow-rose-bonnet-spray-240w.webp",
-    "480": "/images/car-decoration/red-yellow-rose-bonnet-spray-480w.webp",
-    "720": "/images/car-decoration/red-yellow-rose-bonnet-spray-720w.webp"
+    "480": "/images/car-decoration/red-yellow-rose-bonnet-spray-480w.webp"
   },
   "/images/car-decoration/bike-scooter-flower-garland.webp": {
     "240": "/images/car-decoration/bike-scooter-flower-garland-240w.webp",
@@ -416,8 +399,7 @@
   },
   "/images/car-decoration/mixed-posy-ribbon-frame-car-decoration.webp": {
     "240": "/images/car-decoration/mixed-posy-ribbon-frame-car-decoration-240w.webp",
-    "480": "/images/car-decoration/mixed-posy-ribbon-frame-car-decoration-480w.webp",
-    "720": "/images/car-decoration/mixed-posy-ribbon-frame-car-decoration-720w.webp"
+    "480": "/images/car-decoration/mixed-posy-ribbon-frame-car-decoration-480w.webp"
   },
   "/images/car-decoration/gerbera-crescent-bonnet-spray.webp": {
     "240": "/images/car-decoration/gerbera-crescent-bonnet-spray-240w.webp",
@@ -426,22 +408,23 @@
   },
   "/images/car-decoration/white-lily-eucalyptus-bonnet-garland.webp": {
     "240": "/images/car-decoration/white-lily-eucalyptus-bonnet-garland-240w.webp",
-    "480": "/images/car-decoration/white-lily-eucalyptus-bonnet-garland-480w.webp",
-    "720": "/images/car-decoration/white-lily-eucalyptus-bonnet-garland-720w.webp"
+    "480": "/images/car-decoration/white-lily-eucalyptus-bonnet-garland-480w.webp"
   },
   "/images/car-decoration/pastel-rose-gypsophila-car-decoration.webp": {
     "240": "/images/car-decoration/pastel-rose-gypsophila-car-decoration-240w.webp",
-    "480": "/images/car-decoration/pastel-rose-gypsophila-car-decoration-480w.webp",
-    "720": "/images/car-decoration/pastel-rose-gypsophila-car-decoration-720w.webp"
+    "480": "/images/car-decoration/pastel-rose-gypsophila-car-decoration-480w.webp"
   },
   "/images/car-decoration/marigold-rose-bonnet-carpet.webp": {
     "240": "/images/car-decoration/marigold-rose-bonnet-carpet-240w.webp",
-    "480": "/images/car-decoration/marigold-rose-bonnet-carpet-480w.webp",
-    "720": "/images/car-decoration/marigold-rose-bonnet-carpet-720w.webp"
+    "480": "/images/car-decoration/marigold-rose-bonnet-carpet-480w.webp"
   },
   "/images/car-decoration/marigold-rose-car-mala.webp": {
     "240": "/images/car-decoration/marigold-rose-car-mala-240w.webp",
-    "480": "/images/car-decoration/marigold-rose-car-mala-480w.webp",
-    "720": "/images/car-decoration/marigold-rose-car-mala-720w.webp"
+    "480": "/images/car-decoration/marigold-rose-car-mala-480w.webp"
+  },
+  "/images/cards/iloveu.jpg": {
+    "240": "/images/cards/iloveu-240w.webp",
+    "480": "/images/cards/iloveu-480w.webp",
+    "720": "/images/cards/iloveu-720w.webp"
   }
 }

@@ -4,6 +4,7 @@ import imageVariants from "../data/imageVariants.json";
 import imageDimensions from "../data/imageDimensions.json";
 import { journeyHref, journeyLines, type Journey } from "../utils/journey";
 import { QUOTE_ONLY_CLOSING, isQuoteOnlyLabel } from "../shared/quoteOnly";
+import { hasQuoteBrief, quoteBriefLines } from "../utils/quoteBrief";
 import { productCatalog } from "../data/productCatalog";
 import { categoryLabel, enquiryConfirmLine, enquiryQuantityLine, identityInSentence, productIdentity } from "../data/productSupply";
 
@@ -73,9 +74,11 @@ const quoteOnly = isQuoteOnlyLabel(priceLabel);
 const defaultMessage = `Hi Fresh Petals, I want to order ${named}. Please confirm today's availability and price.`;
 const linkLine = slug ? `Link: ${Astro.site ? new URL(`/products/${slug}`, Astro.site) : `/products/${slug}`}` : "";
 
+// Bouquets and lilies: labelled date and locality-or-pincode lines to complete in WhatsApp (src/utils/quoteBrief.ts).
+const brief = hasQuoteBrief(record?.category ?? category) ? quoteBriefLines() : [];
 const finalMessage = whatsappText || (quoteOnly
-  ? [...[`Hi Fresh Petals, I'd like to enquire about ${named}.`, quantityLine, linkLine, ...journeyLines(journey)].filter(Boolean), "", QUOTE_ONLY_CLOSING]
-  : [defaultMessage, `Price: ${priceLabel}`, quantityLine, linkLine, ...journeyLines(journey)].filter(Boolean)).join("\n");
+  ? [...[`Hi Fresh Petals, I'd like to enquire about ${named}.`, quantityLine, linkLine, ...journeyLines(journey)].filter(Boolean), ...brief, "", QUOTE_ONLY_CLOSING]
+  : [...[defaultMessage, `Price: ${priceLabel}`, quantityLine, linkLine, ...journeyLines(journey)].filter(Boolean), ...brief]).join("\n");
 
 // Product enquiries need a recipient city the customer chose
 // (src/utils/productEnquiry.ts). The draft travels without one in
@@ -242,6 +245,7 @@ const concept = isConceptImage(image);
       data-whatsapp-quantity-line={quantityLine}
       data-whatsapp-price-label={priceLabel}
       data-whatsapp-quote-only={quoteOnly ? "true" : undefined}
+      data-whatsapp-quote-brief={brief.length ? "true" : undefined}
       class:list={[
         "fp-btn-whatsapp mt-2 inline-flex min-h-[44px] w-full items-center justify-center rounded-full px-2 py-2 text-center text-[10px] font-bold uppercase leading-tight tracking-[0.06em] shadow-[0_10px_22px_rgba(138,63,86,0.22)]",
         isAvailable
@@ -266,6 +270,7 @@ const concept = isConceptImage(image);
   import { addToCart } from "../utils/cart";
   import { QUOTE_ONLY_CLOSING } from "../shared/quoteOnly";
   import { journeyFromParams, journeyLines } from "../utils/journey";
+  import { quoteBriefLines } from "../utils/quoteBrief";
   const contextFor = (element: Element) => { const link = element.closest("article")?.querySelector<HTMLAnchorElement>("[data-journey-link]"); return link ? journeyFromParams(new URL(link.href).searchParams) : null; };
   // P1.5 (Phase 1 discovery hardening) -- same pattern DiscoveryPostCard.astro
   // and products/[slug].astro already use: a delegated listener plus a
@@ -343,9 +348,10 @@ const concept = isConceptImage(image);
       const journey = contextFor(link);
       const productLink = link.closest("article")?.querySelector<HTMLAnchorElement>("[data-journey-link]");
       const linkLine = productLink ? `Link: ${location.origin}${new URL(productLink.href).pathname}` : "";
+      const brief = link.dataset.whatsappQuoteBrief === "true" ? quoteBriefLines() : [];
       const lines = link.dataset.whatsappQuoteOnly === "true"
-        ? [...[`Hi Fresh Petals, I'd like to enquire about ${productName}.`, quantityLine, linkLine, ...journeyLines(journey)].filter(Boolean), "", QUOTE_ONLY_CLOSING]
-        : [`Hi Fresh Petals, I want to order ${productName}. Please confirm today's availability and price.`, `Price: ${priceLabel}`, quantityLine, linkLine, ...journeyLines(journey)].filter(Boolean);
+        ? [...[`Hi Fresh Petals, I'd like to enquire about ${productName}.`, quantityLine, linkLine, ...journeyLines(journey)].filter(Boolean), ...brief, "", QUOTE_ONLY_CLOSING]
+        : [...[`Hi Fresh Petals, I want to order ${productName}. Please confirm today's availability and price.`, `Price: ${priceLabel}`, quantityLine, linkLine, ...journeyLines(journey)].filter(Boolean), ...brief];
       link.dataset.enquiryText = lines.join("\n");
     });
   }

@@ -119,17 +119,17 @@ export const CITY_HUBS: CityHub[] = [
         heading: "Sending a bouquet as a gift",
         body: [
           "Decide two things first: the kind of flower and how it should arrive. Rose bouquets carry one clear colour. Mixed bouquets combine several flowers and are less formal. Lily bouquets have fewer, larger flowers, often with some buds still closed. Most bouquets are wrapped and tied, ready to hand over; a few are arranged in a glass vase, which suits an office desk or a home without a vase.",
-          "Each example below lists the flowers and the wrapping or vase recorded for that design. They are examples only: the featured bouquets and the full flower catalogue are linked below, with Bengaluru kept on the order.",
+          "Each example below lists the flowers and the wrapping or vase recorded for that design. They are examples only: every bouquet design, the featured selection and the full flower catalogue are linked below, with Bengaluru kept as the place you are browsing for. Availability and delivery are confirmed for your date and area on WhatsApp.",
         ],
         compareHeading: "What is recorded for each of these",
         sources: [{ kind: "bouquet-mix", each: 1 }, { kind: "presentation" }],
         links: [BOUQUETS, { href: "/categories/bouquets#roses", label: "Rose bouquets" }, { href: "/categories/bouquets#lilies", label: "Lily bouquets" }, BIRTHDAY, ANNIVERSARY],
-        collections: ["bouquets", "all-flowers"],
+        collections: ["all-bouquets", "bouquets", "all-flowers"],
         quote: [
           "The design name, or its link",
           "The delivery date, and a time of day if it matters",
-          "The recipient's name, phone number and address in Bengaluru",
-          "A card message, and whether the flowers are a surprise",
+          "The locality or pincode in Bengaluru (enough for the quote)",
+          "Once you order: the recipient's name, phone number and full address, a card message, and whether the flowers are a surprise",
         ],
       },
       {

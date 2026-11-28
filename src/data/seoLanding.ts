@@ -100,13 +100,13 @@ export const HOME_LANDING: LandingContent = {
 
 export const CATEGORY_LANDING: Record<string, LandingContent> = {
   bouquets: {
-    title: "Flower Bouquets Online | Rose, Lily & Mixed | Fresh Petals",
+    title: "Flower Bouquet Delivery | Rose, Lily & Mixed Bouquets | Fresh Petals",
     description:
       `Rose, lily and mixed-flower bouquets for delivery in ${CITY_COUNT} cities across India, wrapped or in a vase, box or basket as each design records. Price for your date on WhatsApp.`,
-    h1: "Flower Bouquets",
+    h1: "Flower bouquets for delivery",
     intro: [
-      "Every bouquet we list: rose bouquets, lily bouquets and bouquets of other flowers, for delivery in the cities we serve across India. Most are wrapped; some come in a vase, a box or a basket, as each design's record says. They are grouped by the flowers recorded for each design; a bouquet with both roses and lilies appears under both.",
-      "Pick a bouquet, add the recipient city, a delivery date and recipient details, and send your cart on WhatsApp. We confirm the flowers available that day, delivery timing and the final total including delivery before you pay.",
+      "Every bouquet we list: rose bouquets, lily bouquets and bouquets of other flowers, for delivery in the cities we serve across India, including Bengaluru and Hyderabad. Most are wrapped; some come in a vase, a box or a basket, as each design's record says. They are grouped by the flowers recorded for each design; a bouquet with both roses and lilies appears under both.",
+      "For a quick quote, choose the recipient city and add your preferred date and the locality or pincode, then send the enquiry on WhatsApp; recipient details can follow. We confirm the flowers available that day, delivery timing and the final total including delivery before you pay.",
     ],
     faqs: [
       {
@@ -128,6 +128,9 @@ export const CATEGORY_LANDING: Record<string, LandingContent> = {
     ],
     links: [
       { href: "/categories/all-flowers", label: "All flowers (the full catalogue)" },
+      { href: "/locations/bengaluru", label: "Bengaluru bouquet delivery" },
+      { href: "/categories/sunflower", label: "Sunflower designs" },
+      { href: "/categories/bouquets-with-vases", label: "Bouquets with a vase" },
       { href: "/guides/choosing-a-flower-bouquet", label: "How to choose a bouquet" },
       { href: "/occasions/birthday", label: "Birthday flowers" },
       { href: "/occasions/anniversary", label: "Anniversary flowers" },
@@ -305,6 +308,8 @@ export const OCCASION_LANDING: Record<string, LandingContent> = {
     faqs: [ORDERING_FAQ, AREA_FAQ],
     links: [
       { href: "/categories/bouquets", label: "All bouquets" },
+      { href: "/categories/sunflower", label: "Bright sunflower designs" },
+      { href: "/categories/bouquets-with-vases", label: "Bouquets that arrive in a vase" },
       { href: "/occasions/anniversary", label: "Anniversary flowers" },
       { href: "/custom-orders", label: "Custom orders" },
     ],
@@ -322,6 +327,8 @@ export const OCCASION_LANDING: Record<string, LandingContent> = {
     faqs: [ORDERING_FAQ, AREA_FAQ],
     links: [
       { href: "/categories/bouquets#roses", label: "Rose bouquets" },
+      { href: "/categories/lilies", label: "Lily bouquets" },
+      { href: "/occasions/romantic", label: "Romantic flowers in softer colours" },
       { href: "/categories/bouquets", label: "All bouquets" },
       { href: "/occasions/birthday", label: "Birthday flowers" },
       { href: "/custom-orders", label: "Custom orders" },

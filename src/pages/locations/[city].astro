@@ -103,7 +103,7 @@ function productCard(product: Product): Card {
     // No WhatsApp without a chosen city: the link leads to the product's city selector, and the
     // enquiry gate writes the draft with the chosen city (src/utils/productEnquiry.ts).
     enquiryHref: `${withCity(`/products/${product.slug}`)}#recipient-city`,
-    enquiryText: productEnquiryDraft({ name: enquiryName(product), url: new URL(`/products/${product.slug}`, origin).toString(), quoteOnly, priceLabel: priced.priceLabel, quantityLine: enquiryQuantityLine(product) }),
+    enquiryText: productEnquiryDraft({ name: enquiryName(product), url: new URL(`/products/${product.slug}`, origin).toString(), quoteOnly, priceLabel: priced.priceLabel, quantityLine: enquiryQuantityLine(product), brief: isBouquet }),
     enquiryLabel: quoteOnly ? QUOTE_ONLY_ENQUIRE_LABEL : "Order on WhatsApp",
     garland: false,
   };
@@ -287,9 +287,18 @@ const steps = [
                 <div class="mt-4 space-y-3 text-sm leading-7 text-moss md:text-base">
                   {section.body.map((paragraph) => <p>{paragraph}</p>)}
                 </div>
-                {section.complete.length > 0 && (
+                {section.complete.some((collection) => collection.id === "all-bouquets") && (
+                  <p class="mt-5">
+                    {section.complete.filter((collection) => collection.id === "all-bouquets").map((collection) => (
+                      <a href={collection.href} data-city-all-bouquets class="inline-flex min-h-[48px] items-center justify-center rounded-full bg-berry px-6 text-sm font-semibold text-white transition hover:bg-berry-deep">
+                        Browse all {collection.count} bouquets for {city.name}
+                      </a>
+                    ))}
+                  </p>
+                )}
+                {section.complete.some((collection) => collection.id !== "all-bouquets") && (
                   <ul class="mt-5 flex flex-wrap gap-2" data-city-complete={section.id}>
-                    {section.complete.map((collection) => (
+                    {section.complete.filter((collection) => collection.id !== "all-bouquets").map((collection) => (
                       <li>
                         <a href={collection.href} data-city-complete-link={collection.id} class="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-ink bg-paper px-4 text-sm font-semibold text-ink transition hover:border-berry hover:text-berry">
                           {/^all /i.test(collection.label) ? collection.label : `All ${collection.label.charAt(0).toLowerCase()}${collection.label.slice(1)}`} <span class="font-normal text-moss">({collection.count})</span>

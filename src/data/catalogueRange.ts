@@ -421,9 +421,15 @@ export function stemsOf<T extends Pick<Product, "category" | "collectionTags">>(
   return catalogue.filter((product) => product.category === "By Stems" && (product.collectionTags ?? []).includes(flower));
 }
 
-/** Arrangements (not loose stems, not add-ons) whose recorded flowers include this flower. */
-export function arrangementsWith<T extends Pick<Product, "category" | "isAddon" | "isSubscription" | "flowerTypes">>(catalogue: T[], flower: FlowerKey): T[] {
-  return catalogue.filter((product) => product.category !== "By Stems" && !product.isAddon && !product.isSubscription && recordsFlower(product, flower));
+/**
+ * Arrangements whose recorded flowers include this flower: products in the
+ * fresh-flower range (isAllFlowersProduct, as on /categories/all-flowers),
+ * not loose stems (stemsOf lists those). Other product types that record
+ * flowers — vehicle decoration, hampers, dried flowers — are not arrangements
+ * of that flower and keep their own collections (e.g. /categories/car-decoration).
+ */
+export function arrangementsWith<T extends Parameters<typeof isAllFlowersProduct>[0]>(catalogue: T[], flower: FlowerKey): T[] {
+  return catalogue.filter((product) => product.category !== "By Stems" && isAllFlowersProduct(product) && recordsFlower(product, flower));
 }
 
 /**
