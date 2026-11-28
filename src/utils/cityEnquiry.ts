@@ -4,6 +4,7 @@
 // scripts; a product draft carries no city until the customer chooses one.
 import { whatsappLink } from "../config/storefront";
 import { QUOTE_ONLY_CLOSING } from "../shared/quoteOnly";
+import { quoteBriefLines } from "./quoteBrief";
 
 /** A general enquiry for one city (the directory and the hub's own button). */
 export function cityEnquiryHref(cityName: string): string {
@@ -17,9 +18,11 @@ export function cityEnquiryHref(cityName: string): string {
  * city: product enquiries name only the city the customer chose, added when
  * the link is used (src/utils/productEnquiry.ts). Quote-only products carry no amount.
  */
-export function productEnquiryDraft({ name, url, quoteOnly, priceLabel, quantityLine = "Quantity: 1" }: { name: string; url: string; quoteOnly: boolean; priceLabel: string; quantityLine?: string }): string {
+export function productEnquiryDraft({ name, url, quoteOnly, priceLabel, quantityLine = "Quantity: 1", brief = false }: { name: string; url: string; quoteOnly: boolean; priceLabel: string; quantityLine?: string; brief?: boolean }): string {
+  // Bouquets and lilies (src/utils/quoteBrief.ts): a preferred date and a locality or pincode, to complete in WhatsApp.
+  const when = brief ? quoteBriefLines() : ["Date: "];
   const lines = quoteOnly
-    ? [`Hi Fresh Petals, I'd like to enquire about ${name}.`, quantityLine, `Link: ${url}`, "Date: ", "", QUOTE_ONLY_CLOSING]
-    : [`Hi Fresh Petals, I'd like to order ${name}.`, `Price shown: ${priceLabel}`, quantityLine, `Link: ${url}`, "Date: ", "", "Please confirm availability, the final price and the delivery details."];
+    ? [`Hi Fresh Petals, I'd like to enquire about ${name}.`, quantityLine, `Link: ${url}`, ...when, "", QUOTE_ONLY_CLOSING]
+    : [`Hi Fresh Petals, I'd like to order ${name}.`, `Price shown: ${priceLabel}`, quantityLine, `Link: ${url}`, ...when, "", "Please confirm availability, the final price and the delivery details."];
   return lines.join("\n");
 }

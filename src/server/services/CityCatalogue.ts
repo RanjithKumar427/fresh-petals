@@ -20,6 +20,7 @@ import type { Product } from "../../data/productCatalog";
 import { getStaticPaths as getCategoryStaticPaths } from "../../pages/categories/[slug].astro";
 import { CANONICAL_CATEGORY, NOINDEX_CATEGORY_SLUGS } from "../../data/seoLanding";
 import { featuredBouquets } from "../../data/launchCatalogue";
+import { bouquetRange } from "../../data/catalogueRange";
 import { loadPublicCatalogue } from "./PublicCatalogue";
 import { isListedGarland, loadGarlands, type GarlandProduct } from "../../data/garlands";
 import { GARLAND_FILTER_LABELS, garlandPhotoSrcset } from "../../data/garlandRules";
@@ -129,6 +130,17 @@ export async function loadCityCatalogue({ listedGarlands }: { listedGarlands?: P
     items: featuredBouquets(publicCatalogue).map((product) => productItem(withAuthoritativePrice(product, priceMap))),
   };
 
+  // Every published bouquet design, by the national collection's own rule
+  // (src/data/catalogueRange.ts bouquetRange, as on /categories/bouquets):
+  // the full range beside the editorial "Featured bouquets".
+  const allBouquets: CatalogueCollection = {
+    id: "all-bouquets",
+    label: "All bouquets",
+    href: "/categories/bouquets",
+    primary: true,
+    items: bouquetRange(publicCatalogue).map((product) => productItem(withAuthoritativePrice(product, priceMap))),
+  };
+
   const categories: CatalogueCollection[] = categoryEntries
     .filter((entry) => !NOINDEX_CATEGORY_SLUGS.has(entry.params.slug) && !CANONICAL_CATEGORY[entry.params.slug])
     .map((entry) => ({
@@ -151,8 +163,8 @@ export async function loadCityCatalogue({ listedGarlands }: { listedGarlands?: P
     })),
   ];
 
-  const order = (collection: CatalogueCollection) => (collection.id === "all-flowers" ? 0 : collection.id === "bouquets" ? 1 : collection.id === "lilies" ? 2 : collection.id.startsWith("garlands") ? 3 : collection.id === "pooja-flowers" ? 4 : 5);
-  const collections = [featured, ...categories, ...garlandCollections]
+  const order = (collection: CatalogueCollection) => (collection.id === "all-flowers" ? 0 : collection.id === "bouquets" || collection.id === "all-bouquets" ? 1 : collection.id === "lilies" ? 2 : collection.id.startsWith("garlands") ? 3 : collection.id === "pooja-flowers" ? 4 : 5);
+  const collections = [allBouquets, featured, ...categories, ...garlandCollections]
     .filter((collection) => collection.items.length > 0)
     .sort((a, b) => order(a) - order(b) || (order(a) === 5 ? a.label.localeCompare(b.label) : 0));
 

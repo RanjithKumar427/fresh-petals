@@ -4,6 +4,7 @@
 //   Red Affair Red Rose Bouquet | Fresh Petals
 //   Blush Lily Letter – Blush Lily Bouquet | Fresh Petals
 //   First Love Pink & White Tulip Bouquet | Fresh Petals
+//   Blue Mountain Grace – Rose & Gypsophila Bouquet | Fresh Petals (shortened to fit 70)
 // Nothing is read from a photograph, and a product with no recorded flowers
 // keeps its plain "Name – Category" title. Garlands have their own titles
 // (name and FP-G code) and are not handled here.
@@ -38,9 +39,18 @@ export function flowerDescriptor(product: Pick<Product, "flowerTypes">): string 
   if (nouns.length === 1) {
     const colours = [...new Set(parts.map((part) => part.colour).filter(Boolean))];
     if (colours.length > 2) return titleCase(`mixed ${nouns[0]}`);
-    return titleCase(`${colours.join(" & ")} ${nouns[0]}`.trim());
+    const named = `${colours.join(" & ")} ${nouns[0]}`.trim();
+    // A coloured (not white) gypsophila recorded with one main flower is part
+    // of the look, not a filler: "White Rose & Blue Gypsophila" (Blue Mountain Grace).
+    const accent = nouns[0] !== "gypsophila" ? recorded.find((flower) => /^\S+\s+gypsophila$/i.test(flower) && !/^white\b/i.test(flower)) : undefined;
+    return titleCase(accent ? `${named} & ${accent.toLowerCase()}` : named);
   }
   if (nouns.length === 2 && parts.length === 2) return titleCase(`${parts[0].noun} & ${parts[1].noun}`);
+  // Sunflowers lead any design they are recorded first in: "Sunflower & White Rose" (Sunshine Story), not "Mixed Flower".
+  if (parts[0].noun === "sunflower") {
+    const next = parts.find((part) => part.noun !== "sunflower");
+    if (next) return titleCase(`sunflower & ${`${next.colour} ${next.noun}`.trim()}`);
+  }
   return "Mixed Flower";
 }
 
@@ -64,5 +74,9 @@ export function productTitle(product: Product): string {
   const nameWords = new Set(product.name.toLowerCase().split(/\s+/));
   const repeats = descriptor.toLowerCase().split(/[\s&]+/).filter(Boolean).some((word) => nameWords.has(word));
   const title = `${product.name}${repeats ? " –" : ""} ${descriptor} ${form} | ${BRAND}`;
-  return title.length <= 70 ? title : `${product.name} – ${descriptor.split(" ").at(-1)} ${form} | ${BRAND}`;
+  if (title.length <= 70) return title;
+  // Too long: the flowers without their colours ("Rose & Gypsophila"), then the last flower only.
+  const flowers = descriptor.split(" & ").map((part) => part.split(" ").at(-1)).join(" & ");
+  const shorter = `${product.name} – ${flowers} ${form} | ${BRAND}`;
+  return shorter.length <= 70 ? shorter : `${product.name} – ${descriptor.split(" ").at(-1)} ${form} | ${BRAND}`;
 }

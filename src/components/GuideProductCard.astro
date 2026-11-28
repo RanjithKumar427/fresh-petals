@@ -8,6 +8,7 @@ import { photoDimensions, photoVariants } from "../data/photoManifest";
 import { QUOTE_ONLY_CLOSING, QUOTE_ONLY_PRICE_LABEL, isQuoteOnly } from "../shared/quoteOnly";
 import { productPhotoAlt } from "../data/productPhotos";
 import { enquiryName, enquiryQuantityLine } from "../data/productSupply";
+import { hasQuoteBrief, quoteBriefLines } from "../utils/quoteBrief";
 
 interface Props {
   product: Product;
@@ -27,9 +28,11 @@ const quoteOnly = isQuoteOnly(product);
 // No city here: the enquiry gate (src/utils/productEnquiry.ts) asks for the
 // recipient city and adds its line; without scripts the link leads to the product page.
 const url = new URL(`/products/${product.slug}`, Astro.site ?? Astro.url).toString();
+// Bouquets and lilies ask for a preferred date and a locality or pincode (src/utils/quoteBrief.ts).
+const when = hasQuoteBrief(product.category) ? quoteBriefLines() : ["Date: "];
 const draft = quoteOnly
-  ? [`Hi Fresh Petals, I'd like a quote for ${enquiryName(product)}.`, enquiryQuantityLine(product), `Link: ${url}`, "Date: ", "", QUOTE_ONLY_CLOSING]
-  : [`Hi Fresh Petals, I'd like to order ${enquiryName(product)}.`, `Price shown: ${product.priceLabel}`, enquiryQuantityLine(product), `Link: ${url}`, "Date: ", "", "Please confirm availability, the final price and the delivery details."];
+  ? [`Hi Fresh Petals, I'd like a quote for ${enquiryName(product)}.`, enquiryQuantityLine(product), `Link: ${url}`, ...when, "", QUOTE_ONLY_CLOSING]
+  : [`Hi Fresh Petals, I'd like to order ${enquiryName(product)}.`, `Price shown: ${product.priceLabel}`, enquiryQuantityLine(product), `Link: ${url}`, ...when, "", "Please confirm availability, the final price and the delivery details."];
 ---
 
 <article class="guide-card relative flex h-full flex-col overflow-hidden rounded-[18px] border border-line bg-paper" data-guide-card={product.slug} data-quote-only={quoteOnly ? "true" : "false"}>

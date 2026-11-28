@@ -54,9 +54,30 @@ for (const imagePath of imagePaths) {
   dimensions[imagePath] = { width: metadata.width, height: metadata.height };
 }
 
-writeFileSync(outputPath, JSON.stringify(dimensions, null, 2) + "\n");
+// The manifest is shared: entries this script does not produce are kept
+// while their file exists (and re-measured); entries naming a missing file
+// are dropped. Existing order is kept, new entries are appended.
+const previous = existsSync(outputPath) ? JSON.parse(readFileSync(outputPath, "utf8")) : {};
+const removed = [];
+for (const imagePath of Object.keys(previous)) {
+  if (imagePath in dimensions || imagePaths.has(imagePath)) continue;
+  const absolutePath = path.join(publicDir, imagePath.replace(/^\//, ""));
+  if (!existsSync(absolutePath)) {
+    removed.push(imagePath);
+    continue;
+  }
+  const metadata = await sharp(absolutePath).metadata();
+  if (metadata.width && metadata.height) dimensions[imagePath] = { width: metadata.width, height: metadata.height };
+}
+const ordered = Object.fromEntries(
+  [...Object.keys(previous).filter((key) => key in dimensions), ...Object.keys(dimensions).filter((key) => !(key in previous))].map((key) => [key, dimensions[key]])
+);
+writeFileSync(outputPath, JSON.stringify(ordered, null, 2) + "\n");
+if (removed.length > 0) {
+  console.log(`Removed ${removed.length} entr${removed.length === 1 ? "y" : "ies"} naming missing files: ${removed.join(", ")}`);
+}
 
-console.log(`Wrote ${Object.keys(dimensions).length} image dimensions to ${outputPath}`);
+console.log(`Wrote ${Object.keys(ordered).length} image dimensions to ${outputPath}`);
 
 if (missing.length > 0) {
   console.log(`\nWARNING -- ${missing.length} referenced image(s) could not be read:`);

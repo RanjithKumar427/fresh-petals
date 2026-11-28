@@ -140,10 +140,11 @@ const pricedRelatedProducts = relatedProducts.map((item) => withAuthoritativePri
 // confirmed on WhatsApp, not a fixed offer Google could show as one.
 const categoryPath = `/categories/${slugify(product.category)}`;
 const mainVariants = (imageVariants as Record<string, Record<string, string>>)[product.image];
-const mainSrcset = mainVariants
-  ? [...Object.entries(mainVariants).map(([width, path]) => `${path} ${width}w`), `${product.image} 1200w`].join(", ")
-  : undefined;
 const mainDimensions = (imageDimensions as Record<string, { width: number; height: number }>)[product.image];
+// The original is the largest candidate, at its measured width (not an assumed 1200px).
+const mainSrcset = mainVariants
+  ? [...Object.entries(mainVariants).map(([width, path]) => `${path} ${width}w`), ...(mainDimensions ? [`${product.image} ${mainDimensions.width}w`] : [])].join(", ")
+  : undefined;
 // Search snippet: what the product is, who makes it and where, and how the
 // price is given. Quote-only products never mention an amount.
 const quoteOnlyProduct = isQuoteOnly(product);
@@ -264,8 +265,17 @@ const breadcrumbJsonLd = {
           )}
         </div>
 
+        {/* The heading names the design and says what it is (from the
+            record, src/data/productSupply.ts productIdentity): "Red Affair"
+            then "Red rose bouquet". The creative name stays first and the
+            URL is unchanged; a product with no identity has the name only. */}
         <h1 class="fp-serif mt-5 text-5xl leading-[0.95] text-ink md:text-6xl">
-          {product.name}
+          {product.name}{identity && <span class="sr-only">: </span>}
+          {identity && (
+            <span class="mt-4 block font-sans text-[15px] font-semibold leading-normal text-moss" data-product-identity>
+              {identity}
+            </span>
+          )}
         </h1>
 
         {/* P0.1 (Phase 1 discovery hardening) -- ratingLabel is mood/
@@ -277,11 +287,7 @@ const breadcrumbJsonLd = {
         {/* What it is, in plain words, under the creative name ("Blue
             gypsophila bouquet"). ratingLabel (mood copy) is shown only for a
             product with no identity line. */}
-        {identity ? (
-          <p class="mt-4 text-[15px] font-semibold text-moss" data-product-identity>
-            {identity}
-          </p>
-        ) : product.ratingLabel && (
+        {!identity && product.ratingLabel && (
           <p class="mt-5 text-[13px] font-medium text-moss">
             {product.ratingLabel}
           </p>
