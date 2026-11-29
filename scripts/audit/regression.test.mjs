@@ -374,7 +374,7 @@ test('search indexing rules: one page per intent, duplicates canonicalised, thin
   const titles = [seo.HOME_LANDING.title, seo.WEDDING_LANDING.title, ...Object.values(seo.CATEGORY_LANDING).map((c) => c.title), ...Object.values(seo.OCCASION_LANDING).map((c) => c.title)];
   assert.equal(new Set(titles).size, titles.length);
   assert(titles.every((title) => title.length <= 70 && !/₹/.test(title)));
-  assert.deepEqual(json(seo.CANONICAL_CATEGORY), { 'flower-strings-torans': 'floral-torans-and-strings', 'plants-succulents': 'plants-and-succulents', diy: 'diy-kits' });
+  assert.deepEqual(json(seo.CANONICAL_CATEGORY), { 'flower-strings-torans': 'floral-torans-and-strings', 'plants-succulents': 'plants-and-succulents', diy: 'diy-kits', 'flower-decoration': 'events' });
   assert(seo.NOINDEX_STATIC_PAGES.has('/loyalty') && seo.NOINDEX_STATIC_PAGES.has('/refer-a-friend') && !seo.NOINDEX_STATIC_PAGES.has('/reviews'));
   assert(seo.CEREMONY_INDEXABLE_OCCASIONS.has('wedding') && !seo.CEREMONY_INDEXABLE_OCCASIONS.has('engagement'));
   const sitemap = readFileSync('src/pages/sitemap.xml.ts', 'utf8');
@@ -820,7 +820,7 @@ test('city catalogue: one shared source with no sample limits or per-city restri
   assert(!existsSync('src/pages/locations/[city]/[collection].astro'));
   assert(!/\/shop/.test(readFileSync('src/pages/sitemap.xml.ts', 'utf8')));
   // City pages link the whole catalogue; the directory gives every city without a page its shop view.
-  assert(/loadCityCatalogue\((\{ listedGarlands \})?\)/.test(readFileSync('src/pages/locations/[city].astro', 'utf8')) && /data-city-shop-link=\{city\.slug\}/.test(readFileSync('src/pages/locations/index.astro', 'utf8')));
+  assert(/loadCityCatalogue\((\{ listedGarlands(, city: city\.slug)? \}|\{ city: city\.slug \})?\)/.test(readFileSync('src/pages/locations/[city].astro', 'utf8')) && /data-city-shop-link=\{city\.slug\}/.test(readFileSync('src/pages/locations/index.astro', 'utf8')));
 });
 
 test('city roots: every serviceable city has an indexable root; the catalogue root states only what is true of every city', () => {
@@ -908,7 +908,10 @@ test('image discovery: only photographs reviewed as the product reach the sitema
     assert.equal(createHash('sha256').update(readFileSync(`public${review.photo}`)).digest('hex').slice(0, 16), review.sha256, `${slug} ${review.photo}`);
   }
   // Every catalogue photograph in use has been reviewed; none in use was reviewed as unrelated.
-  for (const product of productCatalog) {
+  // Flower Decoration designs are code-only drafts until their own photograph
+  // exists (docs/flower-decoration.md); each is reviewed when it is added.
+  const awaitingPhoto = (product) => product.category === 'Flower Decoration' && !existsSync(`public${product.image}`);
+  for (const product of productCatalog.filter((product) => !awaitingPhoto(product))) {
     const status = photos.photoStatus(product);
     assert(status !== 'unreviewed' && status !== 'unrelated', `${product.slug} ${status}`);
   }

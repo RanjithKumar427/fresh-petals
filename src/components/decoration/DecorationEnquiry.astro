@@ -1,0 +1,28 @@
+---
+// Enquiry block for a Flower Decoration design or package
+// (src/data/flowerDecoration.ts): recipient city selector, then one
+// "Request a quote" link. The shared enquiry gate (src/utils/productEnquiry.ts)
+// adds the city line, and data-enquiry-cities keeps it to Bengaluru.
+import DestinationCity from "../DestinationCity.astro";
+import { DECORATION_CITIES, DECORATION_CITY_MESSAGE } from "../../data/flowerDecoration";
+
+type Props = { draft: string; slug: string; label?: string; withCity?: boolean; class?: string };
+const { draft, slug, label = "Request a quote", withCity = true, class: className } = Astro.props;
+---
+
+<div class={className} data-enquiry-scope data-decoration-enquiry={slug}>
+  {withCity && (
+    <div id="recipient-city" class="scroll-mt-28">
+      <DestinationCity class="mb-4" label="Where is the set-up?" />
+    </div>
+  )}
+  <a
+    href="/custom-orders"
+    data-product-enquiry
+    data-decoration-quote={slug}
+    data-enquiry-text={draft}
+    data-enquiry-cities={DECORATION_CITIES.join(",")}
+    data-enquiry-city-message={DECORATION_CITY_MESSAGE}
+    class="fp-btn-whatsapp flex min-h-[48px] w-full items-center justify-center rounded-full bg-berry px-6 py-3 text-[12px] font-bold uppercase tracking-[0.24em] text-white hover:bg-berry-deep"
+  >{label}</a>
+</div>

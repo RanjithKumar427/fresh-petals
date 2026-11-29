@@ -19,6 +19,7 @@
 import type { Product } from "../../data/productCatalog";
 import { getStaticPaths as getCategoryStaticPaths } from "../../pages/categories/[slug].astro";
 import { CANONICAL_CATEGORY, NOINDEX_CATEGORY_SLUGS } from "../../data/seoLanding";
+import { DECORATION_CITIES, isDecoration } from "../../data/flowerDecoration";
 import { featuredBouquets } from "../../data/launchCatalogue";
 import { bouquetRange } from "../../data/catalogueRange";
 import { loadPublicCatalogue } from "./PublicCatalogue";
@@ -114,7 +115,10 @@ function categoryPaths(): ReturnType<typeof getCategoryStaticPaths> {
  * it already has one for this request (the city page does), so the same rows
  * are not read and mapped twice. Otherwise they are read here, fresh.
  */
-export async function loadCityCatalogue({ listedGarlands }: { listedGarlands?: Promise<GarlandProduct[]> } = {}): Promise<{ collections: CatalogueCollection[]; all: CatalogueItem[] }> {
+export async function loadCityCatalogue({ listedGarlands, city }: { listedGarlands?: Promise<GarlandProduct[]>; city?: string } = {}): Promise<{ collections: CatalogueCollection[]; all: CatalogueItem[] }> {
+  // Flower decoration is set up in its own cities only (src/data/flowerDecoration.ts):
+  // other cities' views leave those designs out.
+  const offered = (product: Product) => !city || !isDecoration(product) || (DECORATION_CITIES as readonly string[]).includes(city);
   const [priceMap, categoryEntries, garlands, publicCatalogue] = await Promise.all([
     loadAuthoritativePrices(),
     categoryPaths(),
@@ -148,7 +152,7 @@ export async function loadCityCatalogue({ listedGarlands }: { listedGarlands?: P
       label: entry.params.slug === "all-flowers" ? "All flowers" : entry.params.slug === "pooja-flowers" ? "Pooja flowers and jasmine" : (entry.props.category?.name ?? titleFromSlug(entry.params.slug)),
       href: `/categories/${entry.params.slug}`,
       primary: PRIMARY.includes(entry.params.slug),
-      items: (entry.props.products as Product[]).map(productItem),
+      items: (entry.props.products as Product[]).filter(offered).map(productItem),
     }));
 
   const garlandItems = garlands.map(garlandItem);

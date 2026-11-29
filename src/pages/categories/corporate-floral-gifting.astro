@@ -5,6 +5,7 @@ import { CORPORATE_FLORAL_GIFTING_LINK } from "../../data/navigation";
 import { photoDimensions, photoSrcset } from "../../data/photoManifest";
 import { isProductPhotograph, productPhotoAlt } from "../../data/productPhotos";
 import { loadPublicCatalogue } from "../../server/services/PublicCatalogue";
+import { DECORATION_CITY_NAME, DECORATION_HUB_PATH, availablePackages, publishedDecorations } from "../../data/flowerDecoration";
 
 export const prerender = true;
 
@@ -33,6 +34,10 @@ const occasions = [
 const catalogue = await loadPublicCatalogue();
 const examples = new Map(catalogue.filter(isProductPhotograph).map((product) => [product.slug, product]));
 const hero = examples.get("peach-petal-promise");
+// Office openings: the decoration designs for entrances and reception
+// counters, linked only while published (src/data/flowerDecoration.ts).
+const officeDesigns = publishedDecorations(catalogue, ["door-flower-decoration", "table-reception-flowers"]);
+const officePackage = availablePackages(new Set(catalogue.map((product) => product.slug))).find((pack) => pack.id === "office-opening-flowers");
 const title = "Corporate Floral Gifting in Bengaluru | Fresh Petals";
 const description = "Fresh corporate flowers for employee recognition, client gifts and business celebrations in Bengaluru. Share your date, quantity and delivery plan for a quote on WhatsApp.";
 const breadcrumbs = {
@@ -117,6 +122,28 @@ const primaryButton = "inline-flex min-h-[48px] items-center justify-center roun
           );
         })}
       </div>
+    </section>
+
+    <section class="mx-auto max-w-6xl px-5 pb-12 md:px-8 md:pb-16" aria-labelledby="corporate-events" data-corporate-events>
+      <h2 id="corporate-events" class="fp-serif text-3xl text-ink md:text-4xl">Flowers for office openings and events</h2>
+      {officeDesigns.length > 0 ? (
+        <div class="mt-4 max-w-3xl space-y-3 text-sm leading-7 text-moss md:text-base">
+          <p>
+            For an office or shop opening in {DECORATION_CITY_NAME}, we set up fresh flowers at the entrance and the reception counter on a booked date:
+            {" "}{officeDesigns.map((product, index) => <Fragment>{index > 0 && (index === officeDesigns.length - 1 ? " and " : ", ")}<a href={`/products/${product.slug}`} class="font-semibold text-ink underline underline-offset-4">{product.name}</a></Fragment>)}.
+            {" "}Each is quoted on WhatsApp, and the quote confirms which entrance is covered.
+          </p>
+          <p>
+            <a href={officePackage ? `${DECORATION_HUB_PATH}#${officePackage.id}` : DECORATION_HUB_PATH} class="font-semibold text-ink underline underline-offset-4" data-corporate-decoration-link>
+              {officePackage ? "Office Opening Flowers package" : "See the flower decoration designs"}
+            </a>
+          </p>
+        </div>
+      ) : (
+        <p class="mt-4 max-w-3xl text-sm leading-7 text-moss md:text-base">
+          For launches and company events, see <a href={DECORATION_HUB_PATH} class="font-semibold text-ink underline underline-offset-4" data-corporate-decoration-link>event flowers</a>, quoted on WhatsApp for your date and quantity.
+        </p>
+      )}
     </section>
 
     <section id="corporate-quote" class="scroll-mt-24 bg-linen px-5 py-12 md:px-8 md:py-16" aria-labelledby="corporate-quote-title">

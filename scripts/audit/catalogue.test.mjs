@@ -569,7 +569,7 @@ test('baskets, wrapped bouquets, vases and stems: primary sets from records; exc
   // Category pages and city views read the same primary set; related products stay on their own pages, search and basket.
   const page = readFileSync('src/pages/categories/[slug].astro', 'utf8');
   assert(/RECORDED_COLLECTIONS\[slug\]\?\.\(publicCatalogue\)/.test(readFileSync('src/data/categoryPages.ts', 'utf8')) && /related,\s+countNoun: membership\.noun/.test(page));
-  assert(/items: \(entry\.props\.products as Product\[\]\)\.map\(productItem\)/.test(readFileSync('src/server/services/CityCatalogue.ts', 'utf8')));
+  assert(/items: \(entry\.props\.products as Product\[\]\)(\.filter\(offered\))?\.map\(productItem\)/.test(readFileSync('src/server/services/CityCatalogue.ts', 'utf8')));
   const component = readFileSync('src/components/category/CategoryPage.astro', 'utf8');
   assert(/\{products\.length\} \{countNoun\}/.test(component) && /Related, not counted above/.test(component));
   // Every product a recorded collection now lists as related is still the primary product of another collection or range.

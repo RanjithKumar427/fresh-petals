@@ -371,6 +371,8 @@ export const CANONICAL_CATEGORY: Record<string, string> = {
   "flower-strings-torans": "floral-torans-and-strings",
   "plants-succulents": "plants-and-succulents",
   diy: "diy-kits",
+  // The decoration designs' own category address; the hub is /categories/events (src/data/flowerDecoration.ts).
+  "flower-decoration": "events",
 };
 
 // Reward pages that only restate /rewards (manual referral and loyalty, no

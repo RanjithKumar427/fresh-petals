@@ -10,6 +10,7 @@ import { loadGarlands } from "../../data/garlands";
 import { garlandCollection } from "../../data/garlandCollections";
 import { indexableCategorySlugs, relatedCollectionLinks, type CollectionLink } from "../../data/collectionNavigation";
 import { CAR_DECORATION_SLUG, carDecorationSections } from "../../data/carDecoration";
+import { DECORATION_HUB_SLUG, availablePackages, decorationSections, isDecoration } from "../../data/flowerDecoration";
 
 type CategoryMeta = {
   name: string;
@@ -76,6 +77,26 @@ const { category, products, related = [], countNoun, introLink, relatedCollectio
   relatedCollections: CollectionLink[];
 };
 const publicSlugs = new Set((await loadPublicCatalogue()).map((product) => product.slug));
+// /categories/events becomes the Fresh Flower Decoration hub once a design is
+// published; the basket and table decor stay as a related choice. With none
+// published it lists those two as before (src/data/flowerDecoration.ts).
+const designs = slug === DECORATION_HUB_SLUG ? products.filter(isDecoration) : [];
+const decorationHub = designs.length
+  ? {
+      sections: decorationSections(designs),
+      packages: availablePackages(publicSlugs),
+      names: Object.fromEntries(productCatalog.filter(isDecoration).map((product) => [product.slug, product.name])),
+    }
+  : undefined;
+const pageProducts = decorationHub ? designs : products;
+const pageRelated = decorationHub
+  ? [
+      ...(products.some((product) => !isDecoration(product))
+        ? [{ id: "also-for-events", label: "Also quoted for events", note: "Delivered rather than set up, and quoted to your date and quantity.", products: products.filter((product) => !isDecoration(product)) }]
+        : []),
+      ...related,
+    ]
+  : related;
 ---
 
-<CategoryPage category={category} products={products} sections={sections} related={related} countNoun={countNoun} publicSlugs={publicSlugs} introLink={introLink} relatedCollections={relatedCollections} />
+<CategoryPage category={category} products={pageProducts} sections={sections} related={pageRelated} decorationHub={decorationHub} countNoun={countNoun} publicSlugs={publicSlugs} introLink={introLink} relatedCollections={relatedCollections} />

@@ -152,6 +152,13 @@ export function isProductEnquiryLink(link: HTMLAnchorElement): boolean {
   return /^(wa\.me|api\.whatsapp\.com)$/.test(url.hostname) && /\/products\//.test(url.searchParams.get("text") ?? "");
 }
 
+/** Whether an enquiry may be sent for this city (data-enquiry-cities: slugs, comma-separated; none means every city). */
+export function cityAllowed(origin: Element | null | undefined, city: string): boolean {
+  const list = origin?.closest<HTMLElement>("[data-enquiry-cities]")?.dataset.enquiryCities;
+  if (!list) return true;
+  return list.split(",").map((slug) => slug.trim()).filter(Boolean).includes(city);
+}
+
 function onActivate(event: MouseEvent): void {
   if (event.type === "auxclick" && event.button !== 1) return;
   const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
@@ -162,6 +169,21 @@ function onActivate(event: MouseEvent): void {
     event.preventDefault();
     event.stopImmediatePropagation();
     requireRecipientCity(link, () => link.click());
+    return;
+  }
+  // A service offered only in some cities (flower decoration: Bengaluru)
+  // names them in data-enquiry-cities; another chosen city is not sent.
+  if (!cityAllowed(link, city)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const control = selectorFor(link);
+    const message = link.dataset.enquiryCityMessage ?? "This is not offered in the city you chose. Choose another city.";
+    if (control) flagSelector(control, message);
+    else if (!openCityStep(() => link.click())) window.alert?.(message);
+    else {
+      const stepControl = document.querySelector<HTMLElement>("[data-city-step] [data-destination-control]");
+      if (stepControl) flagSelector(stepControl, message);
+    }
     return;
   }
   link.href = linkFor(link, city);

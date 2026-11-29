@@ -35,7 +35,7 @@ export function getStaticPaths() {
 const city = findCity(Astro.params.city ?? "")!;
 const base = `${LOCATIONS_PATH}/${city.slug}/shop`;
 
-const { collections, all } = await loadCityCatalogue();
+const { collections, all } = await loadCityCatalogue({ city: city.slug });
 const href = (id: string | null) => (id ? `${base}?collection=${encodeURIComponent(id)}` : base);
 const origin = Astro.site ?? Astro.url;
 const withCity = (path: string) => `${path}?${CITY_PARAM}=${city.slug}`;

@@ -190,7 +190,7 @@ const withGuides = (section: (typeof hub.sections)[number]) => {
 // The full catalogue for this city: every public collection, with its count
 // and a photograph, linking to the city's shop view. The sections are advice
 // with a few examples; this is everything.
-const catalogue = await loadCityCatalogue({ listedGarlands });
+const catalogue = await loadCityCatalogue({ listedGarlands, city: city.slug });
 const shopBase = `${LOCATIONS_PATH}/${city.slug}/shop`;
 
 // A section's complete collections (its `collections` ids), each with its

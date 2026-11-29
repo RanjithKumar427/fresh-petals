@@ -1,0 +1,34 @@
+---
+// Product-page panel for a Flower Decoration design: what the quote covers
+// and what we confirm with it (src/data/flowerDecoration.ts).
+import type { Product } from "../../data/productCatalog";
+import { DECORATION_CITY_NAME, DECORATION_HUB_PATH, decorationFacts } from "../../data/flowerDecoration";
+
+type Props = { product: Product };
+const { product } = Astro.props;
+const facts = decorationFacts(product.slug);
+---
+
+{facts && (
+  <div class="mt-10 grid gap-6 border-t border-line pt-8 md:grid-cols-2" data-decoration-details={product.slug}>
+    <div>
+      <h2 class="text-[12px] font-semibold uppercase tracking-[0.28em] text-ink">What the quote covers</h2>
+      <p class="mt-4 text-sm font-semibold leading-6 text-ink">{facts.unit}</p>
+      <ul class="mt-2 space-y-2 text-sm leading-6 text-moss" data-decoration-covers>
+        {facts.covers.map((line) => <li class="flex gap-2.5"><span class="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-berry"></span>{line}</li>)}
+      </ul>
+      {facts.options && facts.options.length > 1 && (
+        <p class="mt-3 text-sm leading-6 text-moss"><span class="font-semibold text-ink">Options:</span> {facts.options.join(" or ")}</p>
+      )}
+    </div>
+    <div>
+      <h2 class="text-[12px] font-semibold uppercase tracking-[0.28em] text-ink">We confirm with the quote</h2>
+      <ul class="mt-4 space-y-2 text-sm leading-6 text-moss" data-decoration-confirm>
+        {facts.confirm.map((line) => <li class="flex gap-2.5"><span class="mt-2.5 h-1 w-1 shrink-0 rounded-full border border-berry"></span>{line}</li>)}
+      </ul>
+      <p class="mt-4 text-sm leading-6 text-moss">
+        Set up in {DECORATION_CITY_NAME} only, on a date booked with you; this is not part of 2-hour delivery. See every design in <a href={DECORATION_HUB_PATH} class="font-semibold text-ink underline underline-offset-4">Fresh Flower Decoration</a>.
+      </p>
+    </div>
+  </div>
+)}
