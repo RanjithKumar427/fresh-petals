@@ -4,6 +4,9 @@ import { productTitle } from "../../data/productTitles";
 import { guideForCategory } from "../../data/guides";
 import ProductOptions from "../../components/ProductOptions.astro";
 import CarDecorationDetails from "../../components/car/CarDecorationDetails.astro";
+import DecorationDetails from "../../components/decoration/DecorationDetails.astro";
+import DecorationEnquiry from "../../components/decoration/DecorationEnquiry.astro";
+import { DECORATION_CITY_NAME, decorationDraft, isDecoration } from "../../data/flowerDecoration";
 import JourneyNote from "../../components/occasion/JourneyNote.astro";
 import ProductCard from "../../components/ProductCard.astro";
 import type { Product } from "../../data/productCatalog";
@@ -74,7 +77,10 @@ const idealFor = idealForText(product);
 const supplied = suppliedItems(product);
 const quantity = quantityBasis(product);
 // Colours, flowers and size can be changed for flower designs, not for a vase, a tool or an add-on.
-const customisable = sellsFreshFlowers(productKind(product));
+// Flower decoration is a scheduled set-up quoted on WhatsApp: its own enquiry
+// block (Bengaluru only), no basket, gift panel or customise link.
+const decoration = isDecoration(product);
+const customisable = sellsFreshFlowers(productKind(product)) && !decoration;
 
 // Facts that fit the product. A stem range is a bouquet fact: it is shown
 // only for bouquets and lilies that record one, and stays a listed range, not
@@ -151,7 +157,9 @@ const mainSrcset = mainVariants
 // price is given. Quote-only products never mention an amount.
 const quoteOnlyProduct = isQuoteOnly(product);
 const metaDescription = `${product.description.replace(/\s+$/, "").replace(/([^.!?])$/, "$1.")} ${
-  quoteOnlyProduct ? "Made by Fresh Petals for delivery across India; price and availability on WhatsApp." : "From Fresh Petals, for delivery across India; availability confirmed on WhatsApp."
+  decoration
+    ? `Set up by Fresh Petals in ${DECORATION_CITY_NAME} on a scheduled date; quoted on WhatsApp.`
+    : quoteOnlyProduct ? "Made by Fresh Petals for delivery across India; price and availability on WhatsApp." : "From Fresh Petals, for delivery across India; availability confirmed on WhatsApp."
 }`;
 // How the photograph relates to the product (src/data/productPhotos.ts): a
 // bouquet's own photograph keeps its description; a representative one is
@@ -305,7 +313,9 @@ const breadcrumbJsonLd = {
             <div class="mt-6">
               <p class="text-2xl font-bold text-ink" data-quote-only-price>{QUOTE_ONLY_PRICE_LABEL}</p>
               <p class="mt-2 text-sm leading-6 text-moss">
-                Choose what you like and send it to us — we reply on WhatsApp with the price for your date and delivery address, and confirm the flowers available, before anything is made.
+                {decoration
+                  ? `${quoteDrivers(product)} Send the details on WhatsApp and we reply with a quote for your date in ${DECORATION_CITY_NAME}, saying what it covers, before anything is booked.`
+                  : "Choose what you like and send it to us — we reply on WhatsApp with the price for your date and delivery address, and confirm the flowers available, before anything is made."}
               </p>
             </div>
           ) : product.priceType === "quote" ? (
@@ -439,14 +449,18 @@ const breadcrumbJsonLd = {
             {pricedAs === "fixed" && (
               <p><strong class="text-ink">{product.priceLabel} is the price of this {product.category === "Bouquets" || product.category === "Lilies" ? "bouquet" : "item"}.</strong></p>
             )}
-            {quoteOnly ? (
+            {decoration ? (
+              <p>We send the quote for this set-up on WhatsApp: the flowers, any fitting, rental or removal, and the total, confirmed before you pay. <a href="/terms" class="inline-flex min-h-[44px] items-center font-semibold text-ink underline underline-offset-2">Terms</a></p>
+            ) : quoteOnly ? (
               <p>We send the price of this {product.category === "Bouquets" || product.category === "Lilies" ? "bouquet" : "item"}, any add-ons you choose and delivery on WhatsApp, and confirm availability before you pay. <a href="/terms" class="inline-flex min-h-[44px] items-center font-semibold text-ink underline underline-offset-2">Terms</a></p>
             ) : (
             <p class={pricedAs === "from" || pricedAs === "fixed" ? "mt-1" : ""}>Add-ons are priced separately (shown with each one). Delivery is charged separately; availability, delivery and the final price are confirmed on WhatsApp before you pay. <a href="/terms" class="inline-flex min-h-[44px] items-center font-semibold text-ink underline underline-offset-2">Terms</a></p>
             )}
           </div>
         )}
-        <ProductOptions product={product} occasionOptions={occasionOptions} />
+        {decoration
+          ? <DecorationEnquiry class="mt-7" slug={product.slug} draft={decorationDraft(product, new URL(`/products/${product.slug}`, Astro.site).toString())} />
+          : <ProductOptions product={product} occasionOptions={occasionOptions} />}
 
         {customisable && <p class="mt-5 text-sm leading-6 text-moss">
           Want different colours, flowers or size?
@@ -518,6 +532,7 @@ const breadcrumbJsonLd = {
           </div>
         </div>
         <CarDecorationDetails product={product} />
+        <DecorationDetails product={product} />
       </section>
     </div>
   </section>

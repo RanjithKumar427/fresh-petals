@@ -1,0 +1,106 @@
+---
+// /categories/events as the Fresh Flower Decoration hub
+// (src/data/flowerDecoration.ts): one city selector, the published designs
+// by section as minimal cards (photo, title, unit line, Request a quote),
+// then the packages whose designs are all published.
+import type { Product } from "../../data/productCatalog";
+import DestinationCity from "../DestinationCity.astro";
+import DecorationEnquiry from "./DecorationEnquiry.astro";
+import imageDimensions from "../../data/imageDimensions.json";
+import imageVariants from "../../data/imageVariants.json";
+import { productPhotoAlt } from "../../data/productPhotos";
+import {
+  DECORATION_CITY_NAME,
+  DECORATION_HUB_PATH,
+  decorationDraft,
+  decorationFacts,
+  packageDraft,
+  type DecorationPackage,
+} from "../../data/flowerDecoration";
+
+type Props = {
+  sections: { id: string; label: string; note: string; products: Product[] }[];
+  packages: DecorationPackage[];
+  names: Record<string, string>;
+};
+const { sections, packages, names } = Astro.props;
+const site = Astro.site ?? new URL(Astro.url.origin);
+const productUrl = (slug: string) => new URL(`/products/${slug}`, site).toString();
+const dims = imageDimensions as Record<string, { width: number; height: number }>;
+const variants = imageVariants as Record<string, Record<string, string>>;
+const srcset = (image: string) => {
+  const set = variants[image];
+  if (!set) return undefined;
+  return [...Object.entries(set).map(([width, path]) => `${path} ${width}w`), ...(dims[image] ? [`${image} ${dims[image].width}w`] : [])].join(", ");
+};
+---
+
+<div data-decoration-hub data-enquiry-scope>
+  <div class="mb-8 max-w-md" id="recipient-city">
+    <DestinationCity label="Where is the set-up?" />
+    <p class="mt-2 text-[12px] leading-5 text-moss" data-decoration-schedule>
+      Set up in {DECORATION_CITY_NAME} only, on a date and time booked with you. Not part of 2-hour delivery.
+    </p>
+  </div>
+
+  <nav aria-label="Decoration by type" class="-mx-1 mb-8 flex gap-2 overflow-x-auto px-1 py-1 md:flex-wrap md:overflow-visible">
+    {sections.map((section) => (
+      <a href={`#${section.id}`} class="inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-line bg-paper px-4 text-[12px] font-semibold text-ink transition hover:border-ink">{section.label}</a>
+    ))}
+    {packages.length > 0 && <a href="#decoration-packages" class="inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-line bg-paper px-4 text-[12px] font-semibold text-ink transition hover:border-ink">Packages</a>}
+  </nav>
+
+  <div class="space-y-14">
+    {sections.map((section) => (
+      <section id={section.id} aria-labelledby={`${section.id}-title`} class="scroll-mt-28" data-decoration-section={section.id}>
+        <h2 id={`${section.id}-title`} class="fp-serif mb-3 text-2xl text-ink md:text-3xl">{section.label}</h2>
+        <p class="mb-6 max-w-3xl text-sm leading-7 text-moss">{section.note}</p>
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {section.products.map((product) => (
+            <article class="flex flex-col rounded-[22px] border border-line bg-paper p-3" data-decoration-card={product.slug}>
+              <a href={`/products/${product.slug}`} class="block overflow-hidden rounded-[16px] bg-linen">
+                <img
+                  src={product.image}
+                  srcset={srcset(product.image)}
+                  sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw"
+                  width={dims[product.image]?.width}
+                  height={dims[product.image]?.height}
+                  alt={productPhotoAlt(product)}
+                  loading="lazy"
+                  decoding="async"
+                  class="aspect-[4/5] w-full object-cover"
+                />
+              </a>
+              <h3 class="mt-3 px-1 text-base font-semibold text-ink">
+                <a href={`/products/${product.slug}`} class="hover:underline">{product.name}</a>
+              </h3>
+              <p class="mt-1 px-1 text-sm text-moss" data-decoration-unit>{decorationFacts(product.slug)?.unit}</p>
+              <DecorationEnquiry class="mt-3" withCity={false} slug={product.slug} draft={decorationDraft(product, productUrl(product.slug))} />
+            </article>
+          ))}
+        </div>
+      </section>
+    ))}
+
+    {packages.length > 0 && (
+      <section id="decoration-packages" aria-labelledby="decoration-packages-title" class="scroll-mt-28" data-decoration-packages>
+        <h2 id="decoration-packages-title" class="fp-serif mb-3 text-2xl text-ink md:text-3xl">Packages</h2>
+        <p class="mb-6 max-w-3xl text-sm leading-7 text-moss">The same designs, set up together and quoted as one job.</p>
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          {packages.map((pack) => (
+            <article id={pack.id} class="scroll-mt-28 rounded-[22px] border border-line bg-paper p-5" data-decoration-package={pack.id}>
+              <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-berry">{pack.forWhom}</p>
+              <h3 class="mt-2 text-lg font-semibold text-ink">{pack.name}</h3>
+              <p class="mt-2 text-sm leading-6 text-moss">{pack.summary}</p>
+              <p class="mt-2 text-sm leading-6 text-moss">
+                {pack.designs.map((slug, index) => <Fragment>{index > 0 && " + "}<a href={`/products/${slug}`} class="font-semibold text-ink underline underline-offset-4">{names[slug]}</a></Fragment>)}
+              </p>
+              <p class="mt-2 text-sm leading-6 text-moss">{pack.coverage}</p>
+              <DecorationEnquiry class="mt-4" withCity={false} slug={pack.id} draft={packageDraft(pack, names, new URL(`${DECORATION_HUB_PATH}#${pack.id}`, site).toString())} />
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+  </div>
+</div>

@@ -2,6 +2,7 @@ import { bouquetRange } from "./catalogueRange";
 import { categoryMeta, categoryProducts, categorySlugs, slugify } from "./categoryPages";
 import { productCatalog, type Product } from "./productCatalog";
 import { CANONICAL_CATEGORY, NOINDEX_CATEGORY_SLUGS } from "./seoLanding";
+import { DECORATION_HUB_SLUG, isDecoration } from "./flowerDecoration";
 
 export type CollectionLink = { href: string; label: string };
 
@@ -15,8 +16,8 @@ const GROUPS = [
     slugs: ["bouquets", "rose", "lilies", "sunflower", "hand-tied-bouquets", "bouquets-with-vases", "flowerbox", "baskets", "pet-friendly"],
   },
   {
-    title: "Wedding, ceremony and vehicle flowers",
-    slugs: ["garlands", "wedding", "bride", "floral-torans-and-strings", "flower-strings-and-torans", "car-decoration"],
+    title: "Wedding, ceremony, decoration and vehicle flowers",
+    slugs: ["garlands", "wedding", "bride", "floral-torans-and-strings", "flower-strings-and-torans", "events", "car-decoration"],
   },
   {
     title: "Pooja flowers, stems and subscriptions",
@@ -61,6 +62,8 @@ export function collectionGroups(catalogue: Product[], garlandLinks: CollectionL
   const available = new Map(indexableCategorySlugs(catalogue).map((slug) => [slug, collectionLink(slug)]));
   if (bouquetRange(catalogue).length) available.set("bouquets", collectionLink("bouquets"));
   available.set("corporate-floral-gifting", collectionLink("corporate-floral-gifting"));
+  // The events page is the Fresh Flower Decoration hub while a design is published (src/data/flowerDecoration.ts).
+  if (available.has(DECORATION_HUB_SLUG) && catalogue.some(isDecoration)) available.set(DECORATION_HUB_SLUG, { href: `/categories/${DECORATION_HUB_SLUG}`, label: "Fresh flower decoration (Bengaluru)" });
   const groups = GROUPS.map(({ title, slugs }) => ({
     title,
     links: slugs.flatMap((slug) => {
@@ -81,6 +84,7 @@ export function collectionGroups(catalogue: Product[], garlandLinks: CollectionL
 
 const NEIGHBOURS: Record<string, string[]> = {
   "car-decoration": ["floral-torans-and-strings", "pooja-flowers", "wedding"],
+  events: ["pooja-flowers", "floral-torans-and-strings", "corporate-floral-gifting"],
   "pooja-flowers": ["floral-torans-and-strings", "jasmine", "bulk-orders", "subscriptions"],
   "floral-torans-and-strings": ["pooja-flowers", "flower-strings-and-torans", "wedding"],
   "flower-strings-and-torans": ["pooja-flowers", "jasmine", "wedding"],

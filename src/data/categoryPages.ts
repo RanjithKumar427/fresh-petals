@@ -217,6 +217,8 @@ export const CATEGORY_INTROS: Record<string, string> = {
 
   events:
     "For events: a custom flower basket and table decor, each quoted to your setup, date and quantity. For garlands and torans, see Wedding.",
+  "flower-decoration":
+    "Fresh flower decoration set up in Bengaluru on a booked date: a door corner, pooja frame flowers, and low arrangements for tables and reception counters, each quoted on WhatsApp.",
 
   custom:
     "Made to your brief rather than chosen from a photograph: a custom flower basket, event table decor, a dried flower arrangement, bridal flower accessories and a custom flower plan. Share the occasion, date, budget and any reference pictures on WhatsApp for a quotation.",
@@ -321,6 +323,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   diy: "DIY Flower Arranging Boxes",
   gifting: "Gifts & Extras",
   events: "Event Flowers & Decor",
+  "flower-decoration": "Fresh Flower Decoration",
   custom: "Custom Flowers & Decor",
   budget: "Budget Flowers",
   "same-day": "Today's Offers",

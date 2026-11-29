@@ -4,6 +4,8 @@
 // (src/pages/categories/[slug].astro) and the bouquet list, which is
 // rendered on request (src/pages/categories/bouquets.astro).
 import CarDecorationGuide from "../car/CarDecorationGuide.astro";
+import DecorationHub from "../decoration/DecorationHub.astro";
+import { DECORATION_LANDING, type DecorationPackage } from "../../data/flowerDecoration";
 import { CAR_DECORATION_SLUG } from "../../data/carDecoration";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import ProductCard from "../ProductCard.astro";
@@ -59,9 +61,11 @@ interface Props {
   /** A sentence and link after the introduction (a related range listed elsewhere). */
   introLink?: { text: string; href: string; label: string };
   relatedCollections?: CollectionLink[];
+  /** /categories/events as the Fresh Flower Decoration hub, while a design is published (src/data/flowerDecoration.ts). */
+  decorationHub?: { sections: { id: string; label: string; note: string; products: Product[] }[]; packages: DecorationPackage[]; names: Record<string, string> };
 }
 
-const { category, products: listedProducts, groups: listedGroups = [], membership = null, priceNote, sections = [], publicSlugs = new Set<string>(), related = [], countNoun = "option", introLink, relatedCollections = [] } = Astro.props;
+const { category, products: listedProducts, groups: listedGroups = [], membership = null, priceNote, sections = [], publicSlugs = new Set<string>(), related = [], countNoun = "option", introLink, relatedCollections = [], decorationHub } = Astro.props;
 
 // The bouquet list: each bouquet's occasions come from the admin's
 // assignments (product_occasions), never the catalogue's original tags; the
@@ -76,13 +80,13 @@ const groups = listedGroups.map((group) => ({ ...group, products: group.products
 // existing title/description. Empty categories stay reachable from the
 // menu but are noindexed (and left out of sitemap.xml) — a page with no
 // products is not a useful search result.
-const landing = CATEGORY_LANDING[category.slug];
+const landing = decorationHub ? DECORATION_LANDING : CATEGORY_LANDING[category.slug];
 const meta = CATEGORY_META[category.slug];
 const pageTitle = landing?.title ?? meta?.title ?? `${category.name} | Fresh Petals`;
 const pageDescription = landing?.description ?? meta?.description ?? category.description;
 const pageHeading = landing?.h1 ?? category.name;
 // All Flowers is mostly quoted designs; a "from" amount taken from its few priced products would misdescribe the page.
-const fromPrice = landing && category.slug !== "all-flowers" ? lowestPrice(products) : null;
+const fromPrice = landing && !decorationHub && category.slug !== "all-flowers" ? lowestPrice(products) : null;
 // An empty range says whether it is not sold, made to order or not listed now (src/data/categoryPages.ts).
 const emptyRange = products.length === 0 ? EMPTY_RANGES[category.slug] : undefined;
 const emptyCopy = emptyRangeCopy(emptyRange?.kind, category.name);
@@ -217,9 +221,9 @@ const listingJsonLd = {
               WhatsApp confirmed
             </span>
 
-            <span class="rounded-full border border-line bg-paper px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-moss">
+            {!decorationHub && <span class="rounded-full border border-line bg-paper px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-moss">
               Recipient city and delivery confirmed on WhatsApp
-            </span>
+            </span>}
           </div>
           )}
           </div>
@@ -255,7 +259,9 @@ const listingJsonLd = {
           )
         }
         {
-          groups.length > 0 ? (
+          decorationHub ? (
+            <DecorationHub sections={decorationHub.sections} packages={decorationHub.packages} names={decorationHub.names} />
+          ) : groups.length > 0 ? (
             <div class="space-y-14">
               {groups.map((group) => (
                 <section id={group.id} aria-labelledby={`${group.id}-title`} class="scroll-mt-28" data-shop-group hidden={!group.products.some(matches)}>

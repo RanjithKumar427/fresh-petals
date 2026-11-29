@@ -23,9 +23,11 @@ import { GARLAND_OCCASION_ROUTES } from "../../data/launchCatalogue";
 interface Props {
   occasion: OccasionMeta;
   products: Product[];
+  /** Published flower decoration designs for this occasion (src/data/flowerDecoration.ts). */
+  decorationLinks?: { slug: string; name: string }[];
 }
 
-const { occasion, products } = Astro.props;
+const { occasion, products, decorationLinks = [] } = Astro.props;
 
 // Occasion-led landing (docs/occasion-journeys.md). The route decides which
 // products a page lists (launch occasions: launch products the admin has
@@ -228,6 +230,19 @@ const breadcrumbJsonLd = {
         }
       </section>
     </div>
+
+    {decorationLinks.length > 0 && (
+      <section class="occ__about" aria-labelledby="occ-decoration-title" data-occasion-decoration>
+        <div class="occ__about-inner">
+          <h2 id="occ-decoration-title" class="occ__choosing-title">Flower decoration set up in Bengaluru</h2>
+          <p>
+            For the home on the day, we set up fresh flowers on a booked date:
+            {" "}{decorationLinks.map((link, index) => <Fragment>{index > 0 && (index === decorationLinks.length - 1 ? " and " : ", ")}<a href={`/products/${link.slug}`}>{link.name}</a></Fragment>)}.
+            {" "}Quoted on WhatsApp; see <a href="/categories/events">Fresh Flower Decoration</a> for every design{decorationLinks.some((link) => link.slug === "fresh-flower-door-corner") && decorationLinks.some((link) => link.slug === "marigold-white-pooja-frame-flowers") && <Fragment>, or ask for both together as <a href="/categories/events#door-pooja-flowers">Door + Pooja Flowers</a></Fragment>}.
+          </p>
+        </div>
+      </section>
+    )}
 
     <section class="occ__about" aria-label={`About ${journey.label.toLowerCase()} orders`}>
       <div class="occ__about-inner">

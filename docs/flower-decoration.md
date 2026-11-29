@@ -1,0 +1,79 @@
+# Fresh Flower Decoration
+
+Scheduled fresh flower set-ups in Bengaluru, quoted on WhatsApp. One source of
+truth: `src/data/flowerDecoration.ts` (sections, per-design facts, packages,
+WhatsApp drafts, hub landing copy). Catalogue records: category
+`Flower Decoration` in `src/data/productCatalog.ts`.
+
+## Range
+
+| Section | Design | Slug | Unit |
+| --- | --- | --- | --- |
+| Door Flower Decoration | Fresh Flower Door Corner | `fresh-flower-door-corner` | per doorway |
+| Pooja Backdrop Flowers | Marigold & White Flower Pooja Frame | `marigold-white-pooja-frame-flowers` | per shrine frame |
+| Table & Reception Flowers | Low Table Centrepiece (Pink Rose, or Coral Gerbera & Rose) | `low-table-flower-centrepiece` | per table |
+| Table & Reception Flowers | Reception Desk Flower Pair | `reception-desk-flower-pair` | per counter |
+
+Packages (no product records): **Door + Pooja Flowers** (door corner + pooja
+frame, for a gruhapravesha) and **Office Opening Flowers** (door corner +
+reception pair). A package is shown only while every design in it is published.
+
+Outside this range: full entrance arches, wall décor, floor-standing florals
+(quoted separately as styling). The premium basket, Table Decor add-on and Fresh
+Flower Toran keep their records and URLs.
+
+## Where it shows
+
+- `/categories/events` is the hub and canonical URL. It becomes "Fresh Flower
+  Decoration" (title `Fresh Flower Decoration in Bengaluru | Fresh Petals`) as
+  soon as one design is published; with none published it renders as before.
+  `/categories/flower-decoration` (the stored category) is canonical to it.
+- Collection directory: "Fresh flower decoration (Bengaluru)" while a design is published.
+- `/categories/corporate-floral-gifting`: "Flowers for office openings and events".
+- `/occasions/housewarming` and `/occasions/pooja`: links to the published door and pooja designs.
+- City shop views other than Bengaluru leave the designs out.
+
+## Enquiries
+
+Quote-only (`QUOTE_ONLY_CATEGORIES`), no basket. Every "Request a quote" link
+uses the shared enquiry gate (`src/utils/productEnquiry.ts`): the recipient city
+is required, and `data-enquiry-cities="bengaluru"` blocks any other city with
+the message in `DECORATION_CITY_MESSAGE` (no WhatsApp, no analytics event).
+Drafts name the design or package and ask for event date and locality; doorway
+and pooja jobs add approximate width, set-up time and a photo to attach in
+WhatsApp; table and counter jobs ask how many. The closing line asks to confirm
+fitting, rental and removal, and states this is a scheduled set-up, not 2-hour
+delivery.
+
+## Photos and publication
+
+A design is published only with an owned or cleared photograph that shows the
+offer. Until then it is a code-only draft: `scripts/seed-range.mjs decoration`
+skips any design whose `public/images/flower-decoration/<slug>.webp` is missing
+and lists it as "photo needed".
+
+Release order once photographs are in place:
+
+1. Add the WebP at `public/images/flower-decoration/<slug>.webp`, describe it in
+   `PHOTO_DESCRIPTIONS` (`src/data/productPhotos.ts`), and run
+   `node scripts/generate-image-derivatives.mjs` and
+   `node scripts/generate-image-dimensions.mjs`.
+2. `node scripts/seed-range.mjs decoration plan`, then `apply` (drafts), then
+   `publish`, through the normal production publish flow.
+3. Rollback: `node scripts/seed-range.mjs decoration rollback`.
+
+Shots needed (one per design, on a real job, no third-party watermark):
+
+- Door corner: purple and cream cluster at one upper corner of a real doorway,
+  short trail across the header, whole door frame in shot.
+- Pooja frame: marigold and white shallow swag across the top of a customer's
+  shrine frame with two short side drops, deity area clear.
+- Low table centrepiece: one low round arrangement on a table in the vessel we
+  actually supply; ideally one photo per option (Pink Rose; Coral Gerbera & Rose).
+- Reception desk pair: two matching low arrangements on one counter, no floor florals.
+
+## To confirm with the owner before publishing
+
+- How door and frame flowers are fixed, and whether removal is included or quoted.
+- The vessel for table and counter arrangements: kept by the customer or a rental collected after the event.
+- Set-up lead time and booking notice.

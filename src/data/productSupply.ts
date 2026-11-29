@@ -18,7 +18,8 @@ import { flowerDescriptor, formOf } from "./productTitles";
 import { OCCASION_FILTER_LABELS } from "./shoppingTaxonomy";
 
 // "vehicle": flowers made for a car, bike or scooter, delivered or fitted on site (src/data/carDecoration.ts).
-export type ProductKind = "design" | "loose" | "plan" | "range" | "item" | "dried" | "plant" | "vehicle";
+// "installation": flowers set up on site at a doorway, shrine frame, table or counter in Bengaluru (src/data/flowerDecoration.ts).
+export type ProductKind = "design" | "loose" | "plan" | "range" | "item" | "dried" | "plant" | "vehicle" | "installation";
 
 const KIND_BY_CATEGORY: Record<string, ProductKind> = {
   Bouquets: "design",
@@ -40,6 +41,7 @@ const KIND_BY_CATEGORY: Record<string, ProductKind> = {
   "Dried Flowers": "dried",
   "Plants & Succulents": "plant",
   "Car Decoration": "vehicle",
+  "Flower Decoration": "installation",
 };
 
 // Products whose record makes them a different kind from their category.
@@ -56,7 +58,7 @@ export function productKind(product: Pick<Product, "slug" | "category" | "flower
 }
 
 /** Fresh flowers are what is sold (or, for a plan or a budget band, what is delivered). */
-export const sellsFreshFlowers = (kind: ProductKind) => kind === "design" || kind === "loose" || kind === "plan" || kind === "range" || kind === "vehicle";
+export const sellsFreshFlowers = (kind: ProductKind) => kind === "design" || kind === "loose" || kind === "plan" || kind === "range" || kind === "vehicle" || kind === "installation";
 
 /**
  * The identity line for products that are not bouquets, written from each
@@ -64,6 +66,10 @@ export const sellsFreshFlowers = (kind: ProductKind) => kind === "design" || kin
  * the category label on product cards.
  */
 export const PRODUCT_IDENTITY: Record<string, string> = {
+  "fresh-flower-door-corner": "Fresh flower corner decoration for a doorway",
+  "marigold-white-pooja-frame-flowers": "Marigold and white flowers for a shrine frame",
+  "low-table-flower-centrepiece": "Low round table flower arrangement",
+  "reception-desk-flower-pair": "Pair of low flower arrangements for a reception counter",
   "daily-pooja-flowers": "Loose pooja flowers",
   "jasmine-malli": "Loose jasmine (malli)",
   "pooja-flower-box": "Assorted pooja flowers in a box",
@@ -171,6 +177,10 @@ export function enquiryConfirmLine(product: Pick<Product, "whatsIncluded" | "onR
 
 /** What one unit is, where the record says it. */
 const QUANTITY_BASIS: Record<string, string> = {
+  "fresh-flower-door-corner": "Quoted per doorway. Tell us how many doorways and their width.",
+  "marigold-white-pooja-frame-flowers": "Quoted per shrine frame. Tell us the frame's width and height.",
+  "low-table-flower-centrepiece": "Quoted per table: one arrangement per table. Tell us how many tables.",
+  "reception-desk-flower-pair": "Quoted per counter: two matching arrangements per counter. Tell us how many counters.",
   "roses-by-stem": "Sold by the stem. Tell us how many stems and the colour; colours depend on the day's market.",
   "lilies-by-stem": "Sold by the stem. Tell us how many stems and the colour; colours depend on the day's stock.",
   "fresh-flower-toran": "One toran, made to the length you need. Tell us the length and how many.",
@@ -192,6 +202,7 @@ const KIND_QUANTITY: Record<ProductKind, string | null> = {
   dried: null,
   plant: null,
   vehicle: "One vehicle. Tell us the vehicle and how many, and we confirm the size and flowers in the quote.",
+  installation: "Quoted per doorway, frame, table or counter; tell us how many and the sizes on WhatsApp.",
 };
 
 /** The quantity line, or null where one unit is the product itself (a bouquet, an arrangement, a dried bunch). */
@@ -204,6 +215,7 @@ export function trustIndicators(product: Pick<Product, "slug" | "category" | "fl
   const kind = productKind(product);
   const base = ["Delivery Confirmed on WhatsApp", "WhatsApp Ordering"];
   if (kind === "vehicle") return ["Fresh Flowers", "Quoted on WhatsApp", "Delivery or on-site confirmed per enquiry"];
+  if (kind === "installation") return ["Fresh Flowers", "Quoted on WhatsApp", "Set up in Bengaluru on a scheduled date"];
   if (kind === "design") return ["Fresh Flowers", ...base, "Hand-Arranged"];
   if (sellsFreshFlowers(kind)) return ["Fresh Flowers", ...base];
   return base;
@@ -229,6 +241,7 @@ export function idealForText(product: Pick<Product, "idealFor" | "occasionTags">
 export function preparationText(product: Pick<Product, "slug" | "category" | "flowerTypes" | "requiresConfirmation">): string {
   const kind = productKind(product);
   if (kind === "plan") return "The first delivery is arranged once the delivery days and start date are agreed on WhatsApp.";
+  if (kind === "installation") return "A scheduled set-up, not 2-hour delivery: booked for your date once we confirm the size, the set-up time and what the quote covers.";
   if (kind === "vehicle") return "Made for your date once we confirm the vehicle, the flowers and whether we deliver or decorate on site.";
   if (kind === "item" || kind === "plant" || kind === "dried") return "Supplied once we confirm the option and price with you on WhatsApp.";
   return product.requiresConfirmation ? "Made to order once we confirm it with you on WhatsApp." : "Confirmed with you on WhatsApp before we prepare it.";
@@ -247,6 +260,7 @@ export function quoteDrivers(product: Pick<Product, "slug" | "category" | "flowe
   if (kind === "item" || kind === "plant") return "The price depends on the option available, such as its type or size, and how many you need.";
   if (kind === "plan") return "The price depends on the flowers, the quantity per delivery and how often you want them.";
   if (kind === "dried") return "The price depends on the dried stems, the size and the presentation.";
+  if (kind === "installation") return "The price depends on the size and how many, the flowers, the date and set-up time, and any fitting, rental or removal.";
   if (kind === "vehicle") return "The price depends on the vehicle, the flowers and how much of it is covered, the date, and whether it is delivered or decorated on site.";
   return "The price depends on the design, flowers, quantity and date.";
 }

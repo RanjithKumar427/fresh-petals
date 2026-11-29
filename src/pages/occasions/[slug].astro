@@ -12,6 +12,7 @@
 // script moves the selection to the fragment address.
 import OccasionPage from "../../components/occasion/OccasionPage.astro";
 import { OCCASION_PAGES } from "../../data/occasionPages";
+import { publishedDecorations, type DecorationSectionId } from "../../data/flowerDecoration";
 import { occasionPageProducts } from "../../data/occasionJourneys";
 import { loadPublicCatalogue } from "../../server/services/PublicCatalogue";
 import { loadOccasionMembership } from "../../server/services/OccasionMembership";
@@ -28,6 +29,13 @@ const occasion = OCCASION_PAGES.find((item) => item.slug === Astro.params.slug)!
 const [publicCatalogue, priceMap] = await Promise.all([loadPublicCatalogue(), loadAuthoritativePrices()]);
 const membership = await loadOccasionMembership(publicCatalogue.map((product) => product.slug));
 const products = occasionPageProducts(occasion, membership, publicCatalogue).map((product) => withAuthoritativePrice(product, priceMap));
+// Housewarming and pooja link the published flower decoration designs that
+// suit them (doorway and pooja frame), set up in Bengaluru (src/data/flowerDecoration.ts).
+const DECORATION_FOR: Record<string, DecorationSectionId[]> = {
+  housewarming: ["door-flower-decoration", "pooja-backdrop-flowers"],
+  pooja: ["pooja-backdrop-flowers", "door-flower-decoration"],
+};
+const decorationLinks = DECORATION_FOR[occasion.slug] ? publishedDecorations(publicCatalogue, DECORATION_FOR[occasion.slug]).map((product) => ({ slug: product.slug, name: product.name })) : [];
 ---
 
-<OccasionPage occasion={occasion} products={products} />
+<OccasionPage occasion={occasion} products={products} decorationLinks={decorationLinks} />

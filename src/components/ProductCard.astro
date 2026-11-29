@@ -6,6 +6,7 @@ import { journeyHref, journeyLines, type Journey } from "../utils/journey";
 import { QUOTE_ONLY_CLOSING, isQuoteOnlyLabel } from "../shared/quoteOnly";
 import { hasQuoteBrief, quoteBriefLines } from "../utils/quoteBrief";
 import { productCatalog } from "../data/productCatalog";
+import { DECORATION_CATEGORY, DECORATION_CITIES, DECORATION_CITY_MESSAGE, decorationDraft, decorationFacts } from "../data/flowerDecoration";
 import { categoryLabel, enquiryConfirmLine, enquiryQuantityLine, identityInSentence, productIdentity } from "../data/productSupply";
 
 type PriceType = "fixed" | "from" | "market" | "quote";
@@ -76,7 +77,11 @@ const linkLine = slug ? `Link: ${Astro.site ? new URL(`/products/${slug}`, Astro
 
 // Bouquets and lilies: labelled date and locality-or-pincode lines to complete in WhatsApp (src/utils/quoteBrief.ts).
 const brief = hasQuoteBrief(record?.category ?? category) ? quoteBriefLines() : [];
-const finalMessage = whatsappText || (quoteOnly
+// Flower decoration (src/data/flowerDecoration.ts): a scheduled set-up in
+// Bengaluru only, so its own draft, no basket and a city-limited enquiry.
+const decoration = (record?.category ?? category) === DECORATION_CATEGORY;
+const decorationText = decoration && slug ? decorationDraft({ name, slug }, Astro.site ? new URL(`/products/${slug}`, Astro.site).toString() : `/products/${slug}`) : undefined;
+const finalMessage = decorationText || whatsappText || (quoteOnly
   ? [...[`Hi Fresh Petals, I'd like to enquire about ${named}.`, quantityLine, linkLine, ...journeyLines(journey)].filter(Boolean), ...brief, "", QUOTE_ONLY_CLOSING]
   : [...[defaultMessage, `Price: ${priceLabel}`, quantityLine, linkLine, ...journeyLines(journey)].filter(Boolean), ...brief]).join("\n");
 
@@ -207,12 +212,13 @@ const concept = isConceptImage(image);
     <p class="mt-auto pt-4 text-[14px] font-bold text-ink">
       {priceLabel}
     </p>
+    {decoration && slug && decorationFacts(slug) && <p class="text-[12px] text-moss">{decorationFacts(slug)!.unit}</p>}
 
     <a href={productUrl} data-journey-link class="mt-2 inline-flex min-h-[44px] items-center text-[12px] font-semibold text-ink underline underline-offset-2 hover:text-berry">
       {viewLabel}
     </a>
 
-      <button
+      {!decoration && <button
         type="button"
         data-add-to-cart
         data-cart-id={cartId}
@@ -229,7 +235,7 @@ const concept = isConceptImage(image);
         ]}
       >
         {isAvailable ? "Add to basket" : "Closed"}
-      </button>
+      </button>}
 
     <!-- "Enquire on WhatsApp" is the direct single-bouquet enquiry and
          "Add to basket" collects several bouquets; both are primary
@@ -239,7 +245,9 @@ const concept = isConceptImage(image);
       data-product-enquiry
       data-enquiry-text={finalMessage}
       data-whatsapp-order-link
-      data-whatsapp-custom-text={whatsappText ? "true" : "false"}
+      data-whatsapp-custom-text={whatsappText || decorationText ? "true" : "false"}
+      data-enquiry-cities={decoration ? DECORATION_CITIES.join(",") : undefined}
+      data-enquiry-city-message={decoration ? DECORATION_CITY_MESSAGE : undefined}
       data-whatsapp-number={whatsappNumber}
       data-whatsapp-product-name={named}
       data-whatsapp-quantity-line={quantityLine}
@@ -253,7 +261,7 @@ const concept = isConceptImage(image);
           : "pointer-events-none bg-linen text-moss",
       ]}
     >
-      {isAvailable ? "Enquire on WhatsApp" : "Unavailable"}
+      {isAvailable ? (decoration ? "Request a quote" : "Enquire on WhatsApp") : "Unavailable"}
     </a>
 
     <div data-cart-feedback={cartId} class="fp-cart-toast mt-3">
