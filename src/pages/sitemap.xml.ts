@@ -1,8 +1,7 @@
 import type { APIRoute } from "astro";
-import type { Product } from "../data/productCatalog";
 import { loadPublicCatalogue } from "../server/services/PublicCatalogue";
-import { getStaticPaths as getCategoryStaticPaths } from "./categories/[slug].astro";
-import { CANONICAL_CATEGORY, NOINDEX_CATEGORY_SLUGS, NOINDEX_STATIC_PAGES } from "../data/seoLanding";
+import { COLLECTIONS_LINK, indexableCategorySlugs } from "../data/collectionNavigation";
+import { NOINDEX_STATIC_PAGES } from "../data/seoLanding";
 import { LOCATIONS_PATH, hasHub, hubPath, publishedHubs, serviceableCities } from "../data/serviceCities";
 import { CITY_HUBS, cityHub } from "../data/cityHubs";
 import { GUIDES, GUIDES_PATH } from "../data/guides";
@@ -12,12 +11,8 @@ import { CORPORATE_FLORAL_GIFTING_LINK } from "../data/navigation";
 // Prerendered — built once at build time from the exact same real data
 // every other page already uses, not a second, parallel catalogue.
 //
-// Category slugs are NOT recomputed here: they're read straight from
-// categories/[slug].astro's own getStaticPaths(), the single real source
-// of truth for "what category pages actually exist" (product categories +
-// collection tags + the manually-curated slug list). Duplicating that
-// slug-derivation logic here would risk silently drifting out of sync —
-// listing a category that no longer resolves, or missing one that does.
+// Populated canonical category URLs use the same membership as the catalogue
+// pages and the collections directory.
 //
 // Deliberately excluded (see robots.txt.ts and the SEO milestone's own
 // "do not index private routes" rule): /admin, /api, /cart, /auth. None
@@ -39,6 +34,7 @@ export const prerender = true;
 
 const staticPages = [
   "/",
+  COLLECTIONS_LINK.href,
   "/custom-orders",
   CORPORATE_FLORAL_GIFTING_LINK.href,
   "/about",
@@ -56,17 +52,9 @@ const staticPages = [
 ];
 
 export const GET: APIRoute = async ({ site }) => {
-  // categories/[slug].astro's getStaticPaths() became async as part of the
-  // Catalog/Database Reconciliation milestone (it now fetches authoritative
-  // pricing before generating each category's product list) -- this call
-  // site needed to start awaiting it for the same reason, not a change to
-  // what URLs are produced.
-  const hasPublicProducts = (products: Product[]) => products.length > 0;
-  const categoryPaths = (await getCategoryStaticPaths())
-    .filter((entry) => hasPublicProducts(entry.props.products) && !NOINDEX_CATEGORY_SLUGS.has(entry.params.slug) && !CANONICAL_CATEGORY[entry.params.slug])
-    .map((entry) => `/categories/${entry.params.slug}`);
-  // Product pages exist for public catalogue products only (products/[slug].astro).
   const publicCatalogue = await loadPublicCatalogue();
+  const categoryPaths = indexableCategorySlugs(publicCatalogue).map((slug) => `/categories/${slug}`);
+  // Product pages exist for public catalogue products only (products/[slug].astro).
   const productPaths = publicCatalogue.map((product) => `/products/${product.slug}`);
 
   // /categories/bouquets and /categories/garlands are rendered on request

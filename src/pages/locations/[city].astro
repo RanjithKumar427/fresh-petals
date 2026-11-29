@@ -28,8 +28,10 @@ import { bouquetLine, isVaseArrangement, poojaSections, presentationKind } from 
 import { productPhotoAlt } from "../../data/productPhotos";
 import { QUOTE_ONLY_ENQUIRE_LABEL, QUOTE_ONLY_PRICE_LABEL, isQuoteOnly } from "../../shared/quoteOnly";
 import { photoDimensions, photoVariants } from "../../data/photoManifest";
-import { cityEnquiryHref, productEnquiryDraft } from "../../utils/cityEnquiry";
+import { bengaluruExpressEnquiryHref, cityEnquiryHref, productEnquiryDraft } from "../../utils/cityEnquiry";
 import { BOUQUET_GUIDE, GARLAND_GUIDE, POOJA_GUIDE, SENDING_GUIDE, type Guide } from "../../data/guides";
+import { COLLECTIONS_LINK, indexableCategorySlugs } from "../../data/collectionNavigation";
+import { CAR_DECORATION_LINK, CORPORATE_FLORAL_GIFTING_LINK } from "../../data/navigation";
 import { loadCityCatalogue } from "../../server/services/CityCatalogue";
 
 // Prebuilt: every serviceable city has a root page, its authored hub where one
@@ -48,6 +50,12 @@ const authored = hasHub(city);
 
 const needsGarlands = hub.sections.some((section) => section.sources.some((source) => source.kind === "garlands"));
 const publicCatalogue = await loadPublicCatalogue();
+const isBengaluru = city.slug === "bengaluru";
+const bengaluruLinks = isBengaluru ? [
+  CORPORATE_FLORAL_GIFTING_LINK,
+  ...(indexableCategorySlugs(publicCatalogue).includes("car-decoration") ? [CAR_DECORATION_LINK] : []),
+  COLLECTIONS_LINK,
+] : [];
 // One read of the public garlands serves both this page's sections and
 // the full catalogue below (loadCityCatalogue), instead of two identical reads.
 const listedGarlands = loadGarlands().then((list) => list.filter((product) => isListedGarland(product.garland)));
@@ -244,6 +252,9 @@ const steps = [
             <div class="mt-3 max-w-2xl space-y-3 text-sm leading-7 text-moss md:text-base">
               {hub.intro.map((paragraph) => <p>{paragraph}</p>)}
             </div>
+            {isBengaluru && (
+              <a href="#two-hour-delivery" class="mt-3 inline-flex min-h-[44px] items-center font-semibold text-ink underline underline-offset-4">Check 2-hour flower delivery</a>
+            )}
           </div>
 
           <div class="rounded-[18px] border border-line bg-paper p-5 md:self-start md:p-6" data-city-order>
@@ -259,6 +270,17 @@ const steps = [
             <a href={enquiryHref} target="_blank" rel="noopener noreferrer" data-city-enquiry={city.slug} class="mt-4 inline-flex min-h-[48px] items-center justify-center rounded-full bg-berry px-6 text-sm font-semibold text-white transition hover:bg-berry-deep">
               Ask about flowers for {city.name} on WhatsApp
             </a>
+            {isBengaluru && (
+              <section id="two-hour-delivery" aria-labelledby="two-hour-heading" class="mt-6 scroll-mt-28 border-t border-line pt-5">
+                <h2 id="two-hour-heading" class="fp-serif text-lg text-ink">2-hour flower delivery in Bengaluru</h2>
+                <p class="mt-2 text-sm leading-6 text-moss">
+                  Ask about 2-hour delivery for eligible orders. Send your chosen flowers, the delivery locality or pincode, and when you need them. We confirm the timing and delivery charge on WhatsApp before you pay.
+                </p>
+                <a href={bengaluruExpressEnquiryHref()} target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex min-h-[44px] items-center text-sm font-semibold text-ink underline underline-offset-4 hover:text-berry">
+                  Check 2-hour availability on WhatsApp
+                </a>
+              </section>
+            )}
             <DestinationCity class="mt-5" label="Recipient city for your order" />
           </div>
         </div>
@@ -473,6 +495,21 @@ const steps = [
       </div>
     </section>
 
+    {bengaluruLinks.length > 0 && (
+      <section class="border-t border-line bg-paper px-5 py-8 md:px-8">
+        <div class="mx-auto max-w-5xl">
+          <h2 class="fp-serif text-2xl text-ink">Flowers for teams and celebrations in Bengaluru</h2>
+          <p class="mt-3 max-w-2xl text-sm leading-7 text-moss">
+            For corporate gifting, share the number of gifts, date and delivery locations. For a vehicle decoration, share the vehicle model and whether you need on-site fitting. Confirm availability when you enquire.
+          </p>
+          <ul class="mt-2 flex flex-wrap gap-x-5" role="list">
+            {bengaluruLinks.map((link) => (
+              <li><a href={link.href} class="inline-flex min-h-[44px] items-center text-sm font-semibold text-ink underline underline-offset-4">{link.label}</a></li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )}
     <LandingDetails content={{ faqs: hub.faqs, links: hub.links }} />
   </main>
 </BaseLayout>

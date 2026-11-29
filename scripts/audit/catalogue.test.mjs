@@ -380,7 +380,7 @@ test('archived and draft records are excluded from routes, lists, recommendation
   // Related products come from the public catalogue too.
   assert(/const relatedProducts = \(await loadPublicCatalogue\(\)\)/.test(readFileSync('src/pages/products/[slug].astro', 'utf8')));
   // Sitemap category entries follow the public lists (empty → left out).
-  assert(/hasPublicProducts\(entry\.props\.products\)/.test(readFileSync('src/pages/sitemap.xml.ts', 'utf8')));
+  assert(/indexableCategorySlugs\(publicCatalogue\)/.test(readFileSync('src/pages/sitemap.xml.ts', 'utf8')));
   // An unbuilt catalogue slug has no file: the Worker answers with the prebuilt "not on sale" page and 404,
   // noindex, no basket, enquiry or redirect (src/server/platform/staticFallback.ts).
   const fallthrough = readFileSync('src/pages/unavailable/[kind].astro', 'utf8');
@@ -447,7 +447,7 @@ test('pooja and jasmine copy: no archived product presented as listed; no dangli
   assert(!anchors.has('boxes') && anchors.has('loose'));
   // Edited hubs carry today's date; untouched hubs keep theirs.
   const dates = Object.fromEntries(load('src/data/cityHubs.ts').CITY_HUBS.map((hub) => [hub.slug, hub.updated]));
-  assert.deepEqual([dates.bengaluru, dates.coimbatore, dates.mysuru, dates.chennai], ['2026-10-19', '2026-10-19', '2026-10-19', '2026-10-13']);
+  assert.deepEqual([dates.bengaluru, dates.coimbatore, dates.mysuru, dates.chennai], ['2026-11-29', '2026-10-19', '2026-10-19', '2026-10-13']);
 });
 
 test('bouquet groups: #mixed is "Other bouquets" (no roses or lilies recorded), never claimed as verified mixed flowers', () => {

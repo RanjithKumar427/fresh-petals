@@ -23,11 +23,9 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
   <section id="bouquets" class="chapter chapter--bouquets" aria-labelledby="bouquets-title">
     <div class="chapter__inner">
       <header class="chapter__head">
-        <p class="chapter__index"><span class="chapter__glyph chapter__glyph--bouquets" aria-hidden="true"></span>01 · Bouquets</p>
-        <h2 id="bouquets-title" class="chapter__title">Hand-tied bouquets, <em>each shown in its own photograph.</em></h2>
+        <h2 id="bouquets-title" class="chapter__title">Featured flower bouquets</h2>
         <p class="chapter__lede">
-          Roses, lilies and mixed flowers. Every design lists its flowers and how it is presented. Add the ones you like to your
-          basket and send them on WhatsApp; we reply with the price for your date.
+          Browse roses, lilies and mixed flowers. Open a design to see what it includes and request a quote.
         </p>
         <a href="/categories/bouquets" class="chapter__cta" data-all-bouquets-link>{`View all ${totalCount} ${totalCount === 1 ? "bouquet" : "bouquets"}`} <span aria-hidden="true">→</span></a>
       </header>
@@ -35,11 +33,11 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
       <ul class="bq__grid">
         {products.map((product, index) => (
           <li class="bq__item" data-featured-bouquet={product.slug} data-reveal="fade" style={`--reveal-delay:${index * 70}ms`}>
-            <div class="bq__photo fp-photo">
+            <a class="bq__photo fp-photo block" href={`/products/${product.slug}`} aria-label={`View ${product.name}`}>
               <img src={product.img.src} srcset={product.img.srcset} sizes={imageSizes}
                 width={product.img.width} height={product.img.height} alt={productPhotoAlt(product)}
                 loading="lazy" decoding="async" />
-            </div>
+            </a>
             <div class="bq__info">
               <h3 class="bq__name"><a href={`/products/${product.slug}`}>{product.name}</a></h3>
               {flowerLine(product) && <p class="bq__flowers">{flowerLine(product)}</p>}
@@ -61,7 +59,7 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
         <span class="chapter__links-label">Browse by flower</span>
         {browse.map((link) => <a href={link.href}>{link.label}</a>)}
         {budget && <a href={budget.href}>{budget.label}</a>}
-        <a href="/categories/all-flowers" data-all-flowers-link>Every flower we make</a>
+        <a href="/categories/all-flowers" data-all-flowers-link>All fresh flower designs</a>
       </nav>
     </div>
   </section>

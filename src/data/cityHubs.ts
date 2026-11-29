@@ -10,7 +10,7 @@
 // in that source when it is rendered, so an unpublished design disappears
 // and an empty section is not shown.
 //
-// What a hub may not say: delivery speed, a fee, a pincode list, a branch or
+// What a hub may not claim without confirmation: delivery speed, a fee, a pincode list, a branch or
 // dispatch address, local reviews, lead times, sizes, stem counts, or a story
 // about an order delivered in the city. Photographs are design examples.
 import type { LandingFaq, LandingLink } from "./seoLanding";
@@ -87,31 +87,28 @@ const CUSTOM: LandingLink = { href: "/custom-orders", label: "Custom orders" };
 
 /**
  * What decides whether an order can be made for a city, shown on every city
- * page beside the enquiry button. Practical points only: no delivery speed,
- * fee, pincode list or lead time is stated (see the rules above).
+ * page beside the enquiry button. City-specific options appear separately.
  */
 export const CITY_ORDERING_POINTS: string[] = [
   "The date comes first: bouquets and loose flowers depend on what the flower market has that day.",
   "Share the full address with a landmark, and the recipient's phone number, so we can confirm delivery to that address.",
   "The delivery charge depends on the address and timing, and is confirmed with the price before you pay.",
-  "Same-day and express delivery are not confirmed services; ask, and we tell you what is possible for your address.",
 ];
 
 export const CITY_HUBS: CityHub[] = [
   {
     slug: "bengaluru",
-    title: "Flower Delivery in Bengaluru (Bangalore) | Fresh Petals",
+    title: "Bengaluru (Bangalore) Flower Delivery | 2-Hour Options | Fresh Petals",
     description:
-      "Flowers for delivery in Bengaluru (Bangalore): compare rose, lily and mixed bouquets, pooja flowers and jasmine, and made-to-order wedding garlands. Price and date confirmed on WhatsApp.",
+      "Shop bouquets, pooja flowers and garlands in Bengaluru (Bangalore). Ask about 2-hour flower delivery for eligible orders. Timing confirmed on WhatsApp.",
     h1: "Flowers for delivery in Bengaluru",
-    updated: "2026-10-19",
-    emphasis: "This page starts with three things: sending a bouquet, wedding garlands, and flowers for a pooja.",
+    updated: "2026-11-29",
+    emphasis: "Bouquets for gifts, wedding garlands and pooja flowers.",
     // Neutral service wording only. Where the business began is not
     // confirmed (docs/seo/release-3-evidence-and-content-briefs.md, item 8),
     // so the page makes no origin claim for Bengaluru or anywhere else.
     intro: [
-      "Bengaluru (Bangalore) is one of the cities we take orders for, whether you live in the city or are sending flowers to someone here. Choose a design below, or from the full catalogue, and send it to us on WhatsApp with the date and the delivery address.",
-      "We reply with whether those flowers are available for your date, the price and the delivery details. Nothing is charged on this website.",
+      "Sending flowers to someone in Bengaluru? Choose a design below or browse the full catalogue for the city.",
     ],
     sections: [
       {
