@@ -48,12 +48,13 @@ try {
     const bad = codes.filter(([, code]) => code !== 200);
     check('no JS: every primary homepage link returns 200', hrefs.length >= 12 && bad.length === 0, `${hrefs.length} links${bad.length ? ` | ${JSON.stringify(bad)}` : ''}`);
     const paths = await page.$$eval('[data-home-paths] a', (as) => as.map((a) => a.textContent.trim().split(/\s{2,}|\n/)[0]));
-    check('no JS: Bouquets, Wedding Garlands and Pooja Flowers are server-rendered links', ['Bouquets', 'Pooja Flowers'].every((label) => paths.some((p) => p.startsWith(label))), paths.join(' | '));
-    const plan = await page.$$eval('[data-home-plan] a', (as) => as.map((a) => a.getAttribute('href')));
-    check('no JS: Plan a set-up lists Car Decoration', plan.includes('/categories/car-decoration'), plan.join(' | '));
-    if (decorationArg) check(`no JS: Fresh Flower Decoration ${decorationArg === 'published' ? 'shown' : 'hidden'} (décor ${decorationArg})`, plan.includes('/categories/events') === (decorationArg === 'published'), plan.join(' | '));
+    check('no JS: Bouquets, Wedding Garlands, Pooja Flowers and Car Decoration cards are server-rendered links', ['Bouquets', 'Pooja Flowers', 'Car Decoration'].every((label) => paths.some((p) => p.startsWith(label))), paths.join(' | '));
+    const cards = await page.$$eval('[data-home-paths] a, [data-home-services] a', (as) => as.map((a) => a.getAttribute('href')));
+    const expected = ['/categories/bouquets', '/categories/garlands', '/categories/pooja-flowers', '/categories/car-decoration', '/categories/corporate-floral-gifting', '/categories/subscriptions'];
+    check('no JS: the six collection and service cards, each linking to its page once', expected.every((href) => cards.filter((c) => c === href).length === 1), cards.join(' | '));
+    if (decorationArg) check(`no JS: Fresh Flower Decoration card ${decorationArg === 'published' ? 'shown once' : 'hidden'} (décor ${decorationArg})`, cards.filter((c) => c === '/categories/events').length === (decorationArg === 'published' ? 1 : 0), cards.join(' | '));
     const services = await page.$$eval('[data-home-services] a', (as) => as.map((a) => a.getAttribute('href')));
-    check('no JS: Corporate Floral Gifting and Flower Subscriptions each have one entry point', services.filter((h) => h === '/categories/corporate-floral-gifting').length === 1 && services.filter((h) => h === '/categories/subscriptions').length === 1, services.join(' | '));
+    check('no JS: Corporate Floral Gifting and Flower Subscriptions are the wide cards', services[0] === '/categories/corporate-floral-gifting' && services[1] === '/categories/subscriptions', services.join(' | '));
     const header = await page.$$eval('header a[href="/search"], header a[href="/cart"], header [data-mobile-menu-open]', (els) => els.map((el) => el.getAttribute('href') ?? 'menu'));
     check('no JS: header search, basket and menu present', ['/search', '/cart', 'menu'].every((x) => header.includes(x)), header.join(' | '));
     await page.locator('[data-home-paths] a[href="/categories/bouquets"]').click();

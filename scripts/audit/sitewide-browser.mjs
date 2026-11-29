@@ -42,9 +42,8 @@ try {
     await page.goto(`${base}/`, { waitUntil: 'load' });
     const shop = page.locator('[data-home-shop]'), local = page.locator('[data-home-bengaluru]');
     const paths = page.locator('[data-home-paths] a');
-    const pathsVisible = (await paths.count()) >= 2 && (await Promise.all((await paths.all()).map((a) => inViewport(a, 640)))).every(Boolean);
-    check('home 360×640, no JS: shopping paths, "All collections" and "Check 2-hour delivery in Bengaluru" visible before scrolling',
-      pathsVisible && /^All collections/i.test((await shop.textContent())?.trim() ?? '') && /Check 2-hour delivery in Bengaluru/.test((await local.textContent()) ?? '') && (await inViewport(shop, 640)) && (await inViewport(local, 640)));
+    check('home 360×640, no JS: "Shop flowers" and "Check 2-hour delivery in Bengaluru" visible before scrolling; collection cards are links',
+      (await paths.count()) >= 3 && /^Shop flowers/i.test((await shop.textContent())?.trim() ?? '') && /Check 2-hour delivery in Bengaluru/.test((await local.textContent()) ?? '') && (await inViewport(shop, 640)) && (await inViewport(local, 640)));
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check('home 360px: one h1, no horizontal overflow, one high-priority image', overflow <= 0 && (await page.locator('main h1').count()) === 1 && (await page.locator('main img[fetchpriority="high"]').count()) === 1, `overflow ${overflow}`);
     await local.tap();
@@ -65,11 +64,11 @@ try {
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     const hero = page.locator('[data-home-hero-image]');
     const heroOk = await hero.evaluate((img) => img.complete && img.naturalWidth > 0).catch(() => false);
-    check('home: hero photograph loads, and links to the bouquets it represents', heroOk && (await page.locator('a[data-home-hero-link][href="/categories/bouquets"] [data-home-hero-image]').count()) === 1);
+    check('home: hero photograph loads at high priority', heroOk && (await page.locator('[data-home-hero-image][fetchpriority="high"]').count()) === 1);
     const featured = await page.$$eval('[data-featured-bouquet] a[href^="/products/"]', (as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
     const featuredStatus = await Promise.all(featured.map((href) => status(ctx, href)));
     check('home: featured bouquet photo and name links open their product pages', featured.length >= 1 && featuredStatus.every((code) => code === 200), `${featured.length} designs: ${featured.join(' ')}`);
-    const collections = await page.$$eval('[data-home-paths] a, [data-home-plan] a, [data-home-services] a', (as) => as.map((a) => a.getAttribute('href')));
+    const collections = await page.$$eval('[data-home-paths] a, [data-home-services] a', (as) => as.map((a) => a.getAttribute('href')));
     // Garlands are linked only while the garland range is public (its sitemap lists designs).
     const garlandsPublic = /\/products\//.test(await (await ctx.request.get(`${base}/sitemap-garlands.xml`)).text());
     const expected = ['/categories/bouquets', ...(garlandsPublic ? ['/categories/garlands'] : []), '/categories/pooja-flowers', '/categories/car-decoration', '/categories/corporate-floral-gifting', '/categories/subscriptions'];

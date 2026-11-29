@@ -1,282 +1,128 @@
 ---
-// The homepage hero, composed around two customer choices (the editorial
-// storefront direction): "Send flowers. Plan the décor."
-//
-//   Shop flowers  — one bouquet photograph (a published product's own
-//                   photograph, shallow crop, the page's one high-priority
-//                   image) with ruled links to Bouquets, Wedding Garlands,
-//                   Pooja Flowers and All Collections, and the Bengaluru
-//                   2-hour link for eligible orders beside them.
-//   Plan a setup  — a type-led plum section of comparable weight: no cleared
-//                   photograph of a Fresh Petals doorway or installation
-//                   exists, so it carries no image. Car Decoration always;
-//                   Fresh Flower Decoration only while a design in that
-//                   category is public (src/pages/index.astro).
-//
-// Desktop: two balanced sections side by side under the headline. Phones:
-// headline, shop links beside a shallow bouquet crop, the 2-hour link, then
-// the plum setup section, so it starts within the first screen.
-// Every route is a plain server-rendered link.
+// Homepage hero (the "premium floral card collection" direction): warm
+// paper, a left-aligned editorial headline, "Shop flowers" as the primary
+// action, the Bengaluru 2-hour link with its eligibility and WhatsApp
+// timing qualifier, and one still floral photograph on the right — a
+// published bouquet's own product photograph, cropped wide on desktop and
+// shallow on phones. It is the page's only high-priority image.
+// The collection cards that follow live in HomeCollections.astro.
 import type { Product } from "../../data/productCatalog";
 import { productPhotoAlt } from "../../data/productPhotos";
 import { responsiveImage } from "../../data/atelierHome";
+import imageDimensions from "../../data/imageDimensions.json";
 import { COLLECTIONS_LINK } from "../../data/collectionNavigation";
 
-type Route = { href: string; label: string; detail?: string };
-
 interface Props {
-  bouquet?: Product;
-  /** Bouquets, Wedding Garlands, Pooja Flowers — each only while it lists public products. */
-  shop: Route[];
-  /** Car Decoration, and Fresh Flower Decoration once published. */
-  plan: Route[];
+  photo?: Product;
 }
 
-const { bouquet, shop, plan } = Astro.props;
-const photo = bouquet ? responsiveImage(bouquet.image) : null;
+const { photo } = Astro.props;
+const image = photo ? responsiveImage(photo.image) : null;
+// Add the original to the generated widths so a 2x desktop screen gets a sharp photograph.
+const original = photo ? (imageDimensions as Record<string, { width: number; height: number }>)[photo.image] : undefined;
+const srcset = image?.srcset && original ? `${image.srcset}, ${photo!.image} ${original.width}w` : image?.srcset;
 ---
 
-<section class="hz" aria-labelledby="home-title">
-  <div class="hz__inner">
-    <header class="hz__head">
-      <h1 id="home-title" class="hz__title fp-serif">Send flowers.<br /> Plan the décor.</h1>
-      <p class="hz__lede">Availability and quotes are confirmed on WhatsApp before you pay.</p>
-    </header>
-
-    <section class="hz__shop" aria-labelledby="hz-shop-title">
-      {photo && (
-        <a href="/categories/bouquets" class="hz__photo" tabindex="-1" aria-hidden="true" data-home-hero-link>
-          <img src={photo.src} srcset={photo.srcset} sizes="(min-width: 1000px) 640px, 46vw"
-            width={photo.width} height={photo.height} alt={bouquet ? productPhotoAlt(bouquet) : ""} fetchpriority="high" decoding="async" data-home-hero-image />
-        </a>
-      )}
-      <div class="hz__shop-body">
-        <h2 id="hz-shop-title" class="hz__section-title fp-serif">Shop flowers</h2>
-        <ul class="hz__links" role="list" data-home-paths>
-          {shop.map((route) => (
-            <li><a href={route.href} class="hz__link" data-home-path={route.href}><span>{route.label}</span><span class="hz__arrow" aria-hidden="true">→</span></a></li>
-          ))}
-          <li><a href={COLLECTIONS_LINK.href} class="hz__link hz__link--quiet" data-home-shop><span>All Collections</span><span class="hz__arrow" aria-hidden="true">→</span></a></li>
-        </ul>
-      </div>
-    </section>
-
-    <p class="hz__express">
-      <a href="/locations/bengaluru#two-hour-delivery" data-home-bengaluru>
-        <svg class="hz__pin" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2" /></svg>
-        <span class="hz__express-label">Check 2-hour delivery in Bengaluru</span>
-        <span class="hz__express-note">Eligible orders only; timing confirmed on WhatsApp</span>
+<section class="hp" aria-labelledby="home-title">
+  <div class="hp__inner">
+    <div class="hp__copy">
+      <h1 id="home-title" class="hp__title fp-serif">Flowers for gifts, weddings and pooja.</h1>
+      <a href={COLLECTIONS_LINK.href} class="hp__shop" data-home-shop>Shop flowers <span aria-hidden="true">→</span></a>
+      <a href="/locations/bengaluru#two-hour-delivery" class="hp__express" data-home-bengaluru>
+        <span class="hp__express-label">Check 2-hour delivery in Bengaluru</span>
+        <span class="hp__express-note">Eligible orders only. Timing confirmed on WhatsApp.</span>
       </a>
-    </p>
-
-    {plan.length > 0 && (
-      <section class="hz__plan" aria-labelledby="hz-plan-title" data-home-plan-section>
-        <p class="hz__plan-kicker">Flowers styled on site</p>
-        <h2 id="hz-plan-title" class="hz__plan-title fp-serif">Plan a setup</h2>
-        <p class="hz__plan-lede">Flowers for your vehicle or venue, quoted on WhatsApp for your date and location.</p>
-        <svg class="hz__plan-ornament" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3">{[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => <ellipse cx="100" cy="58" rx="20" ry="42" transform={`rotate(${angle} 100 100)`} />)}<circle cx="100" cy="100" r="14" /></g></svg>
-        <ul class="hz__plan-links" role="list" data-home-plan>
-          {plan.map((route) => (
-            <li>
-              <a href={route.href} class="hz__plan-link" data-home-plan-link={route.href}>
-                <span class="hz__plan-text">
-                  <span class="hz__plan-label">{route.label}</span>
-                  {route.detail && <span class="hz__plan-detail">{route.detail}</span>}
-                </span>
-                <span class="hz__arrow" aria-hidden="true">→</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+    </div>
+    {photo && image && (
+      <div class="hp__photo">
+        <img src={image.src} srcset={srcset} sizes="(min-width: 1000px) 58vw, calc(100vw - 32px)"
+          width={image.width} height={image.height} alt={productPhotoAlt(photo)} fetchpriority="high" decoding="async" data-home-hero-image />
+      </div>
     )}
   </div>
 </section>
 
 <style>
-  .hz {
-    --plum: #3b1426;
-    --accent: #c8323b;
-    background: var(--color-ivory);
-    padding: 1rem 16px 0;
+  .hp {
+    background: #f7efe4;
+    padding: 1.1rem 16px 1rem;
   }
-  .hz__inner {
+  .hp__inner {
     max-width: 1320px;
     margin-inline: auto;
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
   }
-  .hz__title {
+  .hp__copy { display: flex; flex-direction: column; align-items: flex-start; }
+  .hp__title {
     margin: 0;
-    color: var(--plum);
-    font-size: clamp(2.3rem, 1.6rem + 3.4vw, 4.6rem);
-    font-weight: 620;
-    line-height: 0.95;
-    letter-spacing: -0.035em;
+    max-width: 14ch;
+    color: #2b2b22;
+    font-size: clamp(2.05rem, 1.4rem + 3.2vw, 4.7rem);
+    font-weight: 400;
+    line-height: 1.04;
+    letter-spacing: -0.025em;
   }
-  .hz__lede {
-    margin: 0.5rem 0 0;
-    color: var(--color-ink-deep);
-    font-size: 0.92rem;
-    line-height: 1.45;
-  }
-
-  /* Shop flowers. */
-  .hz__shop {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr);
-    grid-template-areas: "body photo";
-    column-gap: 0.85rem;
-    margin-top: 1rem;
-  }
-  .hz__shop-body { grid-area: body; min-width: 0; }
-  .hz__photo { grid-area: photo; display: block; align-self: end; }
-  .hz__photo img {
-    display: block;
-    width: 100%;
-    height: 168px;
-    object-fit: cover;
-    object-position: center 38%;
-    border-radius: 2px;
-  }
-  .hz__section-title {
-    display: flex;
+  .hp__shop {
+    display: inline-flex;
     align-items: center;
-    gap: 0.75rem;
-    margin: 0 0 0.2rem;
-    color: var(--plum);
-    font-size: 1.55rem;
-    font-weight: 600;
-    line-height: 1.1;
-    letter-spacing: -0.02em;
-  }
-  .hz__links { margin: 0; padding: 0; list-style: none; }
-  .hz__links li { border-bottom: 1px solid color-mix(in srgb, var(--plum) 22%, transparent); }
-  .hz__link {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     gap: 0.5rem;
     min-height: 44px;
-    color: var(--plum);
+    margin-top: 0.6rem;
+    border-bottom: 1.5px solid currentColor;
+    color: #8f2f24;
     font-family: var(--font-display);
-    font-size: 1.05rem;
-    font-weight: 560;
+    font-size: 1.35rem;
+    line-height: 1.1;
     text-decoration: none;
   }
-  .hz__link--quiet { color: color-mix(in srgb, var(--plum) 62%, var(--color-ivory)); font-weight: 480; }
-  .hz__arrow { color: var(--accent); font-family: var(--font-sans); font-size: 1.15rem; transition: transform 0.2s; }
-  .hz__link:hover span:first-child,
-  .hz__plan-link:hover .hz__plan-label { text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
-  .hz__link:hover .hz__arrow,
-  .hz__plan-link:hover .hz__arrow { transform: translateX(3px); }
-  .hz__express { margin: 0.4rem 0 0; }
-  .hz__express a {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 0.4rem;
-    min-height: 44px;
-    padding-block: 0.2rem;
-    color: var(--accent);
-    text-decoration: none;
-  }
-  .hz__pin { flex: none; }
-  .hz__express-label { font-size: 0.92rem; font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 0.22em; }
-  .hz__express-note { flex-basis: 100%; padding-left: calc(18px + 0.4rem); color: var(--color-moss); font-size: 0.76rem; }
-  .hz a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-
-  /* Plan a setup: the plum section, type-led. */
-  .hz__plan {
-    margin: 0.6rem -16px 0;
-    padding: 1.2rem 16px 1rem;
-    background: var(--plum);
-    color: #fbf3ea;
-  }
-  .hz__plan-kicker {
-    margin: 0;
-    color: color-mix(in srgb, #fbf3ea 70%, transparent);
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-  }
-  .hz__plan-title {
-    margin: 0.15rem 0 0;
-    font-size: clamp(2rem, 1.5rem + 2.6vw, 4.4rem);
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: -0.03em;
-  }
-  .hz__plan-lede { margin: 0.4rem 0 0.25rem; color: color-mix(in srgb, #fbf3ea 78%, transparent); font-size: 0.88rem; line-height: 1.45; }
-  .hz__plan-links { margin: 0; padding: 0; list-style: none; }
-  .hz__plan-links li + li { border-top: 1px solid color-mix(in srgb, #fbf3ea 22%, transparent); }
-  .hz__plan-link {
+  .hp__shop span { transition: transform 0.2s; }
+  .hp__shop:hover span { transform: translateX(3px); }
+  .hp__express {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    min-height: 56px;
-    padding-block: 0.4rem;
-    color: inherit;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 44px;
+    margin-top: 0.5rem;
+    color: #2b2b22;
     text-decoration: none;
   }
-  .hz__plan-text { display: flex; flex-direction: column; }
-  .hz__plan-label { font-family: var(--font-display); font-size: 1.35rem; font-weight: 560; line-height: 1.15; }
-  .hz__plan-detail { color: color-mix(in srgb, #fbf3ea 75%, transparent); font-size: 0.8rem; }
-  .hz__plan .hz__arrow { color: #ff8a80; }
-  .hz__plan-ornament { display: none; }
-  .hz__plan a:focus-visible { outline-color: #fbf3ea; }
+  .hp__express-label {
+    font-size: 0.95rem;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+    text-underline-offset: 0.22em;
+  }
+  .hp__express-note { margin-top: 0.15rem; color: #5b574b; font-size: 0.8rem; }
+  .hp__express:hover .hp__express-label { text-decoration-color: currentColor; }
+  .hp a:focus-visible { outline: 2px solid #8f2f24; outline-offset: 4px; border-radius: 2px; }
+  .hp__photo img {
+    display: block;
+    width: 100%;
+    height: clamp(170px, 50vw, 260px);
+    object-fit: cover;
+    object-position: center 34%;
+    border-radius: 18px;
+  }
 
   @media (min-width: 640px) {
-    .hz { padding: 1.75rem clamp(16px, 4vw, 56px) 0; }
-    .hz__lede { font-size: 1.05rem; }
-    .hz__photo img { height: 230px; }
-    .hz__section-title { font-size: 2rem; }
-    .hz__link { min-height: 50px; font-size: 1.25rem; }
-    .hz__plan { margin-inline: calc(-1 * clamp(16px, 4vw, 56px)); padding: 1.75rem clamp(16px, 4vw, 56px) 1.5rem; }
-    .hz__plan-label { font-size: 1.6rem; }
+    .hp { padding: 1.75rem clamp(16px, 4vw, 56px) 1.5rem; }
+    .hp__shop { font-size: 1.6rem; }
+    .hp__photo img { height: 320px; }
   }
 
-  /* Desktop: two balanced sections under the headline. */
+  /* Desktop: asymmetrical — headline and actions on the left, the photograph
+     taking the larger right-hand share. */
   @media (min-width: 1000px) {
-    .hz { padding-top: 1.75rem; }
-    .hz__inner {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      grid-template-areas: "head head" "express express" "shop plan";
-      column-gap: 0;
-    }
-    .hz__head { grid-area: head; }
-    .hz__express { grid-area: express; margin: 0.35rem 0 1rem; }
-    .hz__express a { flex-wrap: nowrap; }
-    .hz__express-note { flex-basis: auto; padding-left: 0.75rem; margin-left: 0.4rem; border-left: 1px solid var(--color-line-strong); }
-    .hz__shop {
-      grid-area: shop;
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: "photo" "body";
-      margin-top: 0;
-      padding-right: clamp(1.5rem, 3vw, 3rem);
-    }
-    .hz__photo img { height: clamp(170px, 14.5vw, 220px); }
-    .hz__shop-body { margin-top: 0.9rem; }
-    .hz__section-title { font-size: 2.4rem; }
-    .hz__link { min-height: 44px; }
-    .hz__plan {
-      grid-area: plan;
-      display: flex;
-      flex-direction: column;
-      margin: 0;
-      padding: clamp(1.75rem, 3vw, 2.75rem);
-    }
-    .hz__plan-title { margin-top: 0.35rem; }
-    .hz__plan-lede { font-size: 1rem; max-width: 34ch; }
-    .hz__plan-links { margin-top: 1.25rem; border-top: 1px solid color-mix(in srgb, #fbf3ea 22%, transparent); }
-    .hz__plan { position: relative; overflow: hidden; }
-    .hz__plan-ornament { display: block; position: absolute; right: -70px; bottom: -150px; width: 320px; height: 320px; color: color-mix(in srgb, #fbf3ea 10%, transparent); pointer-events: none; }
-    .hz__plan-link { min-height: 64px; }
-    .hz__plan-label { font-size: 1.75rem; }
+    .hp { padding-block: 1.5rem 1.75rem; }
+    .hp__inner { grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr); gap: clamp(2rem, 4vw, 4rem); align-items: center; }
+    .hp__shop { margin-top: 1.6rem; font-size: 1.75rem; }
+    .hp__express { margin-top: 1.6rem; }
+    .hp__express-label { font-size: 1.05rem; }
+    .hp__express-note { font-size: 0.88rem; }
+    .hp__photo img { height: clamp(360px, 32vw, 470px); object-position: center 36%; border-radius: 22px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .hz__link:hover .hz__arrow, .hz__plan-link:hover .hz__arrow { transform: none; }
+    .hp__shop:hover span { transform: none; }
   }
 </style>
