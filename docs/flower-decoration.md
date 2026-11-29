@@ -10,6 +10,9 @@ WhatsApp drafts, hub landing copy). Catalogue records: category
 | Section | Design | Slug | Unit |
 | --- | --- | --- | --- |
 | Door Flower Decoration | Fresh Flower Door Corner | `fresh-flower-door-corner` | per doorway |
+| Door Flower Decoration | L-Shaped Door Flower Decoration (header and one side) | `l-shaped-door-flower-decoration` | per doorway, left or right drop |
+| Door Flower Decoration | Full Floral Entrance Frame (top and both sides) | `full-floral-entrance-frame` | per entrance |
+| Door Flower Decoration | Traditional Flower Swag Entrance (layered swags, optional side drops) | `traditional-flower-swag-entrance` | per entrance |
 | Pooja Backdrop Flowers | Marigold & White Flower Pooja Frame | `marigold-white-pooja-frame-flowers` | per shrine frame |
 | Table & Reception Flowers | Low Table Centrepiece (Pink Rose, or Coral Gerbera & Rose) | `low-table-flower-centrepiece` | per table |
 | Table & Reception Flowers | Reception Desk Flower Pair | `reception-desk-flower-pair` | per counter |
@@ -18,7 +21,11 @@ Packages (no product records): **Door + Pooja Flowers** (door corner + pooja
 frame, for a gruhapravesha) and **Office Opening Flowers** (door corner +
 reception pair). A package is shown only while every design in it is published.
 
-Outside this range: full entrance arches, wall décor, floor-standing florals
+Colours are options within each design. The three entrance designs' drafts
+ask for opening width and height, set-up time and a venue photo, and state what
+the quote confirms (coverage, frame supply or rental, fitting, removal).
+
+Outside this range: freestanding arches, wall décor, floor-standing florals
 (quoted separately as styling). The premium basket, Table Decor add-on and Fresh
 Flower Toran keep their records and URLs.
 
@@ -57,6 +64,9 @@ pages with what Fresh Petals actually quotes (`REFERENCE_IMAGES` in
 | Design | Source photo | Label |
 | --- | --- | --- |
 | Fresh Flower Door Corner | `download (5).jpeg` | Reference image |
+| L-Shaped Door Flower Decoration | `Diwali Preet Sammelan & Shri_ Baba Gangaram Bhajan Sandhya - Kolkata (26 October 2025).jpeg` | Reference image |
+| Full Floral Entrance Frame | `download (6).jpeg` | Reference image |
+| Traditional Flower Swag Entrance | `Home flowers decorations ideas by Sagar florist.jpeg` (larger set-up than quoted) | Reference image |
 | Marigold & White Flower Pooja Frame | `download (4).jpeg` (strung entrance; swag style only) | Flower-style reference |
 | Low Table Centrepiece | `Centro de mesa natural, rosas y gerberas coral_.jpeg` | Reference image |
 | Reception Desk Flower Pair | `Cómo el diseño floral eleva los eventos corporativos_.jpeg` | Reference image |

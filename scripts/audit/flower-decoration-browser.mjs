@@ -13,6 +13,9 @@ if (!/^(https:\/\/|http:\/\/127\.0\.0\.1:\d+$)/.test(base)) throw new Error('Usa
 
 const DESIGNS = {
   'fresh-flower-door-corner': { name: 'Fresh Flower Door Corner', unit: 'Quoted per doorway', job: 'doorway', label: 'Reference image', quoting: /one corner cluster/ },
+  'l-shaped-door-flower-decoration': { name: 'L-Shaped Door Flower Decoration', unit: 'Quoted per doorway, with a left or right drop', job: 'entrance', label: 'Reference image', quoting: /full door header and down one side/, extra: /Drop on the left or the right: / },
+  'full-floral-entrance-frame': { name: 'Full Floral Entrance Frame', unit: 'Quoted per entrance', job: 'entrance', label: 'Reference image', quoting: /top and both sides of one entrance.*whether a frame is supplied/, extra: /whether a frame is supplied and whether it is a rental/ },
+  'traditional-flower-swag-entrance': { name: 'Traditional Flower Swag Entrance', unit: 'Quoted per entrance', job: 'entrance', label: 'Reference image', quoting: /larger set-up.*layered hanging swags across one entrance/, extra: /Side drops wanted/ },
   'marigold-white-pooja-frame-flowers': { name: 'Marigold & White Flower Pooja Frame', unit: 'Quoted per shrine frame', job: 'pooja', label: 'Flower-style reference', quoting: /one shallow swag and two short drops/ },
   'low-table-flower-centrepiece': { name: 'Low Table Centrepiece', unit: 'Quoted per table', job: 'tables', label: 'Reference image', quoting: /one low round arrangement per table/ },
   'reception-desk-flower-pair': { name: 'Reception Desk Flower Pair', unit: 'Quoted per counter (a matching pair)', job: 'counters', label: 'Reference image', quoting: /floor arrangement is separate/ },
@@ -51,6 +54,12 @@ try {
     check('hub: search title', (await page.title()) === 'Fresh Flower Decoration in Bengaluru | Fresh Petals', await page.title());
     const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
     check('hub: canonical is /categories/events', /\/categories\/events$/.test(canonical ?? ''), canonical ?? 'none');
+    const cards = await page.locator('[data-decoration-card]').count();
+    check('hub: seven design cards', cards === 7, `${cards}`);
+    const doorCards = await page.locator('[data-decoration-section="door-flower-decoration"] [data-decoration-card]').evaluateAll((els) => els.map((el) => el.getAttribute('data-decoration-card')));
+    check('hub: four designs under Door Flower Decoration', doorCards.join(',') === 'fresh-flower-door-corner,l-shaped-door-flower-decoration,full-floral-entrance-frame,traditional-flower-swag-entrance', doorCards.join(','));
+    const srcs = await page.locator('[data-decoration-card] img').evaluateAll((els) => els.map((el) => el.getAttribute('src')));
+    check('hub: a distinct image on every card', new Set(srcs).size === 7);
     const sections = await page.locator('[data-decoration-section]').evaluateAll((els) => els.map((el) => el.getAttribute('data-decoration-section')));
     check('hub: three sections in order', JSON.stringify(sections) === JSON.stringify(['door-flower-decoration', 'pooja-backdrop-flowers', 'table-reception-flowers']), sections.join(', '));
     for (const [slug, design] of Object.entries(DESIGNS)) {
@@ -71,17 +80,26 @@ try {
     await page.screenshot({ path: '/tmp/decoration-hub-phone.png', fullPage: false });
 
     // 2. No city: blocked, nothing sent.
+    for (const slug of ['l-shaped-door-flower-decoration', 'full-floral-entrance-frame', 'traditional-flower-swag-entrance']) {
+      await page.locator(`[data-decoration-quote="${slug}"]`).tap();
+      await settle(page);
+      await page.keyboard.press('Escape').catch(() => {});
+    }
     await page.locator('[data-decoration-quote="fresh-flower-door-corner"]').tap();
     await settle(page);
-    check('hub, no city: blocked, no WhatsApp, no enquiry event', log.drafts.length === 0 && (await enquiries(page)).length === 0 && (await page.locator('[data-destination-error]:not([hidden])').count()) > 0);
+    check('hub, no city: blocked for the new designs and the door corner, no WhatsApp, no enquiry event', log.drafts.length === 0 && (await enquiries(page)).length === 0 && (await page.locator('[data-destination-error]:not([hidden])').count()) > 0);
 
     // 3. Another city: blocked with the Bengaluru message, nothing sent.
     await page.locator('#recipient-city [data-destination-select]').first().selectOption('hyderabad');
     await settle(page);
+    for (const slug of ['l-shaped-door-flower-decoration', 'full-floral-entrance-frame', 'traditional-flower-swag-entrance']) {
+      await page.locator(`[data-decoration-quote="${slug}"]`).tap();
+      await settle(page);
+    }
     await page.locator('[data-decoration-quote="fresh-flower-door-corner"]').tap();
     await settle(page);
     const message = await page.locator('[data-destination-error]:not([hidden])').first().textContent().catch(() => '');
-    check('hub, Hyderabad: blocked, Bengaluru-only message, nothing sent', log.drafts.length === 0 && (await enquiries(page)).length === 0 && /Bengaluru only/.test(message ?? ''), message ?? '');
+    check('hub, Hyderabad: all four door designs blocked, Bengaluru-only message, nothing sent', log.drafts.length === 0 && (await enquiries(page)).length === 0 && /Bengaluru only/.test(message ?? ''), message ?? '');
 
     // 4. Bengaluru: each design and package sends its own draft and one event.
     await page.locator('#recipient-city [data-destination-select]').first().selectOption('bengaluru');
@@ -93,8 +111,9 @@ try {
       const draft = log.drafts[before] ?? '';
       const needs = design.job === 'doorway' || design.job === 'pooja'
         ? /Approximate width/.test(draft) && /Set-up time: /.test(draft) && /attach a photo/.test(draft)
+        : design.job === 'entrance' ? /Opening width and height: /.test(draft) && /Set-up time: /.test(draft) && /attach a photo of the venue/.test(draft) && /^Colours: /m.test(draft) && /Please confirm in the quote: .*fitt.*rental.*removal/.test(draft) && design.extra.test(draft)
         : design.job === 'tables' ? /Number of tables: /.test(draft) && /Option: Pink Rose \/ Coral Gerbera & Rose/.test(draft) : /Number of counters: /.test(draft);
-      check(`hub, Bengaluru, ${slug}: draft names it, city, date, locality and job details`, log.drafts.length === before + 1 && draft.includes(design.name) && /Recipient city: Bengaluru/.test(draft) && /Event date: /.test(draft) && /Locality or pincode in Bengaluru: /.test(draft) && /fitting, any rental and removal/.test(draft) && /not 2-hour delivery/.test(draft) && needs, draft.replace(/\n/g, ' | ').slice(0, 420));
+      check(`hub, Bengaluru, ${slug}: draft names it, city, date, locality and job details`, log.drafts.length === before + 1 && draft.includes(design.name) && /Recipient city: Bengaluru/.test(draft) && /Event date: /.test(draft) && /Locality or pincode in Bengaluru: /.test(draft) && (/fitting, any rental and removal/.test(draft) || design.job === 'entrance') && /not 2-hour delivery/.test(draft) && needs, draft.replace(/\n/g, ' | ').slice(0, 420));
     }
     for (const pack of ['door-pooja-flowers', 'office-opening-flowers']) {
       const before = log.drafts.length;

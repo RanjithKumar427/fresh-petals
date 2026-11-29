@@ -55,6 +55,9 @@ export const PHOTO_DESCRIPTIONS: Record<string, string> = {
   "/images/car-decoration/marigold-rose-bonnet-carpet.webp": "a dark SUV with its bonnet covered in red roses, white chrysanthemums and orange marigolds, edged with a thick marigold border; the number plate is blank",
   "/images/car-decoration/marigold-rose-car-mala.webp": "a white car with a strung garland of orange and yellow marigolds and spaced red roses hanging in one loop across the grille, with a small mango-leaf and rose tassel at the centre; the number plate is blank",
   "/images/flower-decoration/fresh-flower-door-corner.webp": "A cluster of purple flowers, cream roses, gypsophila and long green leaves over the upper corner of a wooden door frame, trailing down the side",
+  "/images/flower-decoration/l-shaped-door-flower-decoration.webp": "A home doorway with red, maroon and yellow gerberas, roses and gypsophila across the full header and down the right-hand side to the floor",
+  "/images/flower-decoration/full-floral-entrance-frame.webp": "An entrance framed with purple chrysanthemums, white roses and greenery across the top and down both sides, with floor-level flowers and greenery at the base",
+  "/images/flower-decoration/traditional-flower-swag-entrance.webp": "A building entrance with layered white flower-string swags hanging across the top, and white, pink and green flower columns down both sides to floor greenery",
   "/images/flower-decoration/marigold-white-pooja-frame-flowers.webp": "A building entrance framed with strung pink, purple and white flower garlands, with a deep swag across the top and strings hanging down both sides; a partial credit mark is visible at the top",
   "/images/flower-decoration/low-table-flower-centrepiece.webp": "A low round arrangement of pink gerberas, pink roses, small white flowers and greenery on a white satin tablecloth",
   "/images/flower-decoration/reception-desk-flower-pair.webp": "A hotel-style reception counter with a low pink and peach rose arrangement at each end, a long floor arrangement of roses and red flowers along its front, and a company name on the wall behind",
@@ -85,6 +88,18 @@ export const REFERENCE_IMAGES: Record<string, { label: "Reference image" | "Flow
   "/images/flower-decoration/fresh-flower-door-corner.webp": {
     label: "Reference image",
     quoting: "We quote one corner cluster at the upper left or right of your doorway with a short trail across the top, purple and cream to start.",
+  },
+  "/images/flower-decoration/l-shaped-door-flower-decoration.webp": {
+    label: "Reference image",
+    quoting: "We quote flowers across the full door header and down one side, left or right, per doorway, in the colours you choose.",
+  },
+  "/images/flower-decoration/full-floral-entrance-frame.webp": {
+    label: "Reference image",
+    quoting: "We quote flowers across the top and both sides of one entrance. The quote confirms the coverage, whether a frame is supplied, and the fitting; floor arrangements are quoted only if you want them.",
+  },
+  "/images/flower-decoration/traditional-flower-swag-entrance.webp": {
+    label: "Reference image",
+    quoting: "The photo shows a larger set-up. We quote layered hanging swags across one entrance, with side drops if you want them; flower-covered pillars and floor greenery are quoted separately.",
   },
   "/images/flower-decoration/marigold-white-pooja-frame-flowers.webp": {
     label: "Flower-style reference",
@@ -217,6 +232,9 @@ export const PHOTO_REVIEWS: Record<string, PhotoReview> = {
   "marigold-rose-car-mala": { photo: "/images/car-decoration/marigold-rose-car-mala.webp", sha256: "2f6b05eddbbcf315", verdict: "illustrative" },
   // flower decoration: reference images of similar set-ups, not our work (REFERENCE_IMAGES)
   "fresh-flower-door-corner": { photo: "/images/flower-decoration/fresh-flower-door-corner.webp", sha256: "628f1be04d6d4324", verdict: "illustrative" },
+  "l-shaped-door-flower-decoration": { photo: "/images/flower-decoration/l-shaped-door-flower-decoration.webp", sha256: "6da6637b9ea72dd8", verdict: "illustrative" },
+  "full-floral-entrance-frame": { photo: "/images/flower-decoration/full-floral-entrance-frame.webp", sha256: "20eacf0194c439f3", verdict: "illustrative" },
+  "traditional-flower-swag-entrance": { photo: "/images/flower-decoration/traditional-flower-swag-entrance.webp", sha256: "abc82e2fa117ecf5", verdict: "illustrative" },
   "marigold-white-pooja-frame-flowers": { photo: "/images/flower-decoration/marigold-white-pooja-frame-flowers.webp", sha256: "a7fed6f25eed9212", verdict: "illustrative" },
   "low-table-flower-centrepiece": { photo: "/images/flower-decoration/low-table-flower-centrepiece.webp", sha256: "baa7ebec273e20b6", verdict: "illustrative" },
   "reception-desk-flower-pair": { photo: "/images/flower-decoration/reception-desk-flower-pair.webp", sha256: "a59e4479ee8b03b3", verdict: "illustrative" },

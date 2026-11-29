@@ -1,4 +1,4 @@
-// Fresh Flower Decoration (docs/flower-decoration.md): four quoted designs in
+// Fresh Flower Decoration (docs/flower-decoration.md): seven quoted designs in
 // three sections on /categories/events, Bengaluru only, drafts until an owned
 // photograph exists, packages only while every design is published, and the
 // shared enquiry gate with a city restriction.
@@ -19,9 +19,9 @@ const pages = load('src/data/categoryPages.ts');
 const designs = productCatalog.filter((p) => p.category === dec.DECORATION_CATEGORY);
 const read = (path) => readFileSync(path, 'utf8');
 
-test('decoration: four designs in three sections, each quoted per unit', () => {
+test('decoration: seven designs in three sections, each quoted per unit', () => {
   assert.deepEqual([...designs.map((p) => p.slug)].sort(), [...Object.keys(dec.DECORATION_FACTS)].sort());
-  assert.equal(designs.length, 4);
+  assert.equal(designs.length, 7);
   assert.deepEqual([...dec.DECORATION_SECTIONS.map((s) => s.id)], ['door-flower-decoration', 'pooja-backdrop-flowers', 'table-reception-flowers']);
   for (const p of designs) {
     const facts = dec.DECORATION_FACTS[p.slug];
@@ -44,7 +44,7 @@ test('decoration: no unconfirmed service commitment in the copy', () => {
   for (const p of designs) {
     const facts = dec.DECORATION_FACTS[p.slug];
     const copy = [p.description, p.longDescription, ...p.whatsIncluded, ...facts.covers].join(' ');
-    assert(!/(removal (is )?included|free removal|no drilling|nails?|2-hour delivery available|same[- ]day)/i.test(copy), `${p.slug}: ${copy}`);
+    assert(!/((?<!whether )removal (is )?included|free removal|no drilling|nails?|2-hour delivery available|same[- ]day)/i.test(copy), `${p.slug}: ${copy}`);
     assert(facts.confirm.some((line) => /removal|kept|collected|set-up time/i.test(line)), `${p.slug}: open points confirmed with the quote`);
   }
   assert(/not 2-hour delivery/.test(dec.decorationDraft(designs[0], 'https://x/')));
@@ -56,7 +56,7 @@ test('decoration: WhatsApp drafts ask for what each job needs', () => {
     const text = draft(p.slug);
     assert(text.includes(p.name), `${p.slug}: names the design`);
     assert(/Event date: /.test(text) && /Locality or pincode in Bengaluru: /.test(text), `${p.slug}: date and locality`);
-    assert(/fitting, any rental and removal/.test(text), `${p.slug}: fitting, rental, removal`);
+    assert(/fitting, any rental and removal/.test(text) || /Please confirm in the quote: .*fitt.*rental.*removal/.test(text), `${p.slug}: fitting, rental, removal`);
     assert(!/Recipient city/i.test(text), 'the city line is added by the shared gate');
   }
   for (const slug of ['fresh-flower-door-corner', 'marigold-white-pooja-frame-flowers']) {
@@ -66,6 +66,16 @@ test('decoration: WhatsApp drafts ask for what each job needs', () => {
   }
   assert(/Number of tables: /.test(draft('low-table-flower-centrepiece')) && /Option: Pink Rose \/ Coral Gerbera & Rose/.test(draft('low-table-flower-centrepiece')));
   assert(/Number of counters: /.test(draft('reception-desk-flower-pair')));
+  for (const slug of ['l-shaped-door-flower-decoration', 'full-floral-entrance-frame', 'traditional-flower-swag-entrance']) {
+    const text = draft(slug);
+    assert.equal(dec.DECORATION_FACTS[slug].section, 'door-flower-decoration', slug);
+    assert(/Opening width and height: /.test(text) && /Set-up time: /.test(text) && /attach a photo of the venue/.test(text), `${slug}: dimensions, set-up time, venue photo`);
+    assert(/^Colours: .+ \/ .+/m.test(text), `${slug}: colours are options`);
+    assert(/Please confirm in the quote: .*fitt.*rental.*removal/.test(text), `${slug}: states what the quote confirms`);
+  }
+  assert(/Drop on the left or the right: /.test(draft('l-shaped-door-flower-decoration')));
+  assert(/whether a frame is supplied and whether it is a rental/.test(draft('full-floral-entrance-frame')) && /coverage \(top and both sides\)/.test(draft('full-floral-entrance-frame')));
+  assert(/Side drops wanted/.test(draft('traditional-flower-swag-entrance')));
   const [house, office] = dec.DECORATION_PACKAGES;
   const names = Object.fromEntries(designs.map((p) => [p.slug, p.name]));
   assert.equal(house.name, 'Door + Pooja Flowers');
@@ -92,7 +102,7 @@ test('decoration: hub, canonical and discovery', () => {
   const label = (catalogue) => nav.collectionGroups(catalogue).flatMap((g) => g.links).find((l) => l.href === '/categories/events')?.label;
   assert.notEqual(label(without), 'Fresh flower decoration (Bengaluru)');
   assert.equal(label(productCatalog), 'Fresh flower decoration (Bengaluru)');
-  assert.equal(pages.categoryProducts('events', productCatalog).primary.filter((p) => p.category === dec.DECORATION_CATEGORY).length, 4);
+  assert.equal(pages.categoryProducts('events', productCatalog).primary.filter((p) => p.category === dec.DECORATION_CATEGORY).length, 7);
   // Existing event records keep their slugs.
   for (const slug of ['premium-flower-basket', 'table-decor-addon', 'fresh-flower-toran']) assert(productCatalog.some((p) => p.slug === slug), slug);
   const corporate = read('src/pages/categories/corporate-floral-gifting.astro');
@@ -125,12 +135,14 @@ test('decoration: each design has a labelled reference image saying what we quot
     assert(existsSync(`public${p.image}`), `${p.slug}: image file`);
     assert.equal(photos.photoStatus(p), 'illustrative', `${p.slug}: reviewed as illustrative, never in the image sitemap`);
     const ref = photos.referenceImage(p.image);
-    assert(ref && /^We quote|^Shown for/.test(ref.quoting), `${p.slug}: reference label and what we quote`);
+    assert(ref && /^We quote|^Shown for|^The photo shows a larger set-up\. We quote/.test(ref.quoting), `${p.slug}: reference label and what we quote`);
     assert(photos.productPhotoAlt(p).includes('not our work'), p.slug);
   }
   assert.equal(photos.referenceImage('/images/flower-decoration/marigold-white-pooja-frame-flowers.webp').label, 'Flower-style reference');
   assert(/one shallow swag and two short drops/.test(photos.referenceImage('/images/flower-decoration/marigold-white-pooja-frame-flowers.webp').quoting));
-  for (const slug of ['fresh-flower-door-corner', 'low-table-flower-centrepiece', 'reception-desk-flower-pair']) assert.equal(photos.referenceImage(`/images/flower-decoration/${slug}.webp`).label, 'Reference image');
+  const images = designs.map((p) => p.image);
+  assert.equal(new Set(images).size, images.length, 'a distinct image per design');
+  for (const slug of ['fresh-flower-door-corner', 'l-shaped-door-flower-decoration', 'full-floral-entrance-frame', 'traditional-flower-swag-entrance', 'low-table-flower-centrepiece', 'reception-desk-flower-pair']) assert.equal(photos.referenceImage(`/images/flower-decoration/${slug}.webp`).label, 'Reference image');
 });
 
 test('decoration: drafts until a photograph exists; the seed waits for it', () => {

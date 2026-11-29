@@ -67,6 +67,9 @@ export const sellsFreshFlowers = (kind: ProductKind) => kind === "design" || kin
  */
 export const PRODUCT_IDENTITY: Record<string, string> = {
   "fresh-flower-door-corner": "Fresh flower corner decoration for a doorway",
+  "l-shaped-door-flower-decoration": "L-shaped fresh flower decoration for a doorway",
+  "full-floral-entrance-frame": "Fresh flower frame for an entrance",
+  "traditional-flower-swag-entrance": "Layered fresh flower swags for an entrance",
   "marigold-white-pooja-frame-flowers": "Marigold and white flowers for a shrine frame",
   "low-table-flower-centrepiece": "Low round table flower arrangement",
   "reception-desk-flower-pair": "Pair of low flower arrangements for a reception counter",
@@ -178,6 +181,9 @@ export function enquiryConfirmLine(product: Pick<Product, "whatsIncluded" | "onR
 /** What one unit is, where the record says it. */
 const QUANTITY_BASIS: Record<string, string> = {
   "fresh-flower-door-corner": "Quoted per doorway. Tell us how many doorways and their width.",
+  "l-shaped-door-flower-decoration": "Quoted per doorway, with the drop on the left or right. Tell us the door's width and height.",
+  "full-floral-entrance-frame": "Quoted per entrance. Tell us the opening's width and height.",
+  "traditional-flower-swag-entrance": "Quoted per entrance. Tell us the opening's width and height, and whether you want side drops.",
   "marigold-white-pooja-frame-flowers": "Quoted per shrine frame. Tell us the frame's width and height.",
   "low-table-flower-centrepiece": "Quoted per table: one arrangement per table. Tell us how many tables.",
   "reception-desk-flower-pair": "Quoted per counter: two matching arrangements per counter. Tell us how many counters.",

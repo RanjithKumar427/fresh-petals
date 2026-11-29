@@ -57,7 +57,7 @@ jobs:
           exec > >(tee -a "$RUNNER_TEMP/steps.log") 2>&1
           echo '== fixture'
           node scripts/audit/local-fixture.mjs prepare
-          slugs=fresh-flower-door-corner,marigold-white-pooja-frame-flowers,low-table-flower-centrepiece,reception-desk-flower-pair
+          slugs=fresh-flower-door-corner,l-shaped-door-flower-decoration,full-floral-entrance-frame,traditional-flower-swag-entrance,marigold-white-pooja-frame-flowers,low-table-flower-centrepiece,reception-desk-flower-pair
           echo '== seed: the four designs are removed from the fixture so the seed creates them as in production'
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "delete from products where slug = any(string_to_array('$slugs', ','))"
           node scripts/seed-range.mjs decoration plan

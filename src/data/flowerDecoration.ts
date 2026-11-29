@@ -22,14 +22,14 @@ export const DECORATION_CITIES = ["bengaluru"] as const;
 export const DECORATION_CITY_NAME = "Bengaluru";
 export const DECORATION_CITY_MESSAGE = "Flower decoration is set up in Bengaluru only. Choose Bengaluru, or ask about flowers delivered to your city instead.";
 
-export type DecorationJob = "doorway" | "pooja" | "tables" | "counters";
+export type DecorationJob = "doorway" | "entrance" | "pooja" | "tables" | "counters";
 export type DecorationSectionId = "door-flower-decoration" | "pooja-backdrop-flowers" | "table-reception-flowers";
 
 export const DECORATION_SECTIONS: { id: DecorationSectionId; label: string; note: string }[] = [
   {
     id: "door-flower-decoration",
     label: "Door Flower Decoration",
-    note: "Fresh flowers fitted to an existing doorway: a corner cluster with a short trail across the top. Full entrance arches are not part of this range.",
+    note: "Fresh flowers fitted to an existing doorway or entrance: a corner cluster, an L-shape, a full frame, or hanging swags. Freestanding arches and wall décor are not part of this range.",
   },
   {
     id: "pooja-backdrop-flowers",
@@ -50,6 +50,12 @@ export type DecorationFacts = {
   unit: string;
   /** Colour or flower options offered on the same listing. */
   options?: string[];
+  /** How the options line reads in the WhatsApp draft (default "Option"). */
+  optionLabel?: string;
+  /** Extra lines this design's draft asks for. */
+  ask?: string[];
+  /** What the quote confirms, in the draft's closing (fitting, rental, removal). Default: the shared closing. */
+  quoteConfirms?: string;
   /** What the quote covers and what it does not. */
   covers: string[];
   /** What is confirmed with the quote. */
@@ -64,6 +70,39 @@ export const DECORATION_FACTS: Record<string, DecorationFacts> = {
     options: ["Purple & cream (starting palette)"],
     covers: ["One corner cluster, upper left or upper right, with a short trail across the top of the door frame", "Set up on site at your doorway"],
     confirm: ["Door width and height, and which corner", "Colours (purple and cream to start)", "How it is fixed to your door frame, the set-up time, and whether removal after the event is included"],
+  },
+  "l-shaped-door-flower-decoration": {
+    section: "door-flower-decoration",
+    job: "entrance",
+    unit: "Quoted per doorway, with a left or right drop",
+    options: ["Red & yellow", "Purple & cream", "White & green"],
+    optionLabel: "Colours",
+    ask: ["Drop on the left or the right: "],
+    covers: ["Flowers across the full width of the door header and down one side, left or right, to the floor or to the height agreed", "Set up on site on your existing door frame"],
+    confirm: ["Door width and height, and which side the drop goes", "Colours (red and yellow, purple and cream, or white and green)", "How it is fixed to your door frame, the set-up time, and whether removal after the event is included"],
+    quoteConfirms: "fitting (how the flowers are fixed to the door frame), any rental, removal after the event, and the total",
+  },
+  "full-floral-entrance-frame": {
+    section: "door-flower-decoration",
+    job: "entrance",
+    unit: "Quoted per entrance",
+    options: ["Purple & white", "Yellow & white", "Red & yellow"],
+    optionLabel: "Colours",
+    ask: ["Existing frame or pillars at the entrance (yes or no): "],
+    covers: ["Flowers across the top and down both sides of one entrance", "Coverage, whether a frame is supplied or the flowers are fitted to your entrance, and the fitting are confirmed in the quote", "Floor arrangements and pots are not included unless quoted"],
+    confirm: ["Opening width and height", "How much of the top and sides is covered, and the colours", "Whether we supply a frame (and whether it is a rental collected after the event) or fit to your entrance, how it is fitted, the set-up time, and removal"],
+    quoteConfirms: "coverage (top and both sides), fitting to your entrance, whether a frame is supplied and whether it is a rental, removal after the event, and the total",
+  },
+  "traditional-flower-swag-entrance": {
+    section: "door-flower-decoration",
+    job: "entrance",
+    unit: "Quoted per entrance",
+    options: ["White & green", "Marigold & white", "Pink & white"],
+    optionLabel: "Colours",
+    ask: ["Side drops wanted (yes or no): "],
+    covers: ["Layered hanging flower swags across the top of one entrance", "Side drops are optional and quoted if you want them", "Flower-covered pillars and floor greenery are not included unless quoted"],
+    confirm: ["Opening width and height, and how many swag layers", "Whether you want side drops, and the colours", "How the swags are hung, any support or rental needed, the set-up time, and removal"],
+    quoteConfirms: "how the swags are hung and fitted, whether side drops are included, any support or rental, removal after the event, and the total",
   },
   "marigold-white-pooja-frame-flowers": {
     section: "pooja-backdrop-flowers",
@@ -106,6 +145,9 @@ function jobLines(jobs: DecorationJob[]): string[] {
   if (jobs.some((job) => job === "doorway" || job === "pooja")) {
     lines.push("Approximate width (doorway or frame): ", "Set-up time: ", "I'll attach a photo of the doorway or frame here in WhatsApp.");
   }
+  if (jobs.includes("entrance") && !jobs.includes("doorway")) {
+    lines.push("Opening width and height: ", "Set-up time: ", "I'll attach a photo of the venue and entrance here in WhatsApp.");
+  }
   if (jobs.includes("tables")) lines.push("Number of tables: ");
   if (jobs.includes("counters")) lines.push("Number of counters: ");
   return lines;
@@ -117,8 +159,9 @@ const CLOSING = "Please confirm availability, what the quote covers (fitting, an
 export function decorationDraft(product: Pick<Product, "name" | "slug">, url: string): string {
   const facts = DECORATION_FACTS[product.slug];
   const lines = [`Hi Fresh Petals, I'd like a quote for flower decoration: ${product.name}.`, `Link: ${url}`];
-  if (facts?.options && facts.options.length > 1) lines.push(`Option: ${facts.options.join(" / ")}`);
-  lines.push(...jobLines(facts ? [facts.job] : []), "", CLOSING);
+  if (facts?.options && facts.options.length > 1) lines.push(`${facts.optionLabel ?? "Option"}: ${facts.options.join(" / ")}`);
+  lines.push(...jobLines(facts ? [facts.job] : []), ...(facts?.ask ?? []), "");
+  lines.push(facts?.quoteConfirms ? `Please confirm in the quote: ${facts.quoteConfirms}. I understand this is a scheduled set-up, not 2-hour delivery.` : CLOSING);
   return lines.join("\n");
 }
 
@@ -173,10 +216,10 @@ export const DECORATION_HUB_TITLE = "Fresh Flower Decoration in Bengaluru | Fres
 export const DECORATION_LANDING: LandingContent = {
   title: DECORATION_HUB_TITLE,
   description:
-    "Fresh flower decoration set up in Bengaluru: a door corner, marigold and white pooja frame flowers, low table centrepieces and reception desk pairs. Scheduled set-ups, quoted on WhatsApp.",
+    "Fresh flower decoration set up in Bengaluru: doorways, entrance frames and swags, pooja frame flowers, table centrepieces and reception pairs. Quoted on WhatsApp.",
   h1: "Fresh Flower Decoration",
   intro: [
-    "Fresh flowers set up by our team in Bengaluru for a gruhapravesha, a pooja, an office opening or a family event: a corner cluster for your doorway, flowers for your shrine frame, and low arrangements for tables and reception counters.",
+    "Fresh flowers set up by our team in Bengaluru for a gruhapravesha, a pooja, an office opening or a family event: flowers for your doorway or entrance, from a corner cluster to a full frame or hanging swags, flowers for your shrine frame, and low arrangements for tables and reception counters.",
     "Each design is quoted on WhatsApp for your date and locality, saying what it covers, including any fitting, rental and removal.",
   ],
   faqs: [
@@ -187,11 +230,11 @@ export const DECORATION_LANDING: LandingContent = {
     {
       question: "What do you need from me for a quote?",
       answer:
-        "The design, the event date and your locality. For a doorway or a shrine frame, its approximate width, the set-up time and a photo you can attach on WhatsApp; for tables or counters, how many.",
+        "The design, the event date and your locality. For a doorway, entrance or shrine frame, its size, the set-up time and a photo you can attach on WhatsApp; for tables or counters, how many.",
     },
     {
-      question: "Do you set up full entrance arches or wall décor?",
-      answer: "Not in this range. The door design is a corner cluster with a short trail across the top of an existing door frame.",
+      question: "Do you decorate a whole entrance?",
+      answer: "Yes: the Full Floral Entrance Frame covers the top and both sides of one entrance, and the swag entrance hangs layered swags across it. The quote confirms the coverage, whether a frame is supplied, the fitting and removal. Freestanding arches and wall décor are not part of this range.",
     },
     {
       question: "Is the frame or vessel included?",
