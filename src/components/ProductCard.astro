@@ -1,5 +1,5 @@
 ---
-import { isConceptImage } from "../data/productPhotos";
+import { isConceptImage, referenceImage } from "../data/productPhotos";
 import imageVariants from "../data/imageVariants.json";
 import imageDimensions from "../data/imageDimensions.json";
 import { journeyHref, journeyLines, type Journey } from "../utils/journey";
@@ -104,6 +104,7 @@ const priceBadge = quoteOnly
 const priceBadgeShort =
   priceType === "fixed" ? "Fixed" : priceType === "from" ? "From" : priceType === "quote" ? "Quote" : "Today’s";
 const concept = isConceptImage(image);
+const reference = referenceImage(image);
 ---
 
 <article
@@ -130,7 +131,7 @@ const concept = isConceptImage(image);
         height={dimensions?.height}
         loading="lazy"
         decoding="async"
-        class="h-full w-full object-cover transition duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+        class:list={["h-full w-full transition duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105", referenceImage(image) ? "object-contain" : "object-cover"]}
       />
 
       {
@@ -142,6 +143,11 @@ const concept = isConceptImage(image);
           </div>
         )
       }
+      {reference && (
+        <span class="absolute bottom-3 left-3 rounded-full bg-ink/85 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white" data-reference-image>
+          {reference.label}
+        </span>
+      )}
       {concept && (
         <span class="absolute bottom-3 left-3 rounded-full bg-ink/85 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white" data-concept-image>
           Concept image

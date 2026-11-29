@@ -8,7 +8,7 @@ import DestinationCity from "../DestinationCity.astro";
 import DecorationEnquiry from "./DecorationEnquiry.astro";
 import imageDimensions from "../../data/imageDimensions.json";
 import imageVariants from "../../data/imageVariants.json";
-import { productPhotoAlt } from "../../data/productPhotos";
+import { productPhotoAlt, referenceImage } from "../../data/productPhotos";
 import {
   DECORATION_CITY_NAME,
   DECORATION_HUB_PATH,
@@ -58,7 +58,7 @@ const srcset = (image: string) => {
         <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {section.products.map((product) => (
             <article class="flex flex-col rounded-[22px] border border-line bg-paper p-3" data-decoration-card={product.slug}>
-              <a href={`/products/${product.slug}`} class="block overflow-hidden rounded-[16px] bg-linen">
+              <a href={`/products/${product.slug}`} class="relative block overflow-hidden rounded-[16px] bg-linen">
                 <img
                   src={product.image}
                   srcset={srcset(product.image)}
@@ -68,8 +68,13 @@ const srcset = (image: string) => {
                   alt={productPhotoAlt(product)}
                   loading="lazy"
                   decoding="async"
-                  class="aspect-[4/5] w-full object-cover"
+                  class:list={["aspect-[4/5] w-full", referenceImage(product.image) ? "object-contain" : "object-cover"]}
                 />
+                {referenceImage(product.image) && (
+                  <span class="absolute bottom-2 left-2 rounded-full bg-ink/85 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white" data-reference-image title={referenceImage(product.image)!.quoting}>
+                    {referenceImage(product.image)!.label}
+                  </span>
+                )}
               </a>
               <h3 class="mt-3 px-1 text-base font-semibold text-ink">
                 <a href={`/products/${product.slug}`} class="hover:underline">{product.name}</a>

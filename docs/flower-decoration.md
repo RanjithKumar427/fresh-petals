@@ -45,10 +45,28 @@ WhatsApp; table and counter jobs ask how many. The closing line asks to confirm
 fitting, rental and removal, and states this is a scheduled set-up, not 2-hour
 delivery.
 
+## Reference images (current)
+
+Until we photograph our own work, each design uses a photograph of a similar
+set-up by someone else, chosen by the owner from the supplied `wall` folder.
+They are reviewed as "illustrative" (never in the image sitemap), shown
+uncropped with any visible credit intact, and labelled on cards and product
+pages with what Fresh Petals actually quotes (`REFERENCE_IMAGES` in
+`src/data/productPhotos.ts`):
+
+| Design | Source photo | Label |
+| --- | --- | --- |
+| Fresh Flower Door Corner | `download (5).jpeg` | Reference image |
+| Marigold & White Flower Pooja Frame | `download (4).jpeg` (strung entrance; swag style only) | Flower-style reference |
+| Low Table Centrepiece | `Centro de mesa natural, rosas y gerberas coral_.jpeg` | Reference image |
+| Reception Desk Flower Pair | `Cómo el diseño floral eleva los eventos corporativos_.jpeg` | Reference image |
+
+Replace each with our own photograph when available (shots below): drop its
+`REFERENCE_IMAGES` entry and review it as "product".
+
 ## Photos and publication
 
-A design is published only with an owned or cleared photograph that shows the
-offer. Until then it is a code-only draft: `scripts/seed-range.mjs decoration`
+A design without an image file is a code-only draft: `scripts/seed-range.mjs decoration`
 skips any design whose `public/images/flower-decoration/<slug>.webp` is missing
 and lists it as "photo needed".
 

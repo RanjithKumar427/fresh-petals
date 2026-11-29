@@ -12,10 +12,10 @@ const base = (process.argv[2] ?? '').replace(/\/$/, '');
 if (!/^(https:\/\/|http:\/\/127\.0\.0\.1:\d+$)/.test(base)) throw new Error('Usage: node scripts/audit/flower-decoration-browser.mjs https://host');
 
 const DESIGNS = {
-  'fresh-flower-door-corner': { name: 'Fresh Flower Door Corner', unit: 'Quoted per doorway', job: 'doorway' },
-  'marigold-white-pooja-frame-flowers': { name: 'Marigold & White Flower Pooja Frame', unit: 'Quoted per shrine frame', job: 'pooja' },
-  'low-table-flower-centrepiece': { name: 'Low Table Centrepiece', unit: 'Quoted per table', job: 'tables' },
-  'reception-desk-flower-pair': { name: 'Reception Desk Flower Pair', unit: 'Quoted per counter (a matching pair)', job: 'counters' },
+  'fresh-flower-door-corner': { name: 'Fresh Flower Door Corner', unit: 'Quoted per doorway', job: 'doorway', label: 'Reference image', quoting: /one corner cluster/ },
+  'marigold-white-pooja-frame-flowers': { name: 'Marigold & White Flower Pooja Frame', unit: 'Quoted per shrine frame', job: 'pooja', label: 'Flower-style reference', quoting: /one shallow swag and two short drops/ },
+  'low-table-flower-centrepiece': { name: 'Low Table Centrepiece', unit: 'Quoted per table', job: 'tables', label: 'Reference image', quoting: /one low round arrangement per table/ },
+  'reception-desk-flower-pair': { name: 'Reception Desk Flower Pair', unit: 'Quoted per counter (a matching pair)', job: 'counters', label: 'Reference image', quoting: /floor arrangement is separate/ },
 };
 
 const results = [];
@@ -56,6 +56,10 @@ try {
     for (const [slug, design] of Object.entries(DESIGNS)) {
       const card = page.locator(`[data-decoration-card="${slug}"]`);
       const parts = await card.evaluate((el) => ({ imgs: el.querySelectorAll('img').length, titles: el.querySelectorAll('h3').length, unit: el.querySelector('[data-decoration-unit]')?.textContent?.trim(), buttons: [...el.querySelectorAll('a, button')].filter((a) => /quote|whatsapp|basket/i.test(a.textContent ?? '')).map((a) => a.textContent.trim()), text: el.innerText }));
+      await card.scrollIntoViewIfNeeded();
+      await card.locator('img').evaluate((el) => (el.complete ? null : new Promise((done) => { el.addEventListener('load', done, { once: true }); el.addEventListener('error', done, { once: true }); setTimeout(done, 8000); })));
+      const img = await card.locator('img').evaluate((el) => ({ src: el.currentSrc || el.src, loaded: el.complete && el.naturalWidth > 0, fit: getComputedStyle(el).objectFit }));
+      check(`hub card ${slug}: its own photo loads, uncropped, labelled "${design.label}"`, img.loaded && img.src.includes(`/images/flower-decoration/${slug}`) && img.fit === 'contain' && (await card.locator('[data-reference-image]').innerText()).trim().toLowerCase() === design.label.toLowerCase(), JSON.stringify(img));
       check(`hub card ${slug}: one photo, one title, one unit line, one Request a quote`, parts.imgs === 1 && parts.titles === 1 && parts.unit === design.unit && parts.buttons.length === 1 && parts.buttons[0] === 'Request a quote' && !/₹|\d{3,}/.test(parts.text), JSON.stringify(parts));
     }
     const packs = await page.locator('[data-decoration-package]').evaluateAll((els) => els.map((el) => el.getAttribute('data-decoration-package')));
@@ -125,6 +129,14 @@ try {
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     check('product page: no horizontal overflow at 390px', width <= 390, `${width}px`);
     await page.screenshot({ path: '/tmp/decoration-product-phone.png', fullPage: false });
+    for (const [slug, design] of Object.entries(DESIGNS)) {
+      const p = await ctx.newPage();
+      await p.goto(`${base}/products/${slug}`, { waitUntil: 'networkidle' });
+      const caption = (await p.locator('[data-representative-photo]').innerText().catch(() => '')).replace(/\s+/g, ' ');
+      const loaded = await p.locator('main img').first().evaluate((el) => el.complete && el.naturalWidth > 0);
+      check(`product page ${slug}: photo loads, caption "${design.label}" says what we quote`, loaded && caption.startsWith(`${design.label}:`) && design.quoting.test(caption), caption.slice(0, 260));
+      await p.close();
+    }
     const pooja = await ctx.newPage();
     await pooja.goto(`${base}/products/marigold-white-pooja-frame-flowers`, { waitUntil: 'networkidle' });
     check('pooja page: says no frame is supplied', /no frame is supplied/.test(await pooja.locator('[data-decoration-covers]').innerText()));

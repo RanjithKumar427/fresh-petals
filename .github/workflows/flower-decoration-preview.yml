@@ -1,9 +1,8 @@
 # Fresh Flower Decoration preview (temporary; remove before merge). Builds the
 # Cloudflare PREVIEW Worker from a throwaway Postgres 17 database: the audit
 # fixture with the four decoration designs removed, then seeded and published
-# with neutral "Photo needed" PLACEHOLDER images generated here only. The
-# placeholders are never committed and production has no decoration record
-# until owned photographs exist (docs/flower-decoration.md).
+# with their labelled reference images (src/data/productPhotos.ts
+# REFERENCE_IMAGES). No production or staging data is read or written.
 # Results: check runs "Cloudflare preview evidence", "Flower decoration preview
 # checks" and "Flower decoration preview log".
 name: Flower decoration preview
@@ -53,23 +52,15 @@ jobs:
           grep -E "^# (pass|fail|skip)" "$RUNNER_TEMP/suite.txt" || true
           awk '/^not ok/{p=1} p&&/^ok /{p=0} p' "$RUNNER_TEMP/suite.txt" | grep -vE "^\s+at " | head -80
           exit $code
-      - name: Fixture database, placeholder photos (preview only) and isolated build copy
+      - name: Fixture database and isolated build copy
         run: |
           exec > >(tee -a "$RUNNER_TEMP/steps.log") 2>&1
           echo '== fixture'
           node scripts/audit/local-fixture.mjs prepare
           slugs=fresh-flower-door-corner,marigold-white-pooja-frame-flowers,low-table-flower-centrepiece,reception-desk-flower-pair
-          echo '== seed before photos: every design waits'
+          echo '== seed: the four designs are removed from the fixture so the seed creates them as in production'
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "delete from products where slug = any(string_to_array('$slugs', ','))"
           node scripts/seed-range.mjs decoration plan
-          echo '== placeholders'
-          node -e '
-            const sharp=require("sharp"); const fs=require("fs");
-            (async()=>{ for (const s of process.argv[1].split(",")) for (const root of ["public", process.env.FIXTURE + "/public"]) {
-              fs.mkdirSync(root + "/images/flower-decoration", { recursive: true });
-              const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1200"><rect width="100%" height="100%" fill="#efe7dd"/><text x="50%" y="48%" font-family="sans-serif" font-size="56" text-anchor="middle" fill="#7a6a5c">Photo needed</text><text x="50%" y="55%" font-family="sans-serif" font-size="28" text-anchor="middle" fill="#7a6a5c">${s}</text><text x="50%" y="61%" font-family="sans-serif" font-size="24" text-anchor="middle" fill="#a08f80">preview placeholder, not for release</text></svg>`;
-              await sharp(Buffer.from(svg)).webp({ quality: 70 }).toFile(`${root}/images/flower-decoration/${s}.webp`);
-            } })();' "$slugs"
           echo '== seed: apply (twice), publish, rollback check, apply, publish'
           node scripts/seed-range.mjs decoration apply
           node scripts/seed-range.mjs decoration apply
@@ -96,7 +87,7 @@ jobs:
           cat "$RUNNER_TEMP/dec.txt"
           conclusion=$([ $code -eq 0 ] && echo success || echo failure)
           jq -n --arg sha "$GITHUB_SHA" --arg c "$conclusion" --arg t "$(tail -c 60000 "$RUNNER_TEMP/dec.txt")" \
-            '{name:"Flower decoration preview checks", head_sha:$sha, status:"completed", conclusion:$c, output:{title:"Flower decoration on the preview Worker (placeholder photos)", summary:($t|split("\n")|map(select(test("passed")))|first // ""), text:("```\n"+$t+"\n```")}}' \
+            '{name:"Flower decoration preview checks", head_sha:$sha, status:"completed", conclusion:$c, output:{title:"Flower decoration on the preview Worker (reference images)", summary:($t|split("\n")|map(select(test("passed")))|first // ""), text:("```\n"+$t+"\n```")}}' \
             | gh api "repos/$GITHUB_REPOSITORY/check-runs" --input - > /dev/null
           exit $code
       - name: Step log as a check run

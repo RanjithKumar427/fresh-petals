@@ -119,6 +119,20 @@ test('decoration: enquiries use the shared gate, Bengaluru only, no basket', () 
   assert(read('src/server/services/CityCatalogue.ts').includes('DECORATION_CITIES'), 'other cities leave the designs out');
 });
 
+test('decoration: each design has a labelled reference image saying what we quote', () => {
+  const photos = load('src/data/productPhotos.ts');
+  for (const p of designs) {
+    assert(existsSync(`public${p.image}`), `${p.slug}: image file`);
+    assert.equal(photos.photoStatus(p), 'illustrative', `${p.slug}: reviewed as illustrative, never in the image sitemap`);
+    const ref = photos.referenceImage(p.image);
+    assert(ref && /^We quote|^Shown for/.test(ref.quoting), `${p.slug}: reference label and what we quote`);
+    assert(photos.productPhotoAlt(p).includes('not our work'), p.slug);
+  }
+  assert.equal(photos.referenceImage('/images/flower-decoration/marigold-white-pooja-frame-flowers.webp').label, 'Flower-style reference');
+  assert(/one shallow swag and two short drops/.test(photos.referenceImage('/images/flower-decoration/marigold-white-pooja-frame-flowers.webp').quoting));
+  for (const slug of ['fresh-flower-door-corner', 'low-table-flower-centrepiece', 'reception-desk-flower-pair']) assert.equal(photos.referenceImage(`/images/flower-decoration/${slug}.webp`).label, 'Reference image');
+});
+
 test('decoration: drafts until a photograph exists; the seed waits for it', () => {
   const missing = designs.filter((p) => !existsSync(`public${p.image}`));
   const out = execFileSync(process.execPath, ['scripts/seed-range.mjs', 'decoration', 'apply', '--sql'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });

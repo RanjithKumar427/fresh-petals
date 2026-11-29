@@ -54,6 +54,10 @@ export const PHOTO_DESCRIPTIONS: Record<string, string> = {
   "/images/car-decoration/pastel-rose-gypsophila-car-decoration.webp": "a silver hatchback with a line of peach and pink roses and gypsophila below the windscreen and small rose posies on both side mirrors; the number plate is blank",
   "/images/car-decoration/marigold-rose-bonnet-carpet.webp": "a dark SUV with its bonnet covered in red roses, white chrysanthemums and orange marigolds, edged with a thick marigold border; the number plate is blank",
   "/images/car-decoration/marigold-rose-car-mala.webp": "a white car with a strung garland of orange and yellow marigolds and spaced red roses hanging in one loop across the grille, with a small mango-leaf and rose tassel at the centre; the number plate is blank",
+  "/images/flower-decoration/fresh-flower-door-corner.webp": "A cluster of purple flowers, cream roses, gypsophila and long green leaves over the upper corner of a wooden door frame, trailing down the side",
+  "/images/flower-decoration/marigold-white-pooja-frame-flowers.webp": "A building entrance framed with strung pink, purple and white flower garlands, with a deep swag across the top and strings hanging down both sides; a partial credit mark is visible at the top",
+  "/images/flower-decoration/low-table-flower-centrepiece.webp": "A low round arrangement of pink gerberas, pink roses, small white flowers and greenery on a white satin tablecloth",
+  "/images/flower-decoration/reception-desk-flower-pair.webp": "A hotel-style reception counter with a low pink and peach rose arrangement at each end, a long floor arrangement of roses and red flowers along its front, and a company name on the wall behind",
 };
 
 /**
@@ -70,6 +74,32 @@ export const CONCEPT_IMAGES: ReadonlySet<string> = new Set([
   "/images/car-decoration/marigold-rose-car-mala.webp",
 ]);
 export const isConceptImage = (path: string | null | undefined) => Boolean(path && CONCEPT_IMAGES.has(path));
+
+/**
+ * Reference images: photographs of a similar set-up by someone else, used
+ * until we photograph our own (docs/flower-decoration.md). Reviewed as
+ * "illustrative", never in the image sitemap, labelled wherever they appear,
+ * with what Fresh Petals actually quotes. Credits in the photograph are left as they are.
+ */
+export const REFERENCE_IMAGES: Record<string, { label: "Reference image" | "Flower-style reference"; quoting: string }> = {
+  "/images/flower-decoration/fresh-flower-door-corner.webp": {
+    label: "Reference image",
+    quoting: "We quote one corner cluster at the upper left or right of your doorway with a short trail across the top, purple and cream to start.",
+  },
+  "/images/flower-decoration/marigold-white-pooja-frame-flowers.webp": {
+    label: "Flower-style reference",
+    quoting: "Shown for the strung swag style only. We quote one shallow swag and two short drops of marigold and white flowers on your own shrine frame.",
+  },
+  "/images/flower-decoration/low-table-flower-centrepiece.webp": {
+    label: "Reference image",
+    quoting: "We quote one low round arrangement per table, in Pink Rose or Coral Gerbera & Rose, in a low vessel included in the quote.",
+  },
+  "/images/flower-decoration/reception-desk-flower-pair.webp": {
+    label: "Reference image",
+    quoting: "We quote the two matching low arrangements on the counter. The floor arrangement is separate styling, quoted separately; the branding is not ours.",
+  },
+};
+export const referenceImage = (path: string | null | undefined) => (path ? REFERENCE_IMAGES[path] ?? null : null);
 
 export type PhotoVerdict = "product" | "unconfirmed" | "illustrative" | "unrelated";
 export type PhotoReview = { photo: string; sha256: string; verdict: PhotoVerdict };
@@ -185,6 +215,11 @@ export const PHOTO_REVIEWS: Record<string, PhotoReview> = {
   "pastel-rose-gypsophila-car-decoration": { photo: "/images/car-decoration/pastel-rose-gypsophila-car-decoration.webp", sha256: "24cb9a56dddfe6e3", verdict: "illustrative" },
   "marigold-rose-bonnet-carpet": { photo: "/images/car-decoration/marigold-rose-bonnet-carpet.webp", sha256: "04917e1ea4ae9434", verdict: "illustrative" },
   "marigold-rose-car-mala": { photo: "/images/car-decoration/marigold-rose-car-mala.webp", sha256: "2f6b05eddbbcf315", verdict: "illustrative" },
+  // flower decoration: reference images of similar set-ups, not our work (REFERENCE_IMAGES)
+  "fresh-flower-door-corner": { photo: "/images/flower-decoration/fresh-flower-door-corner.webp", sha256: "628f1be04d6d4324", verdict: "illustrative" },
+  "marigold-white-pooja-frame-flowers": { photo: "/images/flower-decoration/marigold-white-pooja-frame-flowers.webp", sha256: "a7fed6f25eed9212", verdict: "illustrative" },
+  "low-table-flower-centrepiece": { photo: "/images/flower-decoration/low-table-flower-centrepiece.webp", sha256: "baa7ebec273e20b6", verdict: "illustrative" },
+  "reception-desk-flower-pair": { photo: "/images/flower-decoration/reception-desk-flower-pair.webp", sha256: "a59e4479ee8b03b3", verdict: "illustrative" },
 };
 
 export const PLACEHOLDER_PHOTO = "/images/product-placeholder.svg";
@@ -222,6 +257,8 @@ export function productPhotoAlt(product: Product): string {
   const shows = photoDescription(product.image);
   if ((status === "product" || status === "unconfirmed") && isBouquet(product)) return bouquetPhotoAlt(product);
   if (status === "product" && shows) return `${product.name}: ${lowerFirst(shows)}`;
+  const reference = referenceImage(product.image);
+  if (status === "illustrative" && shows && reference) return `${product.name}: ${reference.label.toLowerCase()}, not our work — ${lowerFirst(shows)}`;
   if (status === "illustrative" && shows && isConceptImage(product.image)) return `${product.name}: concept image, not a photograph — ${lowerFirst(shows)}`;
   if (status === "illustrative" && shows) return `${product.name}: representative photograph of ${lowerFirst(shows)}`;
   if (status === "missing") return `${product.name}: no photograph yet`;

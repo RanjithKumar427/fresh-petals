@@ -426,5 +426,25 @@
     "240": "/images/cards/iloveu-240w.webp",
     "480": "/images/cards/iloveu-480w.webp",
     "720": "/images/cards/iloveu-720w.webp"
+  },
+  "/images/flower-decoration/fresh-flower-door-corner.webp": {
+    "240": "/images/flower-decoration/fresh-flower-door-corner-240w.webp",
+    "480": "/images/flower-decoration/fresh-flower-door-corner-480w.webp",
+    "720": "/images/flower-decoration/fresh-flower-door-corner-720w.webp"
+  },
+  "/images/flower-decoration/marigold-white-pooja-frame-flowers.webp": {
+    "240": "/images/flower-decoration/marigold-white-pooja-frame-flowers-240w.webp",
+    "480": "/images/flower-decoration/marigold-white-pooja-frame-flowers-480w.webp",
+    "720": "/images/flower-decoration/marigold-white-pooja-frame-flowers-720w.webp"
+  },
+  "/images/flower-decoration/low-table-flower-centrepiece.webp": {
+    "240": "/images/flower-decoration/low-table-flower-centrepiece-240w.webp",
+    "480": "/images/flower-decoration/low-table-flower-centrepiece-480w.webp",
+    "720": "/images/flower-decoration/low-table-flower-centrepiece-720w.webp"
+  },
+  "/images/flower-decoration/reception-desk-flower-pair.webp": {
+    "240": "/images/flower-decoration/reception-desk-flower-pair-240w.webp",
+    "480": "/images/flower-decoration/reception-desk-flower-pair-480w.webp",
+    "720": "/images/flower-decoration/reception-desk-flower-pair-720w.webp"
   }
 }
