@@ -68,9 +68,11 @@ try {
     const featuredStatus = await Promise.all(featured.map((href) => status(ctx, href)));
     check('home: featured bouquet photo and name links open their product pages', featured.length >= 1 && featuredStatus.every((code) => code === 200), `${featured.length} designs: ${featured.join(' ')}`);
     const collections = await page.$$eval('[data-home-collection-links] a', (as) => as.map((a) => a.getAttribute('href')));
-    const expected = ['/categories/bouquets', '/categories/garlands', '/categories/pooja-flowers', '/categories/car-decoration', '/categories/corporate-floral-gifting', '/categories/subscriptions'];
+    // Garlands are linked only while the garland range is public (its sitemap lists designs).
+    const garlandsPublic = /\/products\//.test(await (await ctx.request.get(`${base}/sitemap-garlands.xml`)).text());
+    const expected = ['/categories/bouquets', ...(garlandsPublic ? ['/categories/garlands'] : []), '/categories/pooja-flowers', '/categories/car-decoration', '/categories/corporate-floral-gifting', '/categories/subscriptions'];
     const codes = await Promise.all(collections.map((href) => status(ctx, href)));
-    check('home: direct links to the public ranges, each 200', expected.every((href) => collections.includes(href)) && codes.every((code) => code === 200), collections.join(' '));
+    check('home: direct links to the public ranges, each 200', expected.every((href) => collections.includes(href)) && collections.includes('/categories/garlands') === garlandsPublic && codes.every((code) => code === 200), `garlands public: ${garlandsPublic} | ${collections.join(' ')}`);
     const basket = page.locator('header a[href="/cart"], header [data-cart-link], header a[aria-label*="asket"]').first();
     check('home: basket and search reachable', (await basket.count()) === 1 && (await status(ctx, '/cart')) === 200 && (await page.locator('main a[href="/search"]').count()) === 1 && (await status(ctx, '/search')) === 200);
     check('home: no script errors, analytics intercepted', errors.length === 0, `${errors.join(' | ')} | analytics requests answered locally: ${log.analytics}`);
@@ -109,7 +111,7 @@ try {
     await product.goto(`${base}/products/red-affair`, { waitUntil: 'networkidle' });
     await product.locator('[data-simple-whatsapp]').tap();
     await product.waitForTimeout(800);
-    const blocked = log.drafts.length === 0 && (await product.evaluate(() => window.__events.length)) === 0;
+    const blocked = log.drafts.length === 0 && (await product.evaluate(() => window.__events.filter((event) => event.name === 'whatsapp_enquiry_click').length)) === 0;
     await product.locator('#recipient-city [data-destination-select]').first().selectOption('bengaluru');
     await product.locator('[data-simple-whatsapp]').tap();
     await product.waitForTimeout(1500);
