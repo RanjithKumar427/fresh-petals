@@ -74,7 +74,7 @@ jobs:
           node scripts/audit/home-layout-browser.mjs "$url" --shots "$RUNNER_TEMP/shots" --json "$RUNNER_TEMP/shots/layout.json" >> "$RUNNER_TEMP/home.txt" 2>&1
           layout=$?
           echo '== journeys' >> "$RUNNER_TEMP/home.txt"
-          node scripts/audit/home-journeys-browser.mjs "$url" >> "$RUNNER_TEMP/home.txt" 2>&1
+          node scripts/audit/home-journeys-browser.mjs "$url" --decoration unpublished >> "$RUNNER_TEMP/home.txt" 2>node scripts/audit/home-journeys-browser.mjs "$url" >> "$RUNNER_TEMP/home.txt" 2>&11
           journeys=$?
           echo '== sitewide browser' >> "$RUNNER_TEMP/home.txt"
           node scripts/audit/sitewide-browser.mjs "$url" >> "$RUNNER_TEMP/home.txt" 2>&1
