@@ -13,6 +13,19 @@ export function cityEnquiryHref(cityName: string): string {
   );
 }
 
+/** An express-delivery enquiry from the Bengaluru hub. */
+export function bengaluruExpressEnquiryHref(): string {
+  return whatsappLink([
+    "Hi Fresh Petals, is 2-hour flower delivery available for this order?",
+    "Recipient city: Bengaluru",
+    "Flower or product: ",
+    "Delivery locality or pincode: ",
+    "Needed by: ",
+    "",
+    "Please confirm availability, delivery timing and the total price.",
+  ].join("\n"));
+}
+
 /**
  * The draft for an enquiry about one catalogue product, without a recipient
  * city: product enquiries name only the city the customer chose, added when

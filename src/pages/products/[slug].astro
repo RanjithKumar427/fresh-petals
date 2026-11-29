@@ -10,7 +10,7 @@ import type { Product } from "../../data/productCatalog";
 import { TaxonomyService } from "../../server/services/TaxonomyService";
 import { loadAuthoritativePrices, withAuthoritativePrice } from "../../server/services/ProductPricing";
 import { loadPublicCatalogue } from "../../server/services/PublicCatalogue";
-import { slugify } from "../../server/utils/slugify";
+import { COLLECTIONS_LINK, productCollections, type CollectionLink } from "../../data/collectionNavigation";
 import imageVariants from "../../data/imageVariants.json";
 import imageDimensions from "../../data/imageDimensions.json";
 import { QUOTE_ONLY_PRICE_LABEL, isQuoteOnly } from "../../shared/quoteOnly";
@@ -35,21 +35,24 @@ import { categoryLabel, identityInSentence, flowerFact, idealForText, productKin
 // "not available" 404 (noindex, no basket or enquiry) in ./[...garland].astro.
 export async function getStaticPaths() {
   const [priceMap, publicCatalogue] = await Promise.all([loadAuthoritativePrices(), loadPublicCatalogue()]);
+  const parents = productCollections(publicCatalogue);
   return publicCatalogue.map((product) => ({
     params: {
       slug: product.slug,
     },
     props: {
       product: withAuthoritativePrice(product, priceMap),
+      collection: parents.get(product.slug) ?? COLLECTIONS_LINK,
     },
   }));
 }
 
 type Props = {
   product: Product;
+  collection: CollectionLink;
 };
 
-const { product } = Astro.props;
+const { product, collection } = Astro.props;
 // Offer ranges ("Budget picks", "Fresh deals") carry a merchandising label,
 // not an amount, so there is no starting or set price to describe.
 const pricedAs = /\d/.test(product.priceLabel) ? product.priceType : null;
@@ -138,7 +141,6 @@ const pricedRelatedProducts = relatedProducts.map((item) => withAuthoritativePri
 // says what the product is. Breadcrumbs mirror the real category page.
 // No Product/Offer structured data: prices are "From ₹…" starting prices
 // confirmed on WhatsApp, not a fixed offer Google could show as one.
-const categoryPath = `/categories/${slugify(product.category)}`;
 const mainVariants = (imageVariants as Record<string, Record<string, string>>)[product.image];
 const mainDimensions = (imageDimensions as Record<string, { width: number; height: number }>)[product.image];
 // The original is the largest candidate, at its measured width (not an assumed 1200px).
@@ -165,7 +167,7 @@ const breadcrumbJsonLd = {
   "@type": "BreadcrumbList",
   itemListElement: [
     { "@type": "ListItem", position: 1, name: "Home", item: new URL("/", Astro.site).toString() },
-    { "@type": "ListItem", position: 2, name: categoryLabel(product.category), item: new URL(categoryPath, Astro.site).toString() },
+    { "@type": "ListItem", position: 2, name: collection.label, item: new URL(collection.href, Astro.site).toString() },
     { "@type": "ListItem", position: 3, name: product.name, item: new URL(`/products/${product.slug}`, Astro.site).toString() },
   ],
 };
@@ -181,6 +183,11 @@ const breadcrumbJsonLd = {
   <main data-track-item={product.slug} data-track-category={product.category}>
   <!-- Main Product Section -->
   <section class="px-5 py-10 md:px-8 md:py-12">
+    <nav aria-label="Product breadcrumb" class="mx-auto mb-5 flex max-w-7xl items-center gap-2 text-sm text-moss">
+      <a href="/" class="underline underline-offset-4">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href={collection.href} class="underline underline-offset-4" data-product-collection>{collection.label}</a>
+    </nav>
     <div class="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1.12fr_0.88fr] lg:items-start">
       <!-- Left sticky image -->
       <aside class="lg:sticky lg:top-28 lg:self-start">

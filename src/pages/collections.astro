@@ -1,0 +1,50 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { collectionGroups, COLLECTIONS_LINK } from "../data/collectionNavigation";
+import { loadGarlands, isListedGarland } from "../data/garlands";
+import { GARLANDS_PATH, populatedCollections } from "../data/garlandCollections";
+import { loadPublicCatalogue } from "../server/services/PublicCatalogue";
+
+export const prerender = true;
+
+const [catalogue, garlands] = await Promise.all([loadPublicCatalogue(), loadGarlands()]);
+const publicGarlands = garlands.filter((product) => isListedGarland(product.garland));
+const garlandLinks = publicGarlands.length && publicGarlands.length === garlands.length
+  ? [
+      { href: GARLANDS_PATH, label: "Wedding garlands / Poola Mala" },
+      ...populatedCollections(publicGarlands).map(({ collection }) => ({ href: collection.path, label: collection.label })),
+    ]
+  : [];
+const groups = collectionGroups(catalogue, garlandLinks);
+---
+
+<BaseLayout
+  title="Shop Flower, Garland & Gift Collections | Fresh Petals"
+  description="Browse Fresh Petals collections for wedding garlands, pooja flowers, car decoration, bouquets, flower subscriptions, gifts and flower care."
+  canonical={COLLECTIONS_LINK.href}
+  showCategoryCarousel={false}
+>
+  <main class="bg-ivory px-5 py-10 md:px-8 md:py-16">
+    <div class="mx-auto max-w-6xl">
+      <nav aria-label="Breadcrumb" class="fp-eyebrow">
+        <a href="/" class="hover:underline">Home</a>
+      </nav>
+      <h1 class="fp-h1 mt-3">Shop flower and gift collections</h1>
+      <p class="mt-4 max-w-2xl text-sm leading-7 text-moss md:text-base">
+        Choose a collection to see its designs and products. Tell us the recipient city and date to confirm availability and delivery.
+      </p>
+      <div class="mt-8 grid gap-5 sm:grid-cols-2">
+        {groups.map((group) => (
+          <section class="rounded-2xl border border-line bg-paper p-5 md:p-7">
+            <h2 class="fp-serif text-2xl text-ink">{group.title}</h2>
+            <ul class="mt-3 divide-y divide-line" role="list">
+              {group.links.map((link) => (
+                <li><a href={link.href} class="flex min-h-[44px] items-center py-2 text-sm font-semibold text-ink underline underline-offset-4 hover:text-berry">{link.label}</a></li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  </main>
+</BaseLayout>

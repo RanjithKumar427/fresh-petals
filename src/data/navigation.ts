@@ -5,17 +5,9 @@
 // deployment's snapshot of the admin's assignments — the header is prebuilt,
 // so its occasion menu changes with a deployment).
 //
-// Earlier departments (flowerboxes, subscriptions, hampers, add-ons, …) are
-// not promoted here; their products and pages are untouched and stay
-// reachable by URL and search. The previous menu data is preserved in
-// src/components/MegaNav.astro (unused).
-//
-// Pooja flowers is linked as a collection (13 Oct 2026): the page is public
-// and indexed but nothing on the site linked to it. It is a single link, not
-// a launch category in launchCatalogue.ts, so it changes no product,
-// occasion page or homepage range.
 import { GARLAND_PREVIEW, readyCategories } from "./launchCatalogue";
 import { BOUQUET_FLOWER_GROUPS } from "./catalogueRange";
+import { COLLECTIONS_LINK } from "./collectionNavigation";
 
 export type NavLink = { label: string; href: string };
 export type NavItem = { label: string; href: string; links?: NavLink[]; extra?: NavLink };
@@ -34,6 +26,7 @@ const groupLinks = (categoryId: string, href: string): NavLink[] =>
 
 const shopLinks: NavLink[] = [
   ALL_FLOWERS_LINK,
+  COLLECTIONS_LINK,
   ...readyCategories().flatMap((category) => [{ label: `All ${category.label.toLowerCase()}`, href: category.href }, ...groupLinks(category.id, category.href)]),
   POOJA_FLOWERS_LINK,
   CAR_DECORATION_LINK,
@@ -51,7 +44,7 @@ export const CUSTOM_ORDERS_HREF = "/custom-orders";
 /** The header's navigation, given the occasion entries that currently have products. */
 export function siteNav(occasions: { label: string; href: string }[]): NavItem[] {
   return [
-    { label: "Shop Flowers", href: readyCategories()[0]?.href ?? "/categories/bouquets", links: shopLinks },
+    { label: "Shop Flowers", href: COLLECTIONS_LINK.href, links: shopLinks },
     {
       label: "Shop by Occasion",
       href: OCCASIONS_HREF,

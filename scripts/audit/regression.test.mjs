@@ -374,11 +374,11 @@ test('search indexing rules: one page per intent, duplicates canonicalised, thin
   const titles = [seo.HOME_LANDING.title, seo.WEDDING_LANDING.title, ...Object.values(seo.CATEGORY_LANDING).map((c) => c.title), ...Object.values(seo.OCCASION_LANDING).map((c) => c.title)];
   assert.equal(new Set(titles).size, titles.length);
   assert(titles.every((title) => title.length <= 70 && !/₹/.test(title)));
-  assert.deepEqual(json(seo.CANONICAL_CATEGORY), { 'flower-strings-torans': 'floral-torans-and-strings', diy: 'diy-kits' });
+  assert.deepEqual(json(seo.CANONICAL_CATEGORY), { 'flower-strings-torans': 'floral-torans-and-strings', 'plants-succulents': 'plants-and-succulents', diy: 'diy-kits' });
   assert(seo.NOINDEX_STATIC_PAGES.has('/loyalty') && seo.NOINDEX_STATIC_PAGES.has('/refer-a-friend') && !seo.NOINDEX_STATIC_PAGES.has('/reviews'));
   assert(seo.CEREMONY_INDEXABLE_OCCASIONS.has('wedding') && !seo.CEREMONY_INDEXABLE_OCCASIONS.has('engagement'));
   const sitemap = readFileSync('src/pages/sitemap.xml.ts', 'utf8');
-  assert(/NOINDEX_STATIC_PAGES\.has\(path\)/.test(sitemap) && /CANONICAL_CATEGORY\[entry\.params\.slug\]/.test(sitemap) && !/"\/cart"|"\/admin|"\/saved"|"\/search"/.test(sitemap));
+  assert(/NOINDEX_STATIC_PAGES\.has\(path\)/.test(sitemap) && /indexableCategorySlugs\(publicCatalogue\)/.test(sitemap) && !/"\/cart"|"\/admin|"\/saved"|"\/search"/.test(sitemap));
   const robots = readFileSync('src/pages/robots.txt.ts', 'utf8');
   assert(/Disallow: \/admin/.test(robots) && /Disallow: \/api/.test(robots));
   for (const page of ['rewards', 'loyalty', 'refer-a-friend']) assert(!/wa\.me\/\?text/.test(readFileSync(`src/pages/${page}.astro`, 'utf8')));
@@ -597,6 +597,9 @@ test('recipient city: only an explicit choice, validated; browsing offers a city
   const city = load('src/utils/cityEnquiry.ts');
   const general = decodeURIComponent(city.cityEnquiryHref('Kochi'));
   assert(general.startsWith('https://wa.me/919652012274?text=') && /Recipient city: Kochi/.test(general) && !/₹/.test(general));
+  const express = new URL(city.bengaluruExpressEnquiryHref()).searchParams.get('text');
+  assert(express.includes('2-hour flower delivery available') && express.includes('Recipient city: Bengaluru'));
+  assert(express.includes('Delivery locality or pincode:') && express.includes('Needed by:'));
   const quote = city.productEnquiryDraft({ name: 'Red Affair', url: 'https://onlyfreshpetals.in/products/red-affair', quoteOnly: true, priceLabel: 'From ₹999' });
   assert(!/Recipient city/.test(quote) && !/₹|999/.test(quote) && /products\/red-affair\n/.test(quote));
   const priced = city.productEnquiryDraft({ name: 'Pooja Basket', url: 'https://onlyfreshpetals.in/products/pooja-basket', quoteOnly: false, priceLabel: 'From ₹499' });

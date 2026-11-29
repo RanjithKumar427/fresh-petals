@@ -1,6 +1,3 @@
-// Homepage (docs/homepage-petals-2026-11-17.md): the three ranges, the
-// petal scene and its fallback, quote-only wording and the HTML that search
-// engines and assistive technology read. Source-level; never opens a database.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -10,40 +7,18 @@ const load = sourceLoader({ mocks: { 'src/server/services/ProductPricing.ts': { 
 const read = (file) => readFileSync(file, 'utf8');
 const json = (value) => JSON.parse(JSON.stringify(value));
 
-test('three ranges: the existing collection URLs, counts from the catalogue, petal photographs on disk', () => {
-  const home = load('src/data/atelierHome.ts');
-  const ranges = json(home.getHomeRanges({ bouquets: 47, garlands: 156, pooja: 1 }));
-  assert.deepEqual(ranges.map((r) => [r.id, r.href]), [
-    ['bouquets', '/categories/bouquets'],
-    ['garlands', '/categories/garlands'],
-    ['pooja', '/categories/pooja-flowers'],
-  ]);
-  assert.deepEqual(ranges.map((r) => r.countLabel), ['47 designs', '156 designs', '1 choice']);
-  assert.equal(json(home.getHomeRanges({ bouquets: 0, garlands: 0, pooja: 0 }))[1].countLabel, 'Ask on WhatsApp');
-  for (const range of ranges) {
-    assert(range.image.alt.length > 20 && !/₹|price/i.test(range.image.alt), range.id);
-    for (const src of [range.image.src, ...range.image.avif.split(', ').map((s) => s.split(' ')[0])]) assert(existsSync(`public${src}`), src);
-  }
+test('homepage: the primary shopping and city links precede the hero photograph in HTML', () => {
+  const hero = read('src/components/home/HomeHero.astro');
+  const shop = hero.indexOf('data-home-shop');
+  const city = hero.indexOf('data-home-bengaluru');
+  const image = hero.indexOf('<img');
+  assert(shop > 0 && city > shop && image > city);
+  assert(hero.includes('/locations/bengaluru#two-hour-delivery'));
+  assert(/fetchpriority="high"/.test(hero) && !/<canvas|<script/.test(hero));
   const index = read('src/pages/index.astro');
-  assert(/getHomeRanges\(\{ bouquets: bouquetCount, garlands: publicGarlands\.length, pooja: poojaProducts\.length \}\)/.test(index));
-  assert(/categoryProducts\("pooja-flowers", publicCatalogue\)/.test(index) && /isListedGarland\(product\.garland\)/.test(index));
-});
-
-test('the offer, the ranges and every link are HTML outside the canvas; the scene is decorative and optional', () => {
-  const hero = read('src/components/home/PetalHero.astro');
-  assert(/<h1 id="ph-title"[^>]*>Bouquets, wedding garlands <em>&amp; flowers for pooja\.<\/em><\/h1>/.test(hero));
-  assert(/confirm availability, presentation and the\s+final price before you pay/.test(hero));
-  // The stage (static petals and canvas) is hidden from assistive technology; the range links are not inside it.
-  const stage = hero.slice(hero.indexOf('data-petal-stage'), hero.indexOf('<nav class="ph__ranges"'));
-  assert(/aria-hidden="true"/.test(hero.slice(hero.indexOf('<div class="ph__stage"'), hero.indexOf('<div class="ph__stage"') + 80)));
-  assert(!/<a\s/.test(stage), 'no link inside the decorative stage');
-  assert(/<canvas class="ph__canvas" data-petal-canvas><\/canvas>/.test(hero));
-  assert(/<nav class="ph__ranges" aria-label="Shop by range">/.test(hero) && /href=\{range\.href\}/.test(hero));
-  // The photographs are in the first HTML; WebGL loads later, only where it should.
-  assert(/<picture>/.test(hero) && /fetchpriority="high"/.test(hero) && !/loading="lazy"/.test(stage));
-  assert(/import\("\.\.\/\.\.\/scripts\/petal-scene"\)/.test(hero), 'the scene is a separate, lazily loaded chunk');
-  assert(/saveData/.test(hero) && /effectiveType/.test(hero) && /deviceMemory/.test(hero) && /requestIdleCallback/.test(hero));
-  assert(/prefers-reduced-motion: reduce/.test(hero));
+  assert(/isProductPhotograph\(product\)/.test(index) && /isListedGarland\(product\.garland\)/.test(index));
+  assert(/data-home-collection-links/.test(index) && /menuOccasions\(membership, publicCatalogue\)/.test(index));
+  assert(!/PetalHero|OccasionCarousel|as="image"/.test(index));
 });
 
 test('the scene renders on demand, pauses off-screen and cleans up', () => {
@@ -79,7 +54,7 @@ test('petal outline: closed at both ends, widest at one point; photographs stay 
 });
 
 test('quote-only ranges never show an amount; pooja products keep their own price wording; recurring plans are labelled', () => {
-  for (const file of ['src/components/home/RangeBouquets.astro', 'src/components/home/RangeGarlands.astro', 'src/components/home/PetalHero.astro']) {
+  for (const file of ['src/components/home/RangeBouquets.astro', 'src/components/home/RangeGarlands.astro', 'src/components/home/HomeHero.astro']) {
     assert(!/₹|formatGarlandPrice|sellingPrice/.test(read(file)), file);
   }
   assert(/QUOTE_ONLY_PRICE_LABEL/.test(read('src/components/home/RangeGarlands.astro')));
@@ -94,7 +69,7 @@ test('quote-only ranges never show an amount; pooja products keep their own pric
   assert(!/(\d+\s*(cm|inch|ft|feet|hours?|days?))|same[- ]day|rated|reviews?/i.test(garlands));
 });
 
-test('homepage metadata: unchanged title, description and canonical; a real social image; truthful structured data', () => {
+test('homepage metadata: national title, a real social image and truthful structured data', () => {
   const index = read('src/pages/index.astro');
   const landing = load('src/data/seoLanding.ts');
   assert.equal(landing.HOME_LANDING.title, 'Flower Delivery Across India | Bouquets & Garlands | Fresh Petals');
@@ -102,8 +77,7 @@ test('homepage metadata: unchanged title, description and canonical; a real soci
   assert(/image="\/images\/og-home\.jpg"/.test(index) && existsSync('public/images/og-home.jpg'));
   assert(/organizationNode\(Astro\.site\), websiteNode\(Astro\.site\)/.test(index) && !/Product"|AggregateRating|LocalBusiness/.test(index));
   assert(/export const prerender = true;/.test(index) && /loadOccasionMembership\(/.test(index));
-  // Order on the page: hero, the three ranges, occasions, ordering, questions, invitation.
-  const order = ['<PetalHero', '<RangeBouquets', '<RangeGarlands', '<RangePooja', '<OccasionCarousel', '<HowOrdering', '<HomeFaq', '<FinalInvite'].map((tag) => index.indexOf(tag));
+  const order = ['<HomeHero', 'data-home-collection-links', 'id="home-occasion-title"', '<RangeBouquets', '<RangeGarlands', '<HowOrdering', '<HomeFaq'].map((tag) => index.indexOf(tag));
   assert(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), JSON.stringify(order));
 });
 

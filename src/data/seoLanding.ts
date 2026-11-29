@@ -11,7 +11,7 @@
 // computed at build time from the catalogue and the database prices the
 // page itself shows (product counts, lowest "From ₹" price). Coverage is the
 // owner-confirmed city list (src/data/serviceCities.ts). No delivery speed,
-// same-day, fee, rating or discount claims: none are confirmed.
+// guarantees, fee, rating or discount claims unless confirmed.
 import { COVERAGE_SENTENCE, serviceCityCount } from "./serviceCities";
 
 export type LandingLink = { href: string; label: string };
@@ -54,7 +54,7 @@ export const HOME_FAQS: (LandingFaq & { link?: LandingLink })[] = [
   {
     question: "Can you deliver on a particular date — or today?",
     answer:
-      "Tell us your date, preferred time and address on WhatsApp. Same-day and express delivery are not confirmed services. Availability and delivery arrangements are agreed before your order is accepted.",
+      "Tell us your date, preferred time and address on WhatsApp. We confirm availability and delivery timing before accepting your order.",
     link: { href: "/shipping", label: "Delivery information" },
   },
   {
@@ -76,7 +76,7 @@ export const HOME_FAQS: (LandingFaq & { link?: LandingLink })[] = [
 
 export const HOME_LANDING: LandingContent = {
   title: "Flower Delivery Across India | Bouquets & Garlands | Fresh Petals",
-  description: `Choose bouquets, wedding garlands and pooja flowers for delivery across our ${CITY_COUNT} service cities in India. Share the city and date; price and availability on WhatsApp.`,
+  description: "Browse bouquets, wedding garlands, pooja flowers and gifts. Check Bengaluru 2-hour availability or ask about delivery to your city on WhatsApp.",
   h1: "Flower Delivery Across India",
   intro: [
     `Choose bouquets, wedding garlands and pooja flowers for delivery across our ${CITY_COUNT} service cities. Share the recipient city and date; we confirm availability, price and delivery details on WhatsApp.`,
@@ -280,6 +280,14 @@ export const CATEGORY_LANDING: Record<string, LandingContent> = {
  * 31 Oct 2026); headings, intros and product lists are unchanged.
  */
 export const CATEGORY_META: Record<string, { title: string; description?: string }> = {
+  "by-stems": { title: "Fresh Flower Stems | Roses & Lilies by the Stem | Fresh Petals" },
+  baskets: { title: "Flower Baskets | Arranged Flowers for Gifting | Fresh Petals" },
+  hampers: { title: "Flower Gift Hampers | Chocolates & Plant Gifts | Fresh Petals" },
+  wedding: { title: "Wedding Flowers, Bridal Gajra & Fresh Torans | Fresh Petals" },
+  vases: { title: "Flower Vases | Glass & Decorative Vases | Fresh Petals" },
+  "floral-tools": { title: "Flower Arranging Tools | Stem Cutter & Flower Food | Fresh Petals" },
+  "add-ons": { title: "Flower Gift Add-ons | Chocolates, Cards & More | Fresh Petals" },
+  "flower-strings-and-torans": { title: "Fresh Flower Torans for Doors & Pooja | Fresh Petals" },
   flowerbox: {
     title: "Flower Boxes | Fresh Flowers Packed in a Box | Fresh Petals",
   },
@@ -361,6 +369,7 @@ export const CEREMONY_INDEXABLE_OCCASIONS = new Set(["wedding"]);
  */
 export const CANONICAL_CATEGORY: Record<string, string> = {
   "flower-strings-torans": "floral-torans-and-strings",
+  "plants-succulents": "plants-and-succulents",
   diy: "diy-kits",
 };
 

@@ -8,6 +8,7 @@ import { type RelatedSection } from "../../data/catalogueRange";
 import { CATEGORY_GARLAND_LINKS, categoryMeta, categoryProducts, categorySlugs } from "../../data/categoryPages";
 import { loadGarlands } from "../../data/garlands";
 import { garlandCollection } from "../../data/garlandCollections";
+import { indexableCategorySlugs, relatedCollectionLinks, type CollectionLink } from "../../data/collectionNavigation";
 import { CAR_DECORATION_SLUG, carDecorationSections } from "../../data/carDecoration";
 
 type CategoryMeta = {
@@ -31,6 +32,7 @@ export async function getStaticPaths() {
   // garland changes reach it without a deployment; /categories/bouquets by
   // ./bouquets.astro, so admin occasion assignments reach its filters.
   const uniqueSlugs = categorySlugs(productCatalog);
+  const indexableSlugs = new Set([...indexableCategorySlugs(publicCatalogue), "corporate-floral-gifting"]);
 
   return uniqueSlugs.map((slug) => {
     const category: CategoryMeta = categoryMeta(slug);
@@ -54,6 +56,7 @@ export async function getStaticPaths() {
         related,
         countNoun: membership.noun,
         introLink,
+        relatedCollections: relatedCollectionLinks(slug, indexableSlugs),
       },
     };
   });
@@ -64,14 +67,15 @@ export async function getStaticPaths() {
 const listed = (Astro.props as { products: Product[] }).products;
 const slug = Astro.params.slug ?? "";
 const sections = slug === CAR_DECORATION_SLUG ? carDecorationSections(listed) : slug === "pooja-flowers" ? poojaSections(listed) : slug === "all-flowers" ? allFlowerSections(listed) : FLOWER_PAGES[slug] ? flowerSections(listed, FLOWER_PAGES[slug]) : [];
-const { category, products, related = [], countNoun, introLink } = Astro.props as {
+const { category, products, related = [], countNoun, introLink, relatedCollections } = Astro.props as {
   category: CategoryMeta;
   products: Product[];
   related?: RelatedSection<Product>[];
   countNoun?: string;
   introLink?: { text: string; href: string; label: string };
+  relatedCollections: CollectionLink[];
 };
 const publicSlugs = new Set((await loadPublicCatalogue()).map((product) => product.slug));
 ---
 
-<CategoryPage category={category} products={products} sections={sections} related={related} countNoun={countNoun} publicSlugs={publicSlugs} introLink={introLink} />
+<CategoryPage category={category} products={products} sections={sections} related={related} countNoun={countNoun} publicSlugs={publicSlugs} introLink={introLink} relatedCollections={relatedCollections} />

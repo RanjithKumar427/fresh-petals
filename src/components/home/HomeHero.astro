@@ -1,0 +1,63 @@
+---
+import { responsiveImage } from "../../data/atelierHome";
+import { COLLECTIONS_LINK } from "../../data/collectionNavigation";
+import type { Product } from "../../data/productCatalog";
+import { productPhotoAlt } from "../../data/productPhotos";
+
+interface Props {
+  featured?: Product;
+}
+
+const { featured } = Astro.props;
+const photo = featured ? responsiveImage(featured.image) : null;
+---
+
+<section aria-labelledby="home-title" class="bg-linen px-4 py-6 md:px-8 md:py-12">
+  <div class:list={["mx-auto grid max-w-7xl items-center gap-6 md:gap-12", photo && "md:grid-cols-2"]}>
+    <div class="max-w-xl">
+      <h1 id="home-title" class="home-title fp-serif text-ink">Flower delivery for gifts, weddings and pooja</h1>
+      <p class="mt-3 max-w-md text-sm leading-6 text-moss md:mt-5 md:text-base md:leading-7">
+        Choose a design and tell us where it’s going. We confirm availability, delivery and the final price on WhatsApp before you pay.
+      </p>
+      <nav aria-label="Start shopping" class="mt-4 flex flex-wrap gap-2 md:mt-6">
+        <a href={COLLECTIONS_LINK.href} data-home-shop class="inline-flex min-h-[44px] items-center justify-center rounded-full bg-berry px-5 text-sm font-semibold text-white hover:bg-berry-deep">
+          Shop all collections
+        </a>
+        <a href="/locations/bengaluru#two-hour-delivery" data-home-bengaluru class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-ink px-5 text-sm font-semibold text-ink hover:bg-paper">
+          Check 2-hour delivery in Bengaluru
+        </a>
+      </nav>
+    </div>
+
+    {featured && photo && (
+      <figure class="relative overflow-hidden rounded-2xl bg-paper">
+        <img src={photo.src} srcset={photo.srcset} sizes={photo.srcset ? "(min-width: 1280px) 600px, (min-width: 768px) 46vw, calc(100vw - 32px)" : undefined}
+          width={photo.width} height={photo.height} alt={productPhotoAlt(featured)} fetchpriority="high" decoding="async" data-home-hero-image
+          class="home-hero-image block w-full object-cover" />
+        <figcaption class="absolute bottom-3 left-3 right-3 flex justify-start">
+          <a class="inline-flex min-h-[44px] items-center rounded-full bg-paper px-4 text-sm font-semibold text-ink underline underline-offset-4" href={`/products/${featured.slug}`}>{featured.name}</a>
+        </figcaption>
+      </figure>
+    )}
+  </div>
+</section>
+
+<style>
+  .home-title {
+    max-width: 17ch;
+    font-size: clamp(2.15rem, 4.5vw, 4.75rem);
+    line-height: 1;
+    text-wrap: balance;
+  }
+
+  .home-hero-image {
+    height: clamp(170px, 48vw, 245px);
+    object-position: center 42%;
+  }
+
+  @media (min-width: 768px) {
+    .home-hero-image {
+      height: clamp(315px, 35vw, 470px);
+    }
+  }
+</style>
