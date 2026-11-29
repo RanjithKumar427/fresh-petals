@@ -46,7 +46,13 @@ jobs:
         run: |
           exec > >(tee -a "$RUNNER_TEMP/steps.log") 2>&1
           echo '== audit suite'
-          node --test scripts/audit/*.test.mjs 2>&1 | grep -E "^# (pass|fail|skip)|^not ok"
+          set +e
+          node --test scripts/audit/*.test.mjs > "$RUNNER_TEMP/suite.txt" 2>&1
+          code=$?
+          set -e
+          grep -E "^# (pass|fail|skip)" "$RUNNER_TEMP/suite.txt" || true
+          awk '/^not ok/{p=1} p&&/^ok /{p=0} p' "$RUNNER_TEMP/suite.txt" | grep -vE "^\s+at " | head -80
+          exit $code
       - name: Fixture database, placeholder photos (preview only) and isolated build copy
         run: |
           exec > >(tee -a "$RUNNER_TEMP/steps.log") 2>&1
