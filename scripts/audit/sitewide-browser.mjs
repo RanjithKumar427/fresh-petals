@@ -65,7 +65,7 @@ try {
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     const hero = page.locator('[data-home-hero-image]');
     const heroOk = await hero.evaluate((img) => img.complete && img.naturalWidth > 0).catch(() => false);
-    check('home: hero photograph loads, and the whole photograph links to its product', heroOk && (await page.locator('a[data-home-hero-link][href^="/products/"] [data-home-hero-image]').count()) === 1);
+    check('home: hero photograph loads, and links to the bouquets it represents', heroOk && (await page.locator('a[data-home-hero-link][href="/categories/bouquets"] [data-home-hero-image]').count()) === 1);
     const featured = await page.$$eval('[data-featured-bouquet] a[href^="/products/"]', (as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
     const featuredStatus = await Promise.all(featured.map((href) => status(ctx, href)));
     check('home: featured bouquet photo and name links open their product pages', featured.length >= 1 && featuredStatus.every((code) => code === 200), `${featured.length} designs: ${featured.join(' ')}`);

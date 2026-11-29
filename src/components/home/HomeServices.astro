@@ -1,65 +1,77 @@
 ---
-// Corporate Floral Gifting and Flower Subscriptions, each with its own entry
-// point directly below the hero: corporate gifting is for sending flowers to
-// employees and clients; subscriptions are recurring flower orders. The page
-// passes a card only while its destination lists public products
-// (src/pages/index.astro). Set-ups (car, decoration) live in the hero.
+// Corporate Floral Gifting and Flower Subscriptions, directly after the hero
+// as two ruled links: corporate gifting is flowers sent to employees and
+// clients; subscriptions are recurring flower orders. A link appears only
+// while its destination lists public products (src/pages/index.astro).
 interface Props {
-  services: { href: string; label: string; detail: string; kind: string }[];
+  services: { href: string; label: string; detail: string }[];
 }
 const { services } = Astro.props;
 ---
 
 {services.length > 0 && (
   <section class="sv" aria-labelledby="services-title" data-home-services>
-    <div class="sv__inner">
-      <h2 id="services-title" class="sr-only">Corporate gifting and subscriptions</h2>
-      <ul class="sv__list" role="list">
-        {services.map((service) => (
-          <li>
-            <a href={service.href} class="sv__card" data-home-service={service.href}>
-              <span class="sv__kind">{service.kind}</span>
-              <span class="sv__label">{service.label} <span aria-hidden="true">→</span></span>
+    <h2 id="services-title" class="sr-only">Corporate gifting and flower subscriptions</h2>
+    <ul class="sv__list" role="list">
+      {services.map((service) => (
+        <li>
+          <a href={service.href} class="sv__link" data-home-service={service.href}>
+            <span class="sv__text">
+              <span class="sv__label">{service.label}</span>
               <span class="sv__detail">{service.detail}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
+            </span>
+            <span class="sv__arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ul>
   </section>
 )}
 
 <style>
   .sv {
-    background: var(--color-ivory);
-    padding: 0 clamp(16px, 4vw, 56px) clamp(1.5rem, 4vw, 3rem);
+    background: #f6e6e0;
+    padding: 0.25rem 16px;
   }
-  .sv__inner { max-width: 1320px; margin-inline: auto; }
   .sv__list {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-    gap: 0.6rem;
-    margin: 0;
+    max-width: 1320px;
+    margin: 0 auto;
     padding: 0;
     list-style: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .sv__card {
+  .sv__list li + li { border-top: 1px solid color-mix(in srgb, #3b1426 20%, transparent); }
+  .sv__link {
     display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    height: 100%;
-    padding: 0.75rem 1rem 0.85rem;
-    border: 1px solid color-mix(in srgb, var(--color-berry) 28%, transparent);
-    border-radius: 16px;
-    background: var(--color-paper);
-    color: var(--color-ink-deep);
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 64px;
+    padding-block: 0.7rem;
+    color: #3b1426;
     text-decoration: none;
-    transition: border-color 0.18s, background-color 0.18s;
   }
-  .sv__card:hover { border-color: var(--color-berry); }
-  .sv__card:focus-visible { outline: 2px solid var(--color-berry); outline-offset: 3px; }
-  .sv__kind { color: var(--color-berry); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
-  .sv__label { font-family: var(--font-display); font-size: 1.15rem; line-height: 1.2; }
-  .sv__card:hover .sv__label { text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
-  .sv__detail { color: var(--color-moss); font-size: 0.84rem; line-height: 1.4; }
+  .sv__text { display: flex; flex-direction: column; gap: 0.1rem; }
+  .sv__label { font-family: var(--font-display); font-size: 1.3rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.015em; }
+  .sv__detail { color: var(--color-ink-deep); font-size: 0.86rem; line-height: 1.4; }
+  .sv__arrow { flex: none; color: #c8323b; font-size: 1.2rem; transition: transform 0.2s; }
+  .sv__link:hover .sv__label { text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+  .sv__link:hover .sv__arrow { transform: translateX(3px); }
+  .sv__link:focus-visible { outline: 2px solid #c8323b; outline-offset: 3px; }
+
+  @media (min-width: 640px) {
+    .sv { padding: 0.5rem clamp(16px, 4vw, 56px); }
+    .sv__label { font-size: 1.6rem; }
+    .sv__detail { font-size: 0.95rem; }
+  }
+  @media (min-width: 900px) {
+    .sv__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sv__list li + li { border-top: 0; border-left: 1px solid color-mix(in srgb, #3b1426 20%, transparent); padding-left: clamp(1.5rem, 3vw, 3rem); }
+    .sv__list li:first-child { padding-right: clamp(1.5rem, 3vw, 3rem); }
+    .sv__link { min-height: 96px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sv__link:hover .sv__arrow { transform: none; }
+  }
 </style>

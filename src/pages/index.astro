@@ -8,8 +8,7 @@ import HomeServices from "../components/home/HomeServices.astro";
 import "../styles/home.css";
 import { indexableCategorySlugs } from "../data/collectionNavigation";
 import { HOME_LANDING } from "../data/seoLanding";
-import { getBouquetBrowse, getBouquetEdit, getBudgetShortcut, getFeaturedBouquets, responsiveImage } from "../data/atelierHome";
-import { garlandPhotoSrcset } from "../data/garlandRules";
+import { getBouquetBrowse, getBouquetEdit, getBudgetShortcut, getFeaturedBouquets } from "../data/atelierHome";
 import { garlandsPromoted } from "../data/launchCatalogue";
 import { bouquetRange } from "../data/catalogueRange";
 import { isProductPhotograph } from "../data/productPhotos";
@@ -56,41 +55,28 @@ for (const seen = new Set<string>(); garlandShowcase.length < 4 && garlandShowca
 }
 const garlandLinks = populatedCollections(publicGarlands).map(({ collection, count }) => ({ label: collection.label, href: collection.path, count }));
 
-// Shop flowers: the three main paths, each only while it lists public
-// products, with a small photograph from that range so the route is
-// recognisable at a glance.
+// Shop flowers: the three main paths, each only while it lists public products.
 const categories = new Set(indexableCategorySlugs(publicCatalogue));
-const thumb = (image: string | undefined) => {
-  if (!image) return undefined;
-  const photo = responsiveImage(image);
-  return { src: photo.src, srcset: photo.srcset };
-};
-const bouquetThumb = featuredProducts.find((product) => product.slug !== heroProduct?.slug) ?? featuredProducts[0];
-const poojaThumb = publicCatalogue.find((product) => product.slug === "jasmine-malli" && isProductPhotograph(product));
-const garlandThumb = garlandShowcase[0]?.garland.image;
 const shopRoutes = [
-  ...(bouquetCount ? [{ href: "/categories/bouquets", label: "Bouquets", detail: "Roses, lilies and mixed flowers", thumb: thumb(bouquetThumb?.image) }] : []),
-  ...(publicGarlands.length ? [{ href: "/categories/garlands", label: "Wedding Garlands", detail: "Varmala, jaimala and poola mala", thumb: garlandThumb ? { src: garlandThumb.path, srcset: garlandPhotoSrcset(garlandThumb, 240) } : undefined }] : []),
-  ...(categories.has("pooja-flowers") ? [{ href: POOJA_FLOWERS_LINK.href, label: "Pooja Flowers", detail: "Loose flowers, jasmine and strings", thumb: thumb(poojaThumb?.image) }] : []),
+  ...(bouquetCount ? [{ href: "/categories/bouquets", label: "Bouquets" }] : []),
+  ...(publicGarlands.length ? [{ href: "/categories/garlands", label: "Wedding Garlands" }] : []),
+  ...(categories.has("pooja-flowers") ? [{ href: POOJA_FLOWERS_LINK.href, label: "Pooja Flowers" }] : []),
 ];
 
-// Plan a set-up: car decoration, and Fresh Flower Decoration only once a
+// Plan a setup: Car Decoration, and Fresh Flower Decoration only once a
 // design in that category is published (PR #15 exposes publication through
 // the database: a published "Flower Decoration" product reaches the public
-// catalogue; its hub is /categories/events). The set-up photograph is a
-// published car decoration's own product photograph.
+// catalogue; its hub is /categories/events, set up in Bengaluru only).
 const decorationPublished = publicCatalogue.some((product) => product.category === "Flower Decoration");
 const planRoutes = [
+  ...(decorationPublished ? [{ href: "/categories/events", label: "Fresh Flower Decoration", detail: "Scheduled set-ups in Bengaluru" }] : []),
   ...(categories.has("car-decoration") ? [{ href: CAR_DECORATION_LINK.href, label: "Car Decoration", detail: "For a new vehicle pooja or a wedding car" }] : []),
-  ...(decorationPublished ? [{ href: "/categories/events", label: "Fresh Flower Decoration", detail: "Doorway, pooja and table flowers set up in Bengaluru" }] : []),
 ];
-const SETUP_PHOTO_SLUGS = ["full-car-decoration-marigold-border", "new-car-rose-gajamala", "gerbera-rose-ribbon-car-decoration"];
-const setupProduct = SETUP_PHOTO_SLUGS.map((slug) => publicCatalogue.find((product) => product.slug === slug && isProductPhotograph(product))).find(Boolean);
 
 // Corporate gifting and subscriptions: one entry point each, below the hero.
 const services = [
-  { href: CORPORATE_FLORAL_GIFTING_LINK.href, label: "Corporate Floral Gifting", kind: "For employees and clients", detail: "Flowers sent to your team or clients, quoted for your list and dates." },
-  ...(categories.has("subscriptions") ? [{ href: "/categories/subscriptions", label: "Flower Subscriptions", kind: "Recurring orders", detail: "Pooja flowers, jasmine or a flower box, delivered on a regular schedule." }] : []),
+  { href: CORPORATE_FLORAL_GIFTING_LINK.href, label: "Corporate Floral Gifting", detail: "Gifts for employees and clients, quoted for your list" },
+  ...(categories.has("subscriptions") ? [{ href: "/categories/subscriptions", label: "Flower Subscriptions", detail: "Recurring pooja flowers, jasmine and weekly flower boxes" }] : []),
 ];
 
 // Gifts by occasion, after the featured bouquets: four occasions with public products, then all occasions.
@@ -116,7 +102,7 @@ const homeJsonLd = [organizationNode(Astro.site), websiteNode(Astro.site)];
   <link slot="head" rel="preload" href={jostUrl} as="font" type="font/woff2" crossorigin />
 
   <main class="home">
-    <HomeHero send={heroProduct} setup={setupProduct} shop={shopRoutes} plan={planRoutes} />
+    <HomeHero bouquet={heroProduct} shop={shopRoutes} plan={planRoutes} />
     <HomeServices services={services} />
     <RangeBouquets products={featuredProducts} totalCount={bouquetCount} browse={getBouquetBrowse()} budget={budget} />
     {occasions.length > 0 && (

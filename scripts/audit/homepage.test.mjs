@@ -7,29 +7,29 @@ const load = sourceLoader({ mocks: { 'src/server/services/ProductPricing.ts': { 
 const read = (file) => readFileSync(file, 'utf8');
 const json = (value) => JSON.parse(JSON.stringify(value));
 
-test('homepage hero: shop flowers before the photographs, set-ups beside them, one route home each', () => {
+test('homepage hero: Send flowers. Plan the décor. — shop flowers, then a plum setup section', () => {
   const hero = read('src/components/home/HomeHero.astro');
   const markup = hero.slice(hero.indexOf('---', 3));
+  assert(/Send flowers\.<br \/> Plan the décor\./.test(markup), 'headline');
+  const image = markup.indexOf('data-home-hero-image');
   const paths = markup.indexOf('data-home-paths');
   const shop = markup.indexOf('data-home-shop');
   const city = markup.indexOf('data-home-bengaluru');
-  const image = markup.indexOf('data-home-hero-image');
-  const plan = markup.indexOf('data-home-plan');
-  assert(shop > 0 && paths > shop && city > paths && image > city && plan > image, 'All Collections with the panel title, then the shop paths and the 2-hour link, then the photographs; set-ups with the set-up photograph');
-  assert(markup.includes('/locations/bengaluru#two-hour-delivery') && /For eligible orders; timing confirmed on WhatsApp/.test(markup));
-  assert((markup.match(/fetchpriority="high"/g) ?? []).length === 1 && !/<canvas|<script/.test(markup), 'one high-priority photograph, no script');
-  assert(/href=\{`\/products\/\$\{send\.slug\}`\} class="hx__send"/.test(markup) && /href=\{`\/products\/\$\{setup\.slug\}`\} class="hx__setup-photo"/.test(markup), 'each photograph links to its own product');
+  const plan = markup.indexOf('data-home-plan-section');
+  assert(image > 0 && paths > image && shop > paths && city > shop && plan > city, 'bouquet photo, shop links and All Collections, the 2-hour link, then the setup section');
+  assert(markup.includes('/locations/bengaluru#two-hour-delivery') && /Eligible orders only; timing confirmed on WhatsApp/.test(markup));
+  assert((markup.match(/fetchpriority="high"/g) ?? []).length === 1 && (markup.match(/<img/g) ?? []).length === 1 && !/<canvas|<script/.test(markup), 'one photograph, high priority, no script');
+  assert(!/hx__thumb|hx__tag|car-decoration\//.test(markup), 'no category thumbnails, product captions or car photo in the hero');
   const index = read('src/pages/index.astro');
   assert(/isProductPhotograph\(product\)/.test(index) && /isListedGarland\(product\.garland\)/.test(index));
   assert(/menuOccasions\(membership, publicCatalogue\)/.test(index) && !/PetalHero|OccasionCarousel|as="image"/.test(index));
   // Each route only while its destination lists public products.
-  assert(/bouquetCount \? \[\{ href: "\/categories\/bouquets", label: "Bouquets"/.test(index));
-  assert(/publicGarlands\.length \? \[\{ href: "\/categories\/garlands", label: "Wedding Garlands"/.test(index));
-  assert(/categories\.has\("pooja-flowers"\) \? \[\{ href: POOJA_FLOWERS_LINK\.href, label: "Pooja Flowers"/.test(index));
+  assert(/bouquetCount \? \[\{ href: "\/categories\/bouquets", label: "Bouquets" \}\]/.test(index));
+  assert(/publicGarlands\.length \? \[\{ href: "\/categories\/garlands", label: "Wedding Garlands" \}\]/.test(index));
+  assert(/categories\.has\("pooja-flowers"\) \? \[\{ href: POOJA_FLOWERS_LINK\.href, label: "Pooja Flowers" \}\]/.test(index));
   assert(/categories\.has\("car-decoration"\) \? \[\{ href: CAR_DECORATION_LINK\.href, label: "Car Decoration"/.test(index));
-  assert(/decorationPublished = publicCatalogue\.some\(\(product\) => product\.category === "Flower Decoration"\)/.test(index) && /decorationPublished \? \[\{ href: "\/categories\/events", label: "Fresh Flower Decoration"/.test(index), 'decoration only once published');
-  assert(/label: "Corporate Floral Gifting", kind: "For employees and clients"/.test(index) && /categories\.has\("subscriptions"\) \? \[\{ href: "\/categories\/subscriptions", label: "Flower Subscriptions", kind: "Recurring orders"/.test(index));
-  assert(/SETUP_PHOTO_SLUGS\.map\(\(slug\) => publicCatalogue\.find\(\(product\) => product\.slug === slug && isProductPhotograph\(product\)\)\)/.test(index), 'set-up photograph: a published car decoration product photograph');
+  assert(/decorationPublished = publicCatalogue\.some\(\(product\) => product\.category === "Flower Decoration"\)/.test(index) && /decorationPublished \? \[\{ href: "\/categories\/events", label: "Fresh Flower Decoration", detail: "Scheduled set-ups in Bengaluru" \}\]/.test(index), 'decoration only once published, Bengaluru only');
+  assert(/label: "Corporate Floral Gifting", detail: "Gifts for employees and clients/.test(index) && /categories\.has\("subscriptions"\) \? \[\{ href: "\/categories\/subscriptions", label: "Flower Subscriptions", detail: "Recurring /.test(index));
   assert(/FIRST_OCCASIONS = \["\/occasions\/birthday", "\/occasions\/anniversary", "\/occasions\/wedding", "\/occasions\/housewarming"\]/.test(index));
 });
 
