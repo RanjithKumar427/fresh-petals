@@ -1,9 +1,11 @@
 ---
-// Chapter 01 — bouquets. Four featured designs (an editorial shortlist from
-// src/data/launchCatalogue.ts); "View all" opens the bouquet list, which holds
-// every public bouquet, and `totalCount` is that list's size. Bouquets are
-// quote-only (src/shared/quoteOnly.ts): each card shows "Price on WhatsApp".
-// The basket button uses the existing basket (src/utils/cart.ts).
+// Featured bouquets, directly after occasions. Four designs (an editorial
+// shortlist from src/data/launchCatalogue.ts); "View all" opens the bouquet
+// list, which holds every public bouquet, and `totalCount` is that list's size.
+// Each card has one action, "View bouquet": the product page holds the quick
+// quote and the basket button (the header basket stays for multi-item
+// orders). Photo, title and action open the same product. Bouquets are
+// quote-only (src/shared/quoteOnly.ts): each card shows its price label.
 import type { EditProduct } from "../../data/atelierHome";
 import { productPhotoAlt } from "../../data/productPhotos";
 
@@ -33,7 +35,7 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
       <ul class="bq__grid">
         {products.map((product, index) => (
           <li class="bq__item" data-featured-bouquet={product.slug} data-reveal="fade" style={`--reveal-delay:${index * 70}ms`}>
-            <a class="bq__photo fp-photo block" href={`/products/${product.slug}`} aria-label={`View ${product.name}`}>
+            <a class="bq__photo fp-photo block" href={`/products/${product.slug}`} tabindex="-1" aria-hidden="true">
               <img src={product.img.src} srcset={product.img.srcset} sizes={imageSizes}
                 width={product.img.width} height={product.img.height} alt={productPhotoAlt(product)}
                 loading="lazy" decoding="async" />
@@ -43,14 +45,7 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
               {flowerLine(product) && <p class="bq__flowers">{flowerLine(product)}</p>}
               <p class="bq__price fp-price">{product.priceLabel}</p>
             </div>
-            <div class="bq__actions">
-              <button type="button" class="bq__add" data-edit-add aria-label={`Add to basket: ${product.name}`}
-                data-cart-id={product.id} data-cart-slug={product.slug} data-cart-name={product.name}
-                data-cart-image={product.image} data-cart-price-label={product.priceLabel} data-cart-category={product.category}>
-                <span data-edit-label>Add to basket</span>
-              </button>
-              <span class="sr-only" role="status" data-edit-feedback={product.id}></span>
-            </div>
+            <span class="bq__view" aria-hidden="true">View bouquet</span>
           </li>
         ))}
       </ul>
@@ -65,28 +60,6 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
   </section>
 )}
 
-<script>
-  import { addToCart } from "../../utils/cart";
-
-  document.querySelectorAll<HTMLButtonElement>("[data-edit-add]").forEach((button) => {
-    let reset = 0;
-    button.addEventListener("click", () => {
-      const { cartId = "", cartSlug = "", cartName = "", cartImage = "", cartPriceLabel = "", cartCategory = "" } = button.dataset;
-      addToCart({ id: cartId, slug: cartSlug, name: cartName, image: cartImage, priceLabel: cartPriceLabel, category: cartCategory }, 1);
-      const feedback = button.parentElement?.querySelector<HTMLElement>("[data-edit-feedback]");
-      const label = button.querySelector<HTMLElement>("[data-edit-label]");
-      window.clearTimeout(reset);
-      if (feedback) feedback.textContent = `${cartName} added to your basket`;
-      if (label) label.textContent = "Added ✓";
-      button.classList.add("is-added");
-      reset = window.setTimeout(() => {
-        if (feedback) feedback.textContent = "";
-        if (label) label.textContent = "Add to basket";
-        button.classList.remove("is-added");
-      }, 2200);
-    });
-  });
-</script>
 
 <style>
   .bq__grid {
@@ -111,15 +84,12 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
   .bq__item:has(.bq__name a:focus-visible) { outline: 2px solid var(--color-rose-deep); outline-offset: 6px; border-radius: 18px; }
   .bq__flowers { margin: 0.3rem 0 0; color: var(--color-moss); font-size: 0.82rem; line-height: 1.4; }
   .bq__price { margin: 0.45rem 0 0; font-size: 0.95rem; font-weight: 600; color: var(--color-ink); }
-  .bq__actions { position: relative; z-index: 1; margin-top: auto; padding-top: 0.7rem; }
-  .bq__add { display: none; justify-content: center; align-items: center; width: 100%; min-height: 44px; padding: 0.5rem 0.9rem; border: 1px solid color-mix(in srgb, var(--color-ink) 35%, transparent); border-radius: 999px; background: transparent; color: var(--color-ink); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: background-color 0.2s, border-color 0.2s, color 0.2s; }
-  :global(html.js) .bq__add { display: inline-flex; }
-  .bq__add:hover { border-color: var(--color-berry); background: var(--color-berry); color: #fff; }
-  .bq__add:focus-visible { outline: 2px solid var(--color-rose-deep); outline-offset: 2px; }
-  .bq__add.is-added { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-ivory); }
+  .bq__view { display: inline-flex; justify-content: center; align-items: center; margin-top: auto; min-height: 44px; padding: 0.5rem 0.9rem; border: 1px solid color-mix(in srgb, var(--color-ink) 35%, transparent); border-radius: 999px; color: var(--color-ink); font-size: 0.85rem; font-weight: 600; transition: background-color 0.2s, border-color 0.2s, color 0.2s; }
+  .bq__info { margin-bottom: 0.7rem; }
+  .bq__item:hover .bq__view { border-color: var(--color-berry); background: var(--color-berry); color: #fff; }
 
   @media (min-width: 1024px) {
     .bq__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem 1.5rem; }
-    .bq__add { width: auto; }
+    .bq__view { align-self: flex-start; }
   }
 </style>

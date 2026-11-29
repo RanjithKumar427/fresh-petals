@@ -7,18 +7,39 @@ const load = sourceLoader({ mocks: { 'src/server/services/ProductPricing.ts': { 
 const read = (file) => readFileSync(file, 'utf8');
 const json = (value) => JSON.parse(JSON.stringify(value));
 
-test('homepage: the primary shopping and city links precede the hero photograph in HTML', () => {
+test('homepage: the three shopping paths, collections and city links precede the hero photograph in HTML', () => {
   const hero = read('src/components/home/HomeHero.astro');
+  const paths = hero.indexOf('data-home-paths');
   const shop = hero.indexOf('data-home-shop');
   const city = hero.indexOf('data-home-bengaluru');
   const image = hero.indexOf('<img');
-  assert(shop > 0 && city > shop && image > city);
-  assert(hero.includes('/locations/bengaluru#two-hour-delivery'));
+  assert(paths > 0 && shop > paths && city > shop && image > city, 'paths, then All collections and 2-hour link, then the photograph');
+  assert(hero.includes('/locations/bengaluru#two-hour-delivery') && /For eligible orders/.test(hero));
   assert(/fetchpriority="high"/.test(hero) && !/<canvas|<script/.test(hero));
+  assert(/<a href=\{`\/products\/\$\{featured\.slug\}`\} class="hh__photo"/.test(hero), 'the whole photograph links to its product');
   const index = read('src/pages/index.astro');
   assert(/isProductPhotograph\(product\)/.test(index) && /isListedGarland\(product\.garland\)/.test(index));
-  assert(/data-home-collection-links/.test(index) && /menuOccasions\(membership, publicCatalogue\)/.test(index));
-  assert(!/PetalHero|OccasionCarousel|as="image"/.test(index));
+  assert(/menuOccasions\(membership, publicCatalogue\)/.test(index) && !/PetalHero|OccasionCarousel|as="image"/.test(index));
+  // Each shopping path and service only while its destination lists public products.
+  assert(/bouquetCount \? \[\{ href: "\/categories\/bouquets", label: "Bouquets"/.test(index));
+  assert(/publicGarlands\.length \? \[\{ href: "\/categories\/garlands", label: "Wedding Garlands"/.test(index));
+  assert(/categories\.has\("pooja-flowers"\) \? \[\{ \.\.\.POOJA_FLOWERS_LINK, label: "Pooja Flowers"/.test(index));
+  assert(/decorationPublished = publicCatalogue\.some\(\(product\) => product\.category === "Flower Decoration"\)/.test(index), 'decoration only once published');
+  assert(/FIRST_OCCASIONS = \["\/occasions\/birthday", "\/occasions\/anniversary", "\/occasions\/wedding", "\/occasions\/housewarming"\]/.test(index));
+});
+
+test('homepage cards: one View bouquet action per bouquet, garland photos and codes open the design', () => {
+  const bouquets = read('src/components/home/RangeBouquets.astro');
+  assert(/View bouquet/.test(bouquets) && !/data-edit-add|addToCart/.test(bouquets), 'no basket button on homepage cards; the product page and header keep the basket');
+  assert(/loading="lazy"/.test(bouquets) && !/fetchpriority/.test(bouquets));
+  const garlands = read('src/components/home/RangeGarlands.astro');
+  assert(/gl__grid/.test(garlands) && !/overflow-x: auto/.test(garlands), 'a grid, not a scrolling row');
+  assert(/data-garland-code>\{design\.code\}/.test(garlands) && /loading="lazy"/.test(garlands));
+  const ordering = read('src/components/home/HowOrdering.astro');
+  for (const step of ['Choose a design', 'Share the city and timing', 'Confirm the quote on WhatsApp']) assert(ordering.includes(step), step);
+  for (const href of ['/shipping', '/faqs', '/refunds', '/contact']) assert(ordering.includes(`href="${href}"`), href);
+  const markup = ordering.slice(ordering.indexOf('---', 3));
+  assert(!/testimonial|\brated\b|★/i.test(markup), 'no testimonial or rating: none is verified');
 });
 
 test('the scene renders on demand, pauses off-screen and cleans up', () => {
@@ -77,13 +98,14 @@ test('homepage metadata: national title, a real social image and truthful struct
   assert(/image="\/images\/og-home\.jpg"/.test(index) && existsSync('public/images/og-home.jpg'));
   assert(/organizationNode\(Astro\.site\), websiteNode\(Astro\.site\)/.test(index) && !/Product"|AggregateRating|LocalBusiness/.test(index));
   assert(/export const prerender = true;/.test(index) && /loadOccasionMembership\(/.test(index));
-  const order = ['<HomeHero', 'data-home-collection-links', 'id="home-occasion-title"', '<RangeBouquets', '<RangeGarlands', '<HowOrdering', '<HomeFaq'].map((tag) => index.indexOf(tag));
+  const order = ['<HomeHero', 'id="home-occasion-title"', '<RangeBouquets', '<RangeGarlands', '<HomeServices', '<HowOrdering'].map((tag) => index.indexOf(tag));
   assert(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), JSON.stringify(order));
 });
 
-test('phones keep search beside the basket in the homepage header', () => {
+test('phones keep search beside the basket in the homepage header, at every width', () => {
   const header = read('src/components/atelier/SiteHeader.astro');
   assert(/\.site-header--home \.site-header__actions > \.site-icon:not\(\[href="\/search"\]\)/.test(header));
+  assert(/\.site-header:not\(\.site-header--home\) \.site-header__actions > a\[href="\/search"\]/.test(header), 'below 375px only other pages drop search');
 });
 
 test('petal hand-over: the first WebGL frame projects every petal exactly onto the static CSS petals', () => {

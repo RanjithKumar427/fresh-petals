@@ -690,11 +690,25 @@ const isCurrent = (href: string) => path === href || (href !== "/" && path.start
     }
   }
 
-  /* Search is also in the menu; below 375px the header keeps wordmark,
-     basket and menu only so nothing overflows. */
+  /* Search is also in the menu; below 375px other pages' headers keep
+     wordmark, basket and menu only so nothing overflows. The homepage keeps
+     search beside the basket at every width, with a smaller wordmark. */
   @media (max-width: 374px) {
-    .site-header__actions > a[href="/search"] {
+    .site-header:not(.site-header--home) .site-header__actions > a[href="/search"] {
       display: none;
+    }
+    .site-header--home .site-header__bar {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 0.25rem;
+    }
+    .site-header--home .site-header__brand {
+      justify-self: center;
+    }
+    .site-header--home .site-header__brand :global(.wordmark__name) {
+      font-size: 1.22rem;
+    }
+    .site-header--home .site-menu-button--home {
+      padding-inline: 0.55rem;
     }
   }
 

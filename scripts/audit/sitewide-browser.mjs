@@ -7,7 +7,7 @@
 import { chromium } from 'playwright-core';
 
 const base = (process.argv[2] ?? '').replace(/\/$/, '');
-if (!/^https:\/\//.test(base)) throw new Error('Usage: node scripts/audit/sitewide-browser.mjs https://host');
+if (!/^(https:\/\/|http:\/\/127\.0\.0\.1:\d+$)/.test(base)) throw new Error('Usage: node scripts/audit/sitewide-browser.mjs https://host');
 
 const results = [];
 const check = (name, ok, detail = '') => {
@@ -41,8 +41,10 @@ try {
     const page = await ctx.newPage();
     await page.goto(`${base}/`, { waitUntil: 'load' });
     const shop = page.locator('[data-home-shop]'), local = page.locator('[data-home-bengaluru]');
-    check('home 360×640, no JS: "Shop all collections" and "Check 2-hour delivery in Bengaluru" visible before scrolling',
-      (await shop.textContent())?.trim() === 'Shop all collections' && /Check 2-hour delivery in Bengaluru/.test((await local.textContent()) ?? '') && (await inViewport(shop, 640)) && (await inViewport(local, 640)));
+    const paths = page.locator('[data-home-paths] a');
+    const pathsVisible = (await paths.count()) >= 2 && (await Promise.all((await paths.all()).map((a) => inViewport(a, 640)))).every(Boolean);
+    check('home 360×640, no JS: shopping paths, "All collections" and "Check 2-hour delivery in Bengaluru" visible before scrolling',
+      pathsVisible && /^All collections/.test((await shop.textContent())?.trim() ?? '') && /Check 2-hour delivery in Bengaluru/.test((await local.textContent()) ?? '') && (await inViewport(shop, 640)) && (await inViewport(local, 640)));
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check('home 360px: one h1, no horizontal overflow, one high-priority image', overflow <= 0 && (await page.locator('main h1').count()) === 1 && (await page.locator('main img[fetchpriority="high"]').count()) === 1, `overflow ${overflow}`);
     await local.tap();
@@ -63,18 +65,18 @@ try {
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     const hero = page.locator('[data-home-hero-image]');
     const heroOk = await hero.evaluate((img) => img.complete && img.naturalWidth > 0).catch(() => false);
-    check('home: hero photograph loads, with a link to its product', heroOk && (await page.locator('figure a[href^="/products/"]').count()) === 1);
+    check('home: hero photograph loads, and the whole photograph links to its product', heroOk && (await page.locator('a[data-home-hero-link][href^="/products/"] [data-home-hero-image]').count()) === 1);
     const featured = await page.$$eval('[data-featured-bouquet] a[href^="/products/"]', (as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
     const featuredStatus = await Promise.all(featured.map((href) => status(ctx, href)));
     check('home: featured bouquet photo and name links open their product pages', featured.length >= 1 && featuredStatus.every((code) => code === 200), `${featured.length} designs: ${featured.join(' ')}`);
-    const collections = await page.$$eval('[data-home-collection-links] a', (as) => as.map((a) => a.getAttribute('href')));
+    const collections = await page.$$eval('[data-home-paths] a, [data-home-services] a', (as) => as.map((a) => a.getAttribute('href')));
     // Garlands are linked only while the garland range is public (its sitemap lists designs).
     const garlandsPublic = /\/products\//.test(await (await ctx.request.get(`${base}/sitemap-garlands.xml`)).text());
     const expected = ['/categories/bouquets', ...(garlandsPublic ? ['/categories/garlands'] : []), '/categories/pooja-flowers', '/categories/car-decoration', '/categories/corporate-floral-gifting', '/categories/subscriptions'];
     const codes = await Promise.all(collections.map((href) => status(ctx, href)));
     check('home: direct links to the public ranges, each 200', expected.every((href) => collections.includes(href)) && collections.includes('/categories/garlands') === garlandsPublic && codes.every((code) => code === 200), `garlands public: ${garlandsPublic} | ${collections.join(' ')}`);
     const basket = page.locator('header a[href="/cart"], header [data-cart-link], header a[aria-label*="asket"]').first();
-    check('home: basket and search reachable', (await basket.count()) === 1 && (await status(ctx, '/cart')) === 200 && (await page.locator('main a[href="/search"]').count()) === 1 && (await status(ctx, '/search')) === 200);
+    check('home: basket and search reachable', (await basket.count()) === 1 && (await status(ctx, '/cart')) === 200 && (await page.locator('header a[href="/search"]').isVisible()) && (await status(ctx, '/search')) === 200);
     check('home: no script errors, analytics intercepted', errors.length === 0, `${errors.join(' | ')} | analytics requests answered locally: ${log.analytics}`);
   }
 
