@@ -7,24 +7,29 @@ const load = sourceLoader({ mocks: { 'src/server/services/ProductPricing.ts': { 
 const read = (file) => readFileSync(file, 'utf8');
 const json = (value) => JSON.parse(JSON.stringify(value));
 
-test('homepage: the three shopping paths, collections and city links precede the hero photograph in HTML', () => {
+test('homepage hero: shop flowers before the photographs, set-ups beside them, one route home each', () => {
   const hero = read('src/components/home/HomeHero.astro');
-  const paths = hero.indexOf('data-home-paths');
-  const shop = hero.indexOf('data-home-shop');
-  const city = hero.indexOf('data-home-bengaluru');
-  const image = hero.indexOf('<img');
-  assert(paths > 0 && shop > paths && city > shop && image > city, 'paths, then All collections and 2-hour link, then the photograph');
-  assert(hero.includes('/locations/bengaluru#two-hour-delivery') && /For eligible orders/.test(hero));
-  assert(/fetchpriority="high"/.test(hero) && !/<canvas|<script/.test(hero));
-  assert(/<a href=\{`\/products\/\$\{featured\.slug\}`\} class="hh__photo"/.test(hero), 'the whole photograph links to its product');
+  const markup = hero.slice(hero.indexOf('---', 3));
+  const paths = markup.indexOf('data-home-paths');
+  const shop = markup.indexOf('data-home-shop');
+  const city = markup.indexOf('data-home-bengaluru');
+  const image = markup.indexOf('data-home-hero-image');
+  const plan = markup.indexOf('data-home-plan');
+  assert(shop > 0 && paths > shop && city > paths && image > city && plan > image, 'All Collections with the panel title, then the shop paths and the 2-hour link, then the photographs; set-ups with the set-up photograph');
+  assert(markup.includes('/locations/bengaluru#two-hour-delivery') && /For eligible orders; timing confirmed on WhatsApp/.test(markup));
+  assert((markup.match(/fetchpriority="high"/g) ?? []).length === 1 && !/<canvas|<script/.test(markup), 'one high-priority photograph, no script');
+  assert(/href=\{`\/products\/\$\{send\.slug\}`\} class="hx__send"/.test(markup) && /href=\{`\/products\/\$\{setup\.slug\}`\} class="hx__setup-photo"/.test(markup), 'each photograph links to its own product');
   const index = read('src/pages/index.astro');
   assert(/isProductPhotograph\(product\)/.test(index) && /isListedGarland\(product\.garland\)/.test(index));
   assert(/menuOccasions\(membership, publicCatalogue\)/.test(index) && !/PetalHero|OccasionCarousel|as="image"/.test(index));
-  // Each shopping path and service only while its destination lists public products.
+  // Each route only while its destination lists public products.
   assert(/bouquetCount \? \[\{ href: "\/categories\/bouquets", label: "Bouquets"/.test(index));
   assert(/publicGarlands\.length \? \[\{ href: "\/categories\/garlands", label: "Wedding Garlands"/.test(index));
-  assert(/categories\.has\("pooja-flowers"\) \? \[\{ \.\.\.POOJA_FLOWERS_LINK, label: "Pooja Flowers"/.test(index));
-  assert(/decorationPublished = publicCatalogue\.some\(\(product\) => product\.category === "Flower Decoration"\)/.test(index), 'decoration only once published');
+  assert(/categories\.has\("pooja-flowers"\) \? \[\{ href: POOJA_FLOWERS_LINK\.href, label: "Pooja Flowers"/.test(index));
+  assert(/categories\.has\("car-decoration"\) \? \[\{ href: CAR_DECORATION_LINK\.href, label: "Car Decoration"/.test(index));
+  assert(/decorationPublished = publicCatalogue\.some\(\(product\) => product\.category === "Flower Decoration"\)/.test(index) && /decorationPublished \? \[\{ href: "\/categories\/events", label: "Fresh Flower Decoration"/.test(index), 'decoration only once published');
+  assert(/label: "Corporate Floral Gifting", kind: "For employees and clients"/.test(index) && /categories\.has\("subscriptions"\) \? \[\{ href: "\/categories\/subscriptions", label: "Flower Subscriptions", kind: "Recurring orders"/.test(index));
+  assert(/SETUP_PHOTO_SLUGS\.map\(\(slug\) => publicCatalogue\.find\(\(product\) => product\.slug === slug && isProductPhotograph\(product\)\)\)/.test(index), 'set-up photograph: a published car decoration product photograph');
   assert(/FIRST_OCCASIONS = \["\/occasions\/birthday", "\/occasions\/anniversary", "\/occasions\/wedding", "\/occasions\/housewarming"\]/.test(index));
 });
 
@@ -98,7 +103,7 @@ test('homepage metadata: national title, a real social image and truthful struct
   assert(/image="\/images\/og-home\.jpg"/.test(index) && existsSync('public/images/og-home.jpg'));
   assert(/organizationNode\(Astro\.site\), websiteNode\(Astro\.site\)/.test(index) && !/Product"|AggregateRating|LocalBusiness/.test(index));
   assert(/export const prerender = true;/.test(index) && /loadOccasionMembership\(/.test(index));
-  const order = ['<HomeHero', 'id="home-occasion-title"', '<RangeBouquets', '<RangeGarlands', '<HomeServices', '<HowOrdering'].map((tag) => index.indexOf(tag));
+  const order = ['<HomeHero', '<HomeServices', '<RangeBouquets', 'id="home-occasion-title"', '<RangeGarlands', '<HowOrdering'].map((tag) => index.indexOf(tag));
   assert(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), JSON.stringify(order));
 });
 

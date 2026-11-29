@@ -1,6 +1,6 @@
 // Homepage journeys in a phone-sized browser (390×844, touch), against a
 // preview, production or local static build:
-//   node scripts/audit/home-journeys-browser.mjs <base-url>
+//   node scripts/audit/home-journeys-browser.mjs <base-url> [--decoration published|unpublished]
 // Read-only. Every WhatsApp and Google Analytics request is intercepted and
 // answered locally, so no message and no analytics event leaves the browser;
 // the enquiry event the page would send is read from window.fpTrack instead.
@@ -12,6 +12,7 @@ import { chromium } from 'playwright-core';
 
 const base = (process.argv[2] ?? '').replace(/\/$/, '');
 if (!/^(https:\/\/|http:\/\/127\.0\.0\.1:\d+$)/.test(base)) throw new Error('Usage: node scripts/audit/home-journeys-browser.mjs <base-url>');
+const decorationArg = process.argv.includes('--decoration') ? process.argv[process.argv.indexOf('--decoration') + 1] : null;
 const results = [];
 const check = (name, ok, detail = '') => {
   results.push({ name, ok: Boolean(ok) });
@@ -42,12 +43,19 @@ try {
     const { ctx } = await phone({ javaScriptEnabled: false, width: 360, height: 640 });
     const page = await ctx.newPage();
     await page.goto(`${base}/`, { waitUntil: 'load' });
-    const hrefs = await page.$$eval('[data-home-paths] a, [data-home-shop], [data-home-bengaluru], [data-home-occasions] a, [data-home-all-occasions], [data-home-services] a, [data-home-hero-link], [data-featured-bouquet] a, [data-featured-garland] a', (as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
+    const hrefs = await page.$$eval('[data-home-paths] a, [data-home-shop], [data-home-bengaluru], [data-home-occasions] a, [data-home-all-occasions], [data-home-services] a, [data-home-plan] a, [data-home-setup-link], [data-home-hero-link], [data-featured-bouquet] a, [data-featured-garland] a', (as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
     const codes = await Promise.all(hrefs.map(async (href) => [href, (await ctx.request.get(`${base}${href.split('#')[0]}`)).status()]));
     const bad = codes.filter(([, code]) => code !== 200);
     check('no JS: every primary homepage link returns 200', hrefs.length >= 12 && bad.length === 0, `${hrefs.length} links${bad.length ? ` | ${JSON.stringify(bad)}` : ''}`);
     const paths = await page.$$eval('[data-home-paths] a', (as) => as.map((a) => a.textContent.trim().split(/\s{2,}|\n/)[0]));
     check('no JS: Bouquets, Wedding Garlands and Pooja Flowers are server-rendered links', ['Bouquets', 'Pooja Flowers'].every((label) => paths.some((p) => p.startsWith(label))), paths.join(' | '));
+    const plan = await page.$$eval('[data-home-plan] a', (as) => as.map((a) => a.getAttribute('href')));
+    check('no JS: Plan a set-up lists Car Decoration', plan.includes('/categories/car-decoration'), plan.join(' | '));
+    if (decorationArg) check(`no JS: Fresh Flower Decoration ${decorationArg === 'published' ? 'shown' : 'hidden'} (décor ${decorationArg})`, plan.includes('/categories/events') === (decorationArg === 'published'), plan.join(' | '));
+    const services = await page.$$eval('[data-home-services] a', (as) => as.map((a) => a.getAttribute('href')));
+    check('no JS: Corporate Floral Gifting and Flower Subscriptions each have one entry point', services.filter((h) => h === '/categories/corporate-floral-gifting').length === 1 && services.filter((h) => h === '/categories/subscriptions').length === 1, services.join(' | '));
+    const header = await page.$$eval('header a[href="/search"], header a[href="/cart"], header [data-mobile-menu-open]', (els) => els.map((el) => el.getAttribute('href') ?? 'menu'));
+    check('no JS: header search, basket and menu present', ['/search', '/cart', 'menu'].every((x) => header.includes(x)), header.join(' | '));
     await page.locator('[data-home-paths] a[href="/categories/bouquets"]').click();
     await page.waitForURL(/\/categories\/bouquets\/?$/);
     check('no JS: Bouquets opens the bouquet collection', (await page.locator('main a[href^="/products/"]').count()) > 0);
