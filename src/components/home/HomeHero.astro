@@ -297,7 +297,9 @@ const setupPhoto = setup ? responsiveImage(setup.image) : null;
   /* Desktop: asymmetric. Copy and the shop panel on the left; the photo
      pair on the right, the set-up photo dropped below the bouquet's top. */
   @media (min-width: 1000px) {
-    .hx { padding-block: 3rem 3.5rem; }
+    .hx { padding-block: 2rem 3.5rem; }
+    .hx__eyebrow { display: none; }
+    .hx__route { min-height: 64px; }
     .hx__inner {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
       grid-template-areas: "copy pair" "shop pair";
