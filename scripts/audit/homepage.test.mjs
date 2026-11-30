@@ -212,3 +212,19 @@ test('preview validation: old filter links are checked as static pages plus real
   const production = workflow.slice(workflow.indexOf('\n  production:'));
   assert(/npm install --no-save --no-package-lock playwright-core@/.test(preview) && !/playwright/.test(production));
 });
+
+test('homepage rose petals: two moments, decorative, once per tab session, still for reduced motion and JavaScript off', () => {
+  const hero = read('src/components/home/HomeCarousel.astro');
+  assert(/\{index === 0 && \(\s*<div class="hero__petals" aria-hidden="true" hidden data-hero-petals>/.test(hero), 'slide 1 only; hidden layer in the markup (still hero without scripts)');
+  assert(/data-src="\/images\/petals\/petal-blush\.svg"/.test(hero) && !/<img class="hero__petal"[^>]* src=/.test(hero), 'artwork fetched only when the scene starts');
+  assert(/const HERO_KEY = "fp-petals-hero";/.test(hero) && /prefers-reduced-motion: no-preference/.test(hero) && /document\.addEventListener\("fp:petals-landing", clearPetals\)/.test(hero));
+  assert(/current = target;\s*clearPetals\(\);/.test(hero), 'a slide change clears the scene');
+  assert(/pointer-events: none;/.test(hero) && /\.hero__petals \{\s*position: absolute;/.test(hero));
+  const bouquets = read('src/components/home/RangeBouquets.astro');
+  assert(/<span class="bq-petal" aria-hidden="true" data-bq-petal>/.test(bouquets) && /src="\/images\/petals\/petal-blush\.svg" alt=""/.test(bouquets));
+  assert(/const LANDING_KEY = "fp-petals-landing";/.test(bouquets) && /new CustomEvent\("fp:petals-landing"\)/.test(bouquets) && /duration: 900/.test(bouquets));
+  const css = read('src/styles/home.css');
+  assert(/html\.motion \.bq-petal:not\(\[data-state="landing"\]\):not\(\[data-state="settled"\]\)/.test(css), 'hidden from first paint only while a landing is still due');
+  assert(/\.bq-petal \{\s*grid-area: cta;\s*position: absolute;/.test(css) && /pointer-events: none;/.test(css));
+  for (const file of ['public/images/petals/petal-blush.svg', 'public/images/petals/petal-cream.svg']) assert(read(file).length < 2500, file);
+});

@@ -152,6 +152,53 @@
     white-space: nowrap;
   }
 }
+/* The settled petal (RangeBouquets.astro): out of layout (absolutely placed
+   in the "View all" grid area), decorative, no pointer events. Phones and
+   tablets: just above the link, in the section's top padding. */
+.chapter--bouquets .chapter__head { position: relative; }
+.bq-petal {
+  grid-area: cta;
+  position: absolute;
+  right: 22px;
+  bottom: calc(100% + 1px);
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+}
+.bq-petal__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: auto;
+  transform: rotate(-64deg) scaleY(0.84);
+  transform-origin: 50% 55%;
+}
+.bq-petal__shadow {
+  position: absolute;
+  left: -2px;
+  right: -6px;
+  bottom: 1px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(120 78 64 / 0.24), rgb(120 78 64 / 0));
+}
+/* First visit with motion allowed: hidden until the landing starts (no flash
+   of the resting petal); "none" where there is too little room. */
+html.motion .bq-petal:not([data-state="landing"]):not([data-state="settled"]),
+.bq-petal[data-state="none"] {
+  visibility: hidden;
+}
+@media (min-width: 900px) {
+  /* Desktop: the open cream space to the right of "View all". */
+  .bq-petal {
+    right: 6%;
+    top: 50%;
+    bottom: auto;
+    width: 30px;
+    height: 30px;
+    margin-top: -13px;
+  }
+}
 /* Very narrow phones: "View all 30 →" (the noun stays for screen readers). */
 @media (max-width: 419px) {
   .chapter--bouquets .chapter__cta-noun {
