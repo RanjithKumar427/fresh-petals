@@ -109,7 +109,9 @@ const slideImage = (product: Product | undefined, alt: string) => {
   if (!product) return undefined;
   const photo = responsiveImage(product.image);
   const original = imageDimensions[product.image as keyof typeof imageDimensions] as { width: number; height: number } | undefined;
-  const srcset = [photo.srcset, original && `${product.image} ${original.width}w`].filter(Boolean).join(", ");
+  // The original joins the variants only when it is wider than the largest of them.
+  const widest = Math.max(0, ...(photo.srcset ?? "").split(", ").map((entry) => Number(/ (\d+)w$/.exec(entry)?.[1] ?? 0)));
+  const srcset = [photo.srcset, original && original.width > widest && `${product.image} ${original.width}w`].filter(Boolean).join(", ");
   return { src: photo.src, srcset: srcset || undefined, width: photo.width, height: photo.height, alt };
 };
 const slides: HeroSlide[] = [

@@ -233,9 +233,14 @@ try {
     const tabbable = await page.$$eval('[data-hero-slide]', (els) => els.map((el) => !el.hidden && el.querySelectorAll('a').length));
     check('selectors: slide 2 shown and marked current; other slides\' links out of the tab order', (await active()) === 1 && JSON.stringify(dotState) === JSON.stringify([null, 'true', null, null]) && tabbable.filter(Boolean).length === 1, JSON.stringify(dotState));
     const heights = [];
-    for (let i = 0; i < 4; i++) { await page.locator(`[data-hero-dot="${i}"]`).click(); heights.push(await height()); }
+    const loaded = [];
+    for (let i = 0; i < 4; i++) {
+      await page.locator(`[data-hero-dot="${i}"]`).click();
+      heights.push(await height());
+      // Shown slide's photograph: loaded (allowing the network up to 10 s on a remote preview).
+      loaded.push(await page.waitForFunction((n) => { const img = document.querySelectorAll('[data-hero-slide]')[n]?.querySelector('img'); return !img || (img.complete && img.naturalWidth > 0); }, i, { timeout: 10000 }).then(() => true, () => false));
+    }
     check('hero height is the same on every slide', heights.every((h) => Math.abs(h - h0) < 0.5), heights.join(', '));
-    const loaded = await page.$$eval('[data-hero-slide] img', (imgs) => imgs.map((img) => img.complete && img.naturalWidth > 0));
     check('every slide photograph loads when shown', loaded.every(Boolean), JSON.stringify(loaded));
     await ctx.close();
   }
