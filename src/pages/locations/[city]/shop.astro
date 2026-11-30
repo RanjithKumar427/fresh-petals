@@ -15,6 +15,7 @@
 // out-of-range page shows the last one, as before. Without scripts every
 // product is listed on one page (any collection link shows that same full
 // list). Photographs are lazy-loaded.
+import { FITTING_ENQUIRY_LABEL, isOnSiteFitting } from "../../../utils/fittingEnquiry";
 import { enquiryName, enquiryQuantityLine } from "../../../data/productSupply";
 import { productCatalog } from "../../../data/productCatalog";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
@@ -45,7 +46,7 @@ const action = (item: CatalogueItem) =>
   item.code
     // The chosen recipient city is added when the link is used (src/utils/productEnquiry.ts); never this page's city by itself.
     ? { href: garlandEnquiryHref({ code: item.code, quantity: 1 }), text: undefined, label: QUOTE_ONLY_ENQUIRE_LABEL }
-    : { href: `${withCity(item.path)}#recipient-city`, text: productEnquiryDraft({ name: recordFor(item) ? enquiryName(recordFor(item)!) : item.name, url: new URL(item.path, origin).toString(), quoteOnly: item.quoteOnly, priceLabel: item.price, quantityLine: recordFor(item) ? enquiryQuantityLine(recordFor(item)!) : undefined, brief: hasQuoteBrief(recordFor(item)?.category) }), label: item.quoteOnly ? QUOTE_ONLY_ENQUIRE_LABEL : "Order on WhatsApp" };
+    : { href: `${withCity(item.path)}#recipient-city`, text: productEnquiryDraft({ name: recordFor(item) ? enquiryName(recordFor(item)!) : item.name, url: new URL(item.path, origin).toString(), quoteOnly: item.quoteOnly, priceLabel: item.price, quantityLine: recordFor(item) ? enquiryQuantityLine(recordFor(item)!) : undefined, brief: hasQuoteBrief(recordFor(item)?.category), slug: recordFor(item)?.slug }), label: isOnSiteFitting(recordFor(item)?.slug) ? FITTING_ENQUIRY_LABEL : item.quoteOnly ? QUOTE_ONLY_ENQUIRE_LABEL : "Order on WhatsApp" };
 
 const heading = `All flowers and products for delivery in ${city.name}`;
 const title = `Full Catalogue for Delivery in ${city.name} | Fresh Petals`;

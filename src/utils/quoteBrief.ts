@@ -10,6 +10,10 @@ export const hasQuoteBrief = (category: string | undefined | null): boolean => /
 
 export const QUOTE_BRIEF_DATE_LABEL = "Preferred delivery date";
 export const QUOTE_BRIEF_AREA_LABEL = "Locality or pincode";
+/** On-site Car Decoration (fitted where the vehicle is): the same two
+ * questions, worded for a visit. */
+export const ONSITE_BRIEF_DATE_LABEL = "Decoration date";
+export const ONSITE_BRIEF_AREA_LABEL = "Locality or venue";
 
 /** "2026-12-05" → "Sat 5 Dec 2026"; anything else → "". */
 export function briefDate(value: string | undefined | null): string {
@@ -29,8 +33,9 @@ export function briefArea(value: string | undefined | null): string {
  * The brief's two draft lines. A value the buyer has not given yet stays as a
  * labelled blank line they can complete in WhatsApp.
  */
-export function quoteBriefLines({ date, area }: { date?: string | null; area?: string | null } = {}): string[] {
-  return [`${QUOTE_BRIEF_DATE_LABEL}: ${briefDate(date)}`, `${QUOTE_BRIEF_AREA_LABEL}: ${briefArea(area)}`];
+export function quoteBriefLines({ date, area, onSite = false }: { date?: string | null; area?: string | null; onSite?: boolean } = {}): string[] {
+  const [dateLabel, areaLabel] = onSite ? [ONSITE_BRIEF_DATE_LABEL, ONSITE_BRIEF_AREA_LABEL] : [QUOTE_BRIEF_DATE_LABEL, QUOTE_BRIEF_AREA_LABEL];
+  return [`${dateLabel}: ${briefDate(date)}`, `${areaLabel}: ${briefArea(area)}`];
 }
 
 /** Today in India as YYYY-MM-DD (the earliest date the date field offers). */

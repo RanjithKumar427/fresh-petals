@@ -18,7 +18,9 @@ import type { Product } from "../data/productCatalog";
 import { loadPublicCatalogue } from "../server/services/PublicCatalogue";
 import { loadAuthoritativePrices, withAuthoritativePrice } from "../server/services/ProductPricing";
 import { isQuoteOnly } from "../shared/quoteOnly";
-import { QUOTE_BRIEF_AREA_LABEL, QUOTE_BRIEF_DATE_LABEL, hasQuoteBrief } from "../utils/quoteBrief";
+import { ONSITE_BRIEF_AREA_LABEL, ONSITE_BRIEF_DATE_LABEL, QUOTE_BRIEF_AREA_LABEL, QUOTE_BRIEF_DATE_LABEL, hasQuoteBrief } from "../utils/quoteBrief";
+import { carDecorationFacts } from "../data/carDecoration";
+import { FITTING_ENQUIRY_LABEL } from "../utils/fittingEnquiry";
 import { enquiryConfirmLine, identityInSentence, productIdentity, quantityBasis } from "../data/productSupply";
 
 type Props = {
@@ -40,7 +42,12 @@ const askQuantity = !/^(bouquets|lilies)$/i.test(product.category) && quantityBa
 // What the quote must settle because the record says neither way (a vase, a pot).
 const confirmLine = enquiryConfirmLine(product);
 // Bouquets and lilies ask for a preferred date and locality or pincode with the quick enquiry.
-const quoteBrief = hasQuoteBrief(product.category);
+// On-site Car Decoration is fitted where the vehicle is: one WhatsApp
+// fitting enquiry (src/utils/fittingEnquiry.ts) with the recipient city
+// (required), the decoration date and the locality or venue (optional). No
+// basket button and no delivery-details panel: nothing is delivered.
+const onSiteBrief = carDecorationFacts(product.slug)?.fulfilment === "on-site";
+const quoteBrief = hasQuoteBrief(product.category) || onSiteBrief;
 
 // Add-ons are catalogue products; each shows its published price (or the
 // catalogue's own wording where the price is quoted), like its own page.
@@ -112,38 +119,46 @@ const timeSlots = DELIVERY_METHOD_OPTIONS;
        enquiry (src/utils/productEnquiry.ts). One value for the product
        draft and the basket (src/utils/destination.ts). -->
   <div id="recipient-city" class="scroll-mt-28">
-    <DestinationCity class="mb-4" label="Recipient city" />
+    {onSiteBrief
+      ? <DestinationCity class="mb-4" label="Which city is the vehicle in?" help="Required for the fitting enquiry: where our team would decorate the vehicle. We confirm on WhatsApp whether we can come there on your date." requiredMessage="Choose the city the vehicle is in to send this enquiry." />
+      : <DestinationCity class="mb-4" label="Recipient city" />}
   </div>
 
   {/* Quick quote brief (src/utils/quoteBrief.ts): optional, written into
       the WhatsApp draft only. Left empty, the draft keeps labelled lines
       to complete there. */}
   {quoteBrief && (
-    <div class="mb-4 grid grid-cols-2 gap-3" data-quick-quote>
+    <div class="mb-4 grid grid-cols-2 gap-3" data-quick-quote={onSiteBrief ? "on-site" : "delivery"}>
       <label class="block min-w-0 text-[13px] font-semibold text-ink">
-        {QUOTE_BRIEF_DATE_LABEL} <span class="font-normal text-moss">(optional)</span>
+        {onSiteBrief ? ONSITE_BRIEF_DATE_LABEL : QUOTE_BRIEF_DATE_LABEL} <span class="font-normal text-moss">(optional)</span>
         <input type="date" data-quote-brief-date class="mt-1 block min-h-[44px] w-full min-w-0 rounded-xl border border-line bg-paper px-3 text-[15px] font-normal text-ink" />
       </label>
       <label class="block min-w-0 text-[13px] font-semibold text-ink">
-        {QUOTE_BRIEF_AREA_LABEL} <span class="font-normal text-moss">(optional)</span>
-        <input type="text" data-quote-brief-area maxlength="60" autocomplete="off" placeholder="e.g. Indiranagar or 560038" class="mt-1 block min-h-[44px] w-full min-w-0 rounded-xl border border-line bg-paper px-3 text-[15px] font-normal text-ink" />
+        {onSiteBrief ? ONSITE_BRIEF_AREA_LABEL : QUOTE_BRIEF_AREA_LABEL} <span class="font-normal text-moss">(optional)</span>
+        <input type="text" data-quote-brief-area maxlength="60" autocomplete="off" placeholder={onSiteBrief ? "e.g. Indiranagar or the showroom" : "e.g. Indiranagar or 560038"} class="mt-1 block min-h-[44px] w-full min-w-0 rounded-xl border border-line bg-paper px-3 text-[15px] font-normal text-ink" />
       </label>
-      <p class="col-span-2 text-[12px] leading-5 text-moss">For the quote only: we confirm availability, delivery and the price for that date and area. No name, phone number or full address is needed yet.</p>
+      <p class="col-span-2 text-[12px] leading-5 text-moss">{onSiteBrief
+        ? "For the quote only: we confirm whether our team can come on that date and the price. No name, phone number or full address is needed yet."
+        : "For the quote only: we confirm availability, delivery and the price for that date and area. No name, phone number or full address is needed yet."}</p>
     </div>
   )}
 
-  <!-- Journey A — Simple Order: no fields, just product + area. -->
+  <!-- Journey A — Simple Order: no fields, just product + area. For an
+       on-site design, the fitting enquiry. -->
   <button
     type="button"
     data-simple-whatsapp
+    data-fitting-enquiry={onSiteBrief ? "" : undefined}
     class:list={[
       "fp-btn-whatsapp w-full rounded-full bg-berry px-7 py-4 text-[12px] font-bold uppercase tracking-[0.28em] text-white shadow-[0_14px_30px_rgba(138,63,86,0.28)]",
       product.isAvailable ? "hover:bg-berry-deep" : "pointer-events-none bg-linen text-moss",
     ]}
   >
-    {product.isAvailable ? "Enquire on WhatsApp" : "Unavailable"}
+    {product.isAvailable ? (onSiteBrief ? `${FITTING_ENQUIRY_LABEL} on WhatsApp` : "Enquire on WhatsApp") : "Unavailable"}
   </button>
+  {onSiteBrief && <p class="mt-3 text-[12px] leading-5 text-moss" data-fitting-note>Our team fits this design to your vehicle where it is, so it is enquired about on its own rather than added to the basket.</p>}
 
+  {!onSiteBrief && (<Fragment>
   <!-- Journey C entry point — adds one unconfigured unit; full
        configuration (add-ons, card, message) remains available via the
        panel below and its own "Add to cart with these details". -->
@@ -474,6 +489,7 @@ const timeSlots = DELIVERY_METHOD_OPTIONS;
       </p>
     </div>
   </details>
+  </Fragment>)}
 
   <input type="hidden" data-option-quantity value="1" />
 </section>
@@ -485,6 +501,7 @@ const timeSlots = DELIVERY_METHOD_OPTIONS;
   import { checkDeliveryMethod } from "../utils/deliveryCheck";
   import { journeyLines, readJourney, makeJourney, journeyHref } from "../utils/journey";
   import { quoteBriefLines, todayInIndia } from "../utils/quoteBrief";
+  import { fittingEnquiryLines } from "../utils/fittingEnquiry";
 
   // Occasion page → product: the occasion and gift/ceremony intent ride
   // along in the product URL and into messages. An explicit occasion
@@ -597,7 +614,7 @@ const timeSlots = DELIVERY_METHOD_OPTIONS;
   // ---------------------------------------------------------------------
   const simpleWhatsappButton = document.querySelector<HTMLButtonElement>("[data-simple-whatsapp]");
 
-  // The quick quote brief (bouquets and lilies): a preferred date and a
+  // The quick quote brief (bouquets, lilies, on-site car decoration): a date and a
   // locality or pincode, written into the draft only. Without the fields
   // (other products) nothing is added; empty fields leave labelled lines.
   const quickQuote = document.querySelector<HTMLElement>("[data-quick-quote]");
@@ -607,7 +624,7 @@ const timeSlots = DELIVERY_METHOD_OPTIONS;
   function quickBriefLines(): string[] {
     if (!quickQuote) return [];
     const date = quickDate?.value && (!quickDate.min || quickDate.value >= quickDate.min) ? quickDate.value : "";
-    return quoteBriefLines({ date, area: quickArea?.value });
+    return quoteBriefLines({ date, area: quickArea?.value, onSite: quickQuote.dataset.quickQuote === "on-site" });
   }
 
   // Customer UX validation milestone — a rapid double-tap (common on
@@ -638,6 +655,19 @@ const timeSlots = DELIVERY_METHOD_OPTIONS;
     }
 
     const named = meta.identity ? `${meta.name} (${meta.identity})` : meta.name;
+
+    // On-site design: the fitting enquiry, nothing about delivery.
+    if (simpleWhatsappButton.hasAttribute("data-fitting-enquiry")) {
+      const date = quickDate?.value && (!quickDate.min || quickDate.value >= quickDate.min) ? quickDate.value : "";
+      const fitting = fittingEnquiryLines({ name: named, url: productUrl(meta.slug), date, area: quickArea?.value, confirmLine: meta.confirmLine }).join("\n");
+      trackWhatsappEnquiry(meta);
+      window.open(productEnquiryHref(fitting, city), "_blank");
+      setTimeout(() => {
+        simpleWhatsappInFlight = false;
+      }, 1000);
+      return;
+    }
+
     const quantityLine = meta.askQuantity ? "Quantity needed: " : "Quantity: 1";
     // Joined onto the quantity line so every draft below carries it.
     const quantityLines = meta.confirmLine ? `${quantityLine}\n${meta.confirmLine}` : quantityLine;

@@ -1,0 +1,64 @@
+---
+// The homepage's one statement of delivery coverage, directly under the
+// hero: the owner-confirmed service-city count (src/data/serviceCities.ts)
+// and that availability is confirmed on WhatsApp. It stays separate from the
+// Bengaluru 2-hour offer (slide 1, eligible orders only) and from on-site
+// work such as car decoration, which is confirmed per enquiry
+// (src/data/carDecoration.ts). Nothing here promises a speed or a fee.
+import { LOCATIONS_PATH, serviceCityCount } from "../../data/serviceCities";
+const count = serviceCityCount();
+---
+
+<section class="coverage" aria-label="Delivery coverage" data-home-coverage>
+  <p class="coverage__text">
+    <strong>Flower delivery in {count} service cities across India.</strong>{" "}
+    Availability is confirmed on WhatsApp before you pay; on-site work, such as car decoration, per enquiry.{" "}
+    <a href={LOCATIONS_PATH} class="coverage__link">Delivery cities</a>
+  </p>
+</section>
+
+<style>
+  .coverage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.5rem;
+    padding: 0.7rem clamp(16px, 4vw, 56px);
+    background: var(--color-ivory, #fbf8f1);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-line, #e3ddd0) 70%, transparent);
+    color: var(--color-moss);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+  .coverage__text {
+    flex: 1 1 32rem;
+    margin: 0;
+    max-width: 78ch;
+  }
+  .coverage__text strong {
+    color: var(--color-ink-deep, #1f3b31);
+    font-weight: 600;
+  }
+  .coverage__link {
+    white-space: nowrap;
+    color: var(--color-ink-deep, #1f3b31);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+  }
+  .coverage__link:focus-visible {
+    outline: 2px solid var(--color-ink-deep, #1f3b31);
+    outline-offset: 2px;
+  }
+  @media (min-width: 1000px) {
+    .coverage {
+      justify-content: center;
+      padding-block: 0.6rem;
+    }
+    .coverage__text {
+      flex: 0 1 auto;
+      max-width: none;
+      text-align: center;
+    }
+  }
+</style>

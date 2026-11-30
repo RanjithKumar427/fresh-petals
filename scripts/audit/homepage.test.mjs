@@ -7,18 +7,95 @@ const load = sourceLoader({ mocks: { 'src/server/services/ProductPricing.ts': { 
 const read = (file) => readFileSync(file, 'utf8');
 const json = (value) => JSON.parse(JSON.stringify(value));
 
-test('homepage: the primary shopping and city links precede the hero photograph in HTML', () => {
-  const hero = read('src/components/home/HomeHero.astro');
-  const shop = hero.indexOf('data-home-shop');
-  const city = hero.indexOf('data-home-bengaluru');
-  const image = hero.indexOf('<img');
-  assert(shop > 0 && city > shop && image > city);
-  assert(hero.includes('/locations/bengaluru#two-hour-delivery'));
-  assert(/fetchpriority="high"/.test(hero) && !/<canvas|<script/.test(hero));
+test('homepage hero carousel and photo navigation', () => {
+  const hero = read('src/components/home/HomeCarousel.astro');
+  const markup = hero.slice(hero.indexOf('---', 3));
+  // One H1 (slide 1), the others h2; slide 1 server-rendered, the others hidden until chosen.
+  assert(/const Heading = index === 0 \? "h1" : "h2";/.test(hero) && /hidden=\{index > 0\}/.test(markup));
+  // Only the first photograph is high priority; the others load lazily.
+  assert(/loading=\{index === 0 \? "eager" : "lazy"\}/.test(markup) && /fetchpriority=\{index === 0 \? "high" : undefined\}/.test(markup));
+  // The 2-hour link and its qualifier, on slide 1 only.
+  assert(/\{index === 0 && \(\s*<p class="hero__express">\s*<a href="\/locations\/bengaluru#two-hour-delivery" data-home-bengaluru>Check 2-hour delivery in Bengaluru<\/a>\s*<span>Eligible orders\. Timing confirmed on WhatsApp\.<\/span>/.test(markup));
+  // Manual: previous / next, labelled selectors, swipe, arrow keys; no autoplay.
+  assert(/data-hero-prev/.test(markup) && /data-hero-next/.test(markup) && /aria-label=\{`Show slide \$\{index \+ 1\}: \$\{slide\.label\}`\}/.test(markup));
+  assert(/pointerup/.test(hero) && /ArrowLeft/.test(hero) && /touch-action: pan-y/.test(hero) && !/setInterval|autoplay/i.test(hero.replace(/No autoplay/, '')));
+  assert(/\.hero__slide\[hidden\] \{\s*display: none;/.test(hero), 'inactive slides leave the tab order');
+
   const index = read('src/pages/index.astro');
-  assert(/isProductPhotograph\(product\)/.test(index) && /isListedGarland\(product\.garland\)/.test(index));
-  assert(/data-home-collection-links/.test(index) && /menuOccasions\(membership, publicCatalogue\)/.test(index));
-  assert(!/PetalHero|OccasionCarousel|as="image"/.test(index));
+  const slides = [
+    ['Fresh flowers, beautifully wrapped.', 'Shop bouquets', '"/categories/bouquets"'],
+    ['Garlands for the wedding day.', 'Explore wedding garlands', '"/categories/garlands"'],
+    ['Fresh flowers for your pooja.', 'Shop pooja flowers', 'POOJA_FLOWERS_LINK.href'],
+    ['Flowers for your new car.', 'Explore car decoration', 'CAR_DECORATION_LINK.href'],
+  ];
+  let at = 0;
+  for (const [headline, action, href] of slides) {
+    const found = index.indexOf(`headline: "${headline}", action: "${action}", href: ${href}`, at);
+    assert(found > at, headline);
+    at = found;
+  }
+  assert(/slug === slug && isProductPhotograph\(product\)/.test(index), 'photographs only from public products with their own photograph');
+  // Slides 1–3: the category campaign art (1672×941, already the live homepage's category imagery); car: an approved product photograph.
+  for (const name of ['hero-bouquets', 'hero-garlands', 'hero-pooja']) assert(index.includes(`...campaignSlide("${name}"`), name);
+  assert(/image: slideImage\(photographed\("gerbera-rose-ribbon-car-decoration"/.test(index));
+  assert(/<source type="image\/avif"/.test(hero) && /<source type="image\/webp"/.test(hero));
+  // Shortcuts: campaign print crops for the two categories; Subscriptions the jasmine plan's own approved photograph.
+  assert(/label: "Wedding Garlands", image: campaignPrint\("hero-garlands"\)/.test(index) && /label: "Pooja Flowers", image: campaignPrint\("hero-pooja"\)/.test(index) && /"Subscriptions", photographed\("jasmine-malli-subscription"\)/.test(index));
+
+  // Photo navigation: eight circles in order, each only while its page lists products.
+  const nav = ['"Bouquets"', '"Birthday"', '"Anniversary"', '"Wedding Garlands"', '"Pooja Flowers"', '"Car Decoration"', '"Corporate Gifting"', '"Subscriptions"'];
+  const start = index.indexOf('const photoNav');
+  const block = index.slice(start, index.indexOf("];", start));
+  const positions = nav.map((label) => block.indexOf(label));
+  assert(positions.every((p, i) => p >= 0 && (i === 0 || p > positions[i - 1])), JSON.stringify(positions));
+  assert(/hasOccasion\("\/occasions\/birthday"\)/.test(index) && /hasOccasion\("\/occasions\/anniversary"\)/.test(index));
+  const photoNav = read('src/components/home/HomePhotoNav.astro');
+  assert(/overflow-x: auto/.test(photoNav) && /alt=""/.test(photoNav) && !/<script/.test(photoNav), 'one swipeable row; each photo and label one link; no script');
+  assert(/FIRST_OCCASIONS = \["\/occasions\/birthday", "\/occasions\/anniversary", "\/occasions\/wedding", "\/occasions\/housewarming"\]/.test(index));
+});
+
+test('homepage coverage, more services, FAQ and footer routes', () => {
+  const coverage = read('src/components/home/HomeCoverage.astro');
+  assert(/service cities across India/.test(coverage) && /confirmed on WhatsApp/.test(coverage) && /on-site work/.test(coverage) && !/2-hour|two-hour/i.test(coverage.slice(coverage.indexOf('---', 3))), 'national coverage, stated once, kept apart from the Bengaluru 2-hour offer');
+  const ordering = read('src/components/home/HowOrdering.astro');
+  assert(!/data-home-coverage/.test(ordering), 'coverage is not repeated in the ordering section');
+  const index = read('src/pages/index.astro');
+  assert(index.indexOf('<HomeCoverage') > index.indexOf('<HomeCarousel') && index.indexOf('<HomeCoverage') < index.indexOf('<RangeBouquets'));
+  assert(index.indexOf('<HomeMoreServices') > index.indexOf('<RangeGarlands') && index.indexOf('<HomeMoreServices') < index.indexOf('<HowOrdering'));
+  for (const title of ['"Pooja Flowers"', '"Car Decoration"', '"Corporate Gifting"', '"Flower Subscriptions"', '"Fresh Flower Decoration"']) assert(index.includes(`title: ${title}`), title);
+  assert(/\.\.\.\(decorationPublished \? \[\{ href: "\/categories\/events", title: "Fresh Flower Decoration"/.test(index), 'décor only while published');
+  const landing = load('src/data/seoLanding.ts');
+  const today = landing.HOME_FAQS.find((faq) => /today/.test(faq.question));
+  assert.equal(today.link.href, '/locations/bengaluru#two-hour-delivery');
+  assert(/eligible/i.test(today.link.label) && /confirmed on WhatsApp/.test(today.answer));
+  const footer = read('src/components/atelier/SiteFooter.astro');
+  assert(/\{ label: "Browse flower designs", href: ALL_FLOWERS_LINK\.href \},\s*\{ label: "Browse collections", href: COLLECTIONS_LINK\.href \}/.test(footer));
+});
+
+test('homepage masthead: three links, city selector reflecting the stored choice, search, saved and basket', () => {
+  const header = read('src/components/atelier/SiteHeader.astro');
+  assert(/\{ label: "All collections", href: COLLECTIONS_LINK\.href \},\s*\{ label: "Occasions", href: OCCASIONS_HREF \},\s*\{ label: "Custom orders", href: CUSTOM_ORDERS_HREF \}/.test(header));
+  assert(/Recipient city/.test(header) && /data-header-city/.test(header) && /cityName\(getDestination\(\)\)/.test(header) && /DESTINATION_UPDATED_EVENT, applyDestination/.test(header));
+  assert(/<DestinationCity label="Recipient city" \/>/.test(header) && /href=\{LOCATIONS_PATH\} class="site-city/.test(header), 'the same selector; a link to the city list without scripts');
+  assert(/href="\/saved"/.test(header) && /data-mobile-menu-open/.test(header));
+});
+
+test('homepage cards: one View bouquet action per bouquet, garland photos and codes open the design', () => {
+  const bouquets = read('src/components/home/RangeBouquets.astro');
+  assert(/View bouquet/.test(bouquets) && !/data-edit-add|addToCart/.test(bouquets), 'no basket button on homepage cards; the product page and header keep the basket');
+  assert(/loading="lazy"/.test(bouquets) && !/fetchpriority/.test(bouquets));
+  const garlands = read('src/components/home/RangeGarlands.astro');
+  assert(/gl__grid/.test(garlands) && !/overflow-x: auto/.test(garlands), 'a grid, not a scrolling row');
+  assert(/data-garland-code>\{design\.code\}/.test(garlands) && /loading="lazy"/.test(garlands));
+  const ordering = read('src/components/home/HowOrdering.astro');
+  for (const step of ['Choose a design', 'Add the recipient city', 'Confirm the quote on WhatsApp']) assert(ordering.includes(step), step);
+  // The steps name the quick quote's own fields: recipient city (required), preferred date, locality or pincode; no address yet.
+  assert(/Choose the recipient city \(required\)\. Add a \$\{QUOTE_BRIEF_DATE_LABEL\.toLowerCase\(\)\} and \$\{QUOTE_BRIEF_AREA_LABEL\.toLowerCase\(\)\}/.test(ordering) && /No name, phone number or full address is needed yet/.test(ordering));
+  // Basket action: browse when empty, review when it holds items.
+  assert(/count > 0 \? `Review your basket \(\$\{count\}\)` : "Browse collections"/.test(ordering) && /link\.href = count > 0 \? "\/cart"/.test(ordering));
+  for (const href of ['/shipping', '/faqs', '/refunds', '/contact']) assert(ordering.includes(`href="${href}"`), href);
+  const markup = ordering.slice(ordering.indexOf('---', 3));
+  assert(!/testimonial|\brated\b|★/i.test(markup), 'no testimonial or rating: none is verified');
 });
 
 test('the scene renders on demand, pauses off-screen and cleans up', () => {
@@ -54,7 +131,7 @@ test('petal outline: closed at both ends, widest at one point; photographs stay 
 });
 
 test('quote-only ranges never show an amount; pooja products keep their own price wording; recurring plans are labelled', () => {
-  for (const file of ['src/components/home/RangeBouquets.astro', 'src/components/home/RangeGarlands.astro', 'src/components/home/HomeHero.astro']) {
+  for (const file of ['src/components/home/RangeBouquets.astro', 'src/components/home/RangeGarlands.astro', 'src/components/home/HomeCarousel.astro', 'src/components/home/HomePhotoNav.astro']) {
     assert(!/₹|formatGarlandPrice|sellingPrice/.test(read(file)), file);
   }
   assert(/QUOTE_ONLY_PRICE_LABEL/.test(read('src/components/home/RangeGarlands.astro')));
@@ -77,13 +154,14 @@ test('homepage metadata: national title, a real social image and truthful struct
   assert(/image="\/images\/og-home\.jpg"/.test(index) && existsSync('public/images/og-home.jpg'));
   assert(/organizationNode\(Astro\.site\), websiteNode\(Astro\.site\)/.test(index) && !/Product"|AggregateRating|LocalBusiness/.test(index));
   assert(/export const prerender = true;/.test(index) && /loadOccasionMembership\(/.test(index));
-  const order = ['<HomeHero', 'data-home-collection-links', 'id="home-occasion-title"', '<RangeBouquets', '<RangeGarlands', '<HowOrdering', '<HomeFaq'].map((tag) => index.indexOf(tag));
+  const order = ['<HomePhotoNav', '<HomeCarousel', '<RangeBouquets', 'id="home-occasion-title"', '<RangeGarlands', '<HowOrdering'].map((tag) => index.indexOf(tag));
   assert(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), JSON.stringify(order));
 });
 
-test('phones keep search beside the basket in the homepage header', () => {
+test('phones keep search beside the basket in the homepage header, at every width', () => {
   const header = read('src/components/atelier/SiteHeader.astro');
   assert(/\.site-header--home \.site-header__actions > \.site-icon:not\(\[href="\/search"\]\)/.test(header));
+  assert(/\.site-header:not\(\.site-header--home\) \.site-header__actions > a\[href="\/search"\]/.test(header), 'below 375px only other pages drop search');
 });
 
 test('petal hand-over: the first WebGL frame projects every petal exactly onto the static CSS petals', () => {

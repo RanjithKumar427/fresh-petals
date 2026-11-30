@@ -21,8 +21,8 @@ const cityCount = serviceCityCount();
 type Link = { label: string; href: string };
 const garlands = garlandsPromoted();
 const flowers: Link[] = [
-  ALL_FLOWERS_LINK,
-  COLLECTIONS_LINK,
+  { label: "Browse flower designs", href: ALL_FLOWERS_LINK.href },
+  { label: "Browse collections", href: COLLECTIONS_LINK.href },
   ...readyCategories().filter((category) => category.id !== "garlands").map((category) => ({ label: category.label, href: category.href })),
   ...(garlands ? [{ label: "Wedding garlands", href: GARLANDS_PATH }] : []),
   POOJA_FLOWERS_LINK,

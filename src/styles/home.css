@@ -128,8 +128,41 @@
   .chapter__cta { grid-area: cta; }
 }
 
-/* 01 bouquets: the ivory page. */
+/* 01 bouquets: the ivory page. The first range after the hero, so its
+   header is compact on phones and tablets: title and "View all" on one row,
+   one short line under them, so the first design appears sooner. */
 .chapter--bouquets { background: var(--color-ivory); }
+@media (max-width: 899px) {
+  .chapter--bouquets { padding-top: 1.6rem; }
+  .chapter--bouquets .chapter__head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title cta" "lede lede";
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .chapter--bouquets .chapter__title { grid-area: title; font-size: clamp(1.5rem, 1.2rem + 1.6vw, 2.2rem); }
+  .chapter--bouquets .chapter__lede { grid-area: lede; font-size: 0.875rem; line-height: 1.5; }
+  .chapter--bouquets .chapter__cta {
+    grid-area: cta;
+    justify-self: end;
+    min-height: 44px;
+    padding: 0 0.95rem;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+}
+/* Very narrow phones: "View all 30 →" (the noun stays for screen readers). */
+@media (max-width: 419px) {
+  .chapter--bouquets .chapter__cta-noun {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 
 /* 02 garlands: the deep green of a mandap backdrop, so the white and red
    garland photographs stand out. */
@@ -157,3 +190,65 @@
     radial-gradient(70% 60% at 0% 100%, rgba(247, 192, 74, 0.14), transparent 60%),
     #fbf4ea;
 }
+
+/* Shop by occasion: one compact row under the hero (src/pages/index.astro). */
+.home-occasions {
+  background: var(--color-ivory);
+  padding: 1.25rem clamp(16px, 4vw, 56px) 0.5rem;
+}
+.home-occasions__inner { max-width: 1320px; margin-inline: auto; }
+.home-occasions__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+.home-occasions__title {
+  margin: 0;
+  font-weight: 400;
+  font-size: clamp(1.35rem, 1.1rem + 1vw, 2rem);
+  color: var(--color-ink-deep);
+}
+.home-occasions__all,
+.home-occasions__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-ink);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.home-occasions__all {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 0.25em;
+}
+.home-occasions__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.home-occasions__link {
+  justify-content: center;
+  width: 100%;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-paper);
+  text-decoration: none;
+  text-align: center;
+}
+.home-occasions__link:hover { border-color: var(--color-ink); }
+.home-occasions__all:focus-visible,
+.home-occasions__link:focus-visible { outline: 2px solid var(--color-rose-deep); outline-offset: 3px; }
+@media (min-width: 640px) {
+  .home-occasions { padding-top: 2rem; }
+  .home-occasions__list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Featured bouquets follow the occasions closely. */
+.home .chapter--bouquets { padding-top: clamp(1.75rem, 4vw, 3.5rem); }

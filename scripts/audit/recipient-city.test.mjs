@@ -32,7 +32,8 @@ test('every page carries the city step; every product page has the Recipient cit
   assert.match(step, /<dialog[^>]*data-city-step/);
   assert.match(step, /<DestinationCity/);
   // Product pages: the options panel (all non-garland products, and garlands sold through the basket) and the garland quote panel.
-  assert.match(read('src/components/ProductOptions.astro'), /<div id="recipient-city"[^>]*>\s*<DestinationCity/);
+  // (On-site Car Decoration: the same selector, worded for the vehicle's city.)
+  assert.match(read('src/components/ProductOptions.astro'), /<div id="recipient-city"[^>]*>\s*\{onSiteBrief\s*\? <DestinationCity class="mb-4" label="Which city is the vehicle in\?"[^\n]*\n\s*: <DestinationCity class="mb-4" label="Recipient city" \/>\}/);
   assert.match(read('src/components/GarlandProductMain.astro'), /<div id="recipient-city"[^>]*>\s*<DestinationCity/);
   const control = read('src/components/DestinationCity.astro');
   assert.match(control, /data-destination-error role="alert" hidden/);
@@ -49,7 +50,8 @@ test('no product draft is built with a city or opened without the gate', () => {
   // Scripted enquiries ask the gate first and build the link through it.
   const options = read('src/components/ProductOptions.astro');
   assert.equal(options.match(/requireRecipientCity\(/g).length, 2);
-  assert.equal(options.match(/window\.open\(productEnquiryHref\(/g).length, 2);
+  // Three links through the gate: the quick enquiry, its on-site fitting variant (after the same city check), and the delivery details.
+  assert.equal(options.match(/window\.open\(productEnquiryHref\(/g).length, 3);
   assert.doesNotMatch(options, /wa\.me/);
   // No component writes a product WhatsApp link itself any more.
   for (const file of walk('src').filter((f) => /\.(astro|ts|js)$/.test(f) && !f.startsWith('src/pages/admin') && !f.includes('/server/'))) {

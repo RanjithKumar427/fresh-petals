@@ -54,8 +54,8 @@ export const HOME_FAQS: (LandingFaq & { link?: LandingLink })[] = [
   {
     question: "Can you deliver on a particular date — or today?",
     answer:
-      "Tell us your date, preferred time and address on WhatsApp. We confirm availability and delivery timing before accepting your order.",
-    link: { href: "/shipping", label: "Delivery information" },
+      "Tell us your date, preferred time and locality on WhatsApp. We confirm availability and delivery timing before accepting your order. For eligible Bengaluru orders you can also check 2-hour delivery; that timing is confirmed on WhatsApp too.",
+    link: { href: "/locations/bengaluru#two-hour-delivery", label: "Bengaluru 2-hour delivery (eligible orders)" },
   },
   {
     question: "How much is delivery?",

@@ -1,4 +1,5 @@
 ---
+import { FITTING_ENQUIRY_LABEL, fittingEnquiryLines, isOnSiteFitting } from "../utils/fittingEnquiry";
 import { isConceptImage } from "../data/productPhotos";
 import imageVariants from "../data/imageVariants.json";
 import imageDimensions from "../data/imageDimensions.json";
@@ -76,7 +77,12 @@ const linkLine = slug ? `Link: ${Astro.site ? new URL(`/products/${slug}`, Astro
 
 // Bouquets and lilies: labelled date and locality-or-pincode lines to complete in WhatsApp (src/utils/quoteBrief.ts).
 const brief = hasQuoteBrief(record?.category ?? category) ? quoteBriefLines() : [];
-const finalMessage = whatsappText || (quoteOnly
+// On-site Car Decoration: one fitting enquiry, no basket (src/utils/fittingEnquiry.ts).
+const onSite = isOnSiteFitting(slug);
+const fittingText = onSite && slug
+  ? fittingEnquiryLines({ name: named, url: Astro.site ? new URL(`/products/${slug}`, Astro.site).toString() : `/products/${slug}`, confirmLine: record ? enquiryConfirmLine(record) : null }).join("\n")
+  : null;
+const finalMessage = whatsappText || fittingText || (quoteOnly
   ? [...[`Hi Fresh Petals, I'd like to enquire about ${named}.`, quantityLine, linkLine, ...journeyLines(journey)].filter(Boolean), ...brief, "", QUOTE_ONLY_CLOSING]
   : [...[defaultMessage, `Price: ${priceLabel}`, quantityLine, linkLine, ...journeyLines(journey)].filter(Boolean), ...brief]).join("\n");
 
@@ -212,7 +218,7 @@ const concept = isConceptImage(image);
       {viewLabel}
     </a>
 
-      <button
+      {!onSite && <button
         type="button"
         data-add-to-cart
         data-cart-id={cartId}
@@ -229,7 +235,7 @@ const concept = isConceptImage(image);
         ]}
       >
         {isAvailable ? "Add to basket" : "Closed"}
-      </button>
+      </button>}
 
     <!-- "Enquire on WhatsApp" is the direct single-bouquet enquiry and
          "Add to basket" collects several bouquets; both are primary
@@ -239,7 +245,8 @@ const concept = isConceptImage(image);
       data-product-enquiry
       data-enquiry-text={finalMessage}
       data-whatsapp-order-link
-      data-whatsapp-custom-text={whatsappText ? "true" : "false"}
+      data-whatsapp-custom-text={whatsappText || fittingText ? "true" : "false"}
+      data-fitting-enquiry={onSite ? "" : undefined}
       data-whatsapp-number={whatsappNumber}
       data-whatsapp-product-name={named}
       data-whatsapp-quantity-line={quantityLine}
@@ -253,7 +260,7 @@ const concept = isConceptImage(image);
           : "pointer-events-none bg-linen text-moss",
       ]}
     >
-      {isAvailable ? "Enquire on WhatsApp" : "Unavailable"}
+      {isAvailable ? (onSite ? FITTING_ENQUIRY_LABEL : "Enquire on WhatsApp") : "Unavailable"}
     </a>
 
     <div data-cart-feedback={cartId} class="fp-cart-toast mt-3">

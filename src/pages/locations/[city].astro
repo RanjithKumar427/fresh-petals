@@ -9,6 +9,7 @@
 // A city without a published hub, an unknown name, or anything else answers
 // 404. An alias of a published hub (/locations/bangalore) redirects to its
 // one canonical page.
+import { FITTING_ENQUIRY_LABEL, isOnSiteFitting } from "../../utils/fittingEnquiry";
 import { enquiryName, enquiryQuantityLine } from "../../data/productSupply";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import LandingDetails from "../../components/LandingDetails.astro";
@@ -111,8 +112,8 @@ function productCard(product: Product): Card {
     // No WhatsApp without a chosen city: the link leads to the product's city selector, and the
     // enquiry gate writes the draft with the chosen city (src/utils/productEnquiry.ts).
     enquiryHref: `${withCity(`/products/${product.slug}`)}#recipient-city`,
-    enquiryText: productEnquiryDraft({ name: enquiryName(product), url: new URL(`/products/${product.slug}`, origin).toString(), quoteOnly, priceLabel: priced.priceLabel, quantityLine: enquiryQuantityLine(product), brief: isBouquet }),
-    enquiryLabel: quoteOnly ? QUOTE_ONLY_ENQUIRE_LABEL : "Order on WhatsApp",
+    enquiryText: productEnquiryDraft({ name: enquiryName(product), url: new URL(`/products/${product.slug}`, origin).toString(), quoteOnly, priceLabel: priced.priceLabel, quantityLine: enquiryQuantityLine(product), brief: isBouquet, slug: product.slug }),
+    enquiryLabel: isOnSiteFitting(product.slug) ? FITTING_ENQUIRY_LABEL : quoteOnly ? QUOTE_ONLY_ENQUIRE_LABEL : "Order on WhatsApp",
     garland: false,
   };
 }

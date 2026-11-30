@@ -1,4 +1,5 @@
 ---
+import { isOnSiteFitting } from "../../utils/fittingEnquiry";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { productTitle } from "../../data/productTitles";
 import { guideForCategory } from "../../data/guides";
@@ -74,7 +75,10 @@ const idealFor = idealForText(product);
 const supplied = suppliedItems(product);
 const quantity = quantityBasis(product);
 // Colours, flowers and size can be changed for flower designs, not for a vase, a tool or an add-on.
-const customisable = sellsFreshFlowers(productKind(product));
+// On-site Car Decoration has one fitting enquiry (ProductOptions); its own
+// draft already asks about flowers and colours, so no separate "Customise".
+const onSiteFitting = isOnSiteFitting(product.slug);
+const customisable = sellsFreshFlowers(productKind(product)) && !onSiteFitting;
 
 // Facts that fit the product. A stem range is a bouquet fact: it is shown
 // only for bouquets and lilies that record one, and stays a listed range, not
@@ -440,7 +444,9 @@ const breadcrumbJsonLd = {
               <p><strong class="text-ink">{product.priceLabel} is the price of this {product.category === "Bouquets" || product.category === "Lilies" ? "bouquet" : "item"}.</strong></p>
             )}
             {quoteOnly ? (
-              <p>We send the price of this {product.category === "Bouquets" || product.category === "Lilies" ? "bouquet" : "item"}, any add-ons you choose and delivery on WhatsApp, and confirm availability before you pay. <a href="/terms" class="inline-flex min-h-[44px] items-center font-semibold text-ink underline underline-offset-2">Terms</a></p>
+              <p>{onSiteFitting
+                ? "We send the price of fitting this design to your vehicle on WhatsApp, and confirm whether our team can come on your date before you pay."
+                : `We send the price of this ${product.category === "Bouquets" || product.category === "Lilies" ? "bouquet" : "item"}, any add-ons you choose and delivery on WhatsApp, and confirm availability before you pay.`} <a href="/terms" class="inline-flex min-h-[44px] items-center font-semibold text-ink underline underline-offset-2">Terms</a></p>
             ) : (
             <p class={pricedAs === "from" || pricedAs === "fixed" ? "mt-1" : ""}>Add-ons are priced separately (shown with each one). Delivery is charged separately; availability, delivery and the final price are confirmed on WhatsApp before you pay. <a href="/terms" class="inline-flex min-h-[44px] items-center font-semibold text-ink underline underline-offset-2">Terms</a></p>
             )}

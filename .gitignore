@@ -46,3 +46,6 @@ scripts/_tmp-*
 
 # written by each Cloudflare build (scripts/build/dashboard-catalogue.mjs)
 src/data/generated/
+
+# Audit fixture stand-in garland photos (scripts/audit/fixture-garlands.mjs); never committed.
+public/images/fixture-garlands/

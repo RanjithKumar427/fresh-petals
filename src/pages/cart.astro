@@ -8,6 +8,7 @@ import { loadPublicCatalogue } from "../server/services/PublicCatalogue";
 import { loadAuthoritativePrices, withAuthoritativePrice } from "../server/services/ProductPricing";
 import { QUOTE_ONLY_BASKET_LABEL, QUOTE_ONLY_CONFIG } from "../shared/quoteOnly";
 import InlineScript from "../components/InlineScript.astro";
+import { CAR_DECORATION_FACTS } from "../data/carDecoration";
 // The basket script (reviewed source, allowed by its CSP hash). It reads the
 // JSON data blocks below; those are data and never run.
 import cartScript from "../scripts/inline/cart.js?raw";
@@ -36,6 +37,8 @@ const timeSlots = DELIVERY_METHOD_OPTIONS;
 // Public products only: an item whose record is not published in this
 // deployment gets no published price (it is left as saved; see cart.js).
 const [priceMap, publicCatalogue] = await Promise.all([loadAuthoritativePrices(), loadPublicCatalogue()]);
+// On-site Car Decoration slugs (src/utils/fittingEnquiry.ts): listed with a fitting enquiry, never sent as delivery.
+const onSiteFittings = Object.entries(CAR_DECORATION_FACTS).filter(([, facts]) => facts.fulfilment === "on-site").map(([slug]) => slug);
 const publishedPrices = Object.fromEntries(publicCatalogue.map((product) => [product.slug, withAuthoritativePrice(product, priceMap).priceLabel]));
 ---
 
@@ -345,6 +348,7 @@ const publishedPrices = Object.fromEntries(publicCatalogue.map((product) => [pro
 
   <script is:inline type="application/json" id="published-prices" set:html={JSON.stringify(publishedPrices)}></script>
   <script is:inline type="application/json" id="quote-only" set:html={JSON.stringify(QUOTE_ONLY_CONFIG)}></script>
+  <script is:inline type="application/json" id="onsite-fittings" set:html={JSON.stringify(onSiteFittings)}></script>
   <script is:inline type="application/json" id="service-cities" set:html={JSON.stringify(Object.fromEntries(cityOptions().map((city) => [city.slug, city.name])))}></script>
   <InlineScript code={cartScript} />
 </BaseLayout>

@@ -1,49 +1,66 @@
 ---
-// How ordering works, for all three ranges, with the delivery facts beside
-// it. The process is the one the terms describe: choosing, a WhatsApp
-// enquiry (from a product page or the basket), our confirmation of
-// availability, presentation and the complete price, then acceptance and
-// payment. Opening WhatsApp is an enquiry, not an order; nothing is paid on
-// this website. Coverage is the owner-confirmed list of delivery cities
-// (src/data/serviceCities.ts); no delivery speed, fee or rating is stated.
-import { HOME_LANDING } from "../../data/seoLanding";
+// Ordering and help, the homepage's one explanation of the process: choose a
+// design, add the recipient city (required) and, if known, a preferred date
+// and locality or pincode — the fields of the product page's quick quote
+// (src/components/ProductOptions.astro, src/utils/quoteBrief.ts) — then
+// confirm the quote on WhatsApp. Coverage is stated once, under the hero
+// (HomeCoverage.astro); this section carries the payment wording (nothing is
+// paid on this website), the delivery, FAQ, refunds and contact links and the
+// focused questions (src/data/seoLanding.ts HOME_FAQS, plain <details>, so
+// they work without JavaScript). No delivery speed, fee, rating or
+// testimonial is stated: none is verified.
+import { HOME_FAQS, HOME_LANDING } from "../../data/seoLanding";
 import { LOCATIONS_PATH } from "../../data/serviceCities";
+import { QUOTE_BRIEF_AREA_LABEL, QUOTE_BRIEF_DATE_LABEL } from "../../utils/quoteBrief";
+import { COLLECTIONS_LINK } from "../../data/collectionNavigation";
 
 const steps = [
-  { title: "Choose", text: "Add bouquets to your basket, note a garland’s design code, or decide which pooja flowers you need." },
-  { title: "Send it on WhatsApp", text: "From the basket or any product page, with the date, the recipient city and the address. This is an enquiry, not an order." },
-  { title: "We confirm", text: "Availability for your date and address, any change to the flowers or presentation, and the full price including delivery." },
-  { title: "Accept, then pay", text: "When you accept, we confirm the order and share the payment details." },
+  { title: "Choose a design", text: "Open a bouquet, note a garland’s design code, or pick pooja flowers. Several items can go in your basket." },
+  { title: "Add the recipient city", text: `Choose the recipient city (required). Add a ${QUOTE_BRIEF_DATE_LABEL.toLowerCase()} and ${QUOTE_BRIEF_AREA_LABEL.toLowerCase()} if you have them, then send the enquiry on WhatsApp from the product page or your basket. No name, phone number or full address is needed yet. This is an enquiry, not an order.` },
+  { title: "Confirm the quote on WhatsApp", text: "We confirm availability, any change to the flowers and the full price including delivery. When you accept, we share the payment details." },
 ];
 ---
 
 <section id="ordering" class="ordering" aria-labelledby="ordering-title">
   <div class="ordering__inner">
     <div class="ordering__main">
-      <p class="ordering__eyebrow">How ordering works</p>
+      <p class="ordering__eyebrow">Ordering and help</p>
       <h2 id="ordering-title" class="ordering__title">We confirm everything <em>before you pay.</em></h2>
       <ol class="ordering__steps">
         {steps.map((step, index) => (
-          <li data-reveal="fade" style={`--reveal-delay:${index * 90}ms`}>
+          <li>
             <span class="ordering__num" aria-hidden="true">{index + 1}</span>
             <h3>{step.title}</h3>
             <p>{step.text}</p>
           </li>
         ))}
       </ol>
+
+      <h3 class="ordering__faq-title" id="faq-title">Questions people ask us</h3>
+      <div class="ordering__faq">
+        {HOME_FAQS.map((faq) => (
+          <details class="ordering__faq-item">
+            <summary>{faq.question}</summary>
+            <p>
+              {faq.answer}
+              {faq.link && <Fragment>{" "}<a href={faq.link.href}>{faq.link.label}</a></Fragment>}
+            </p>
+          </details>
+        ))}
+      </div>
     </div>
 
-    <aside class="ordering__facts" aria-label="Delivery and policies">
+    <aside class="ordering__facts" aria-label="Delivery and help">
       <h3 class="ordering__facts-title">Delivery</h3>
-      <p data-home-coverage>{HOME_LANDING.intro[0]}</p>
       <p>{HOME_LANDING.intro[1]}</p>
       <ul class="ordering__links">
-        <li><a href={LOCATIONS_PATH}>See the delivery cities</a></li>
+        <li><a href={LOCATIONS_PATH}>Delivery cities</a></li>
         <li><a href="/shipping">Delivery and charges</a></li>
-        <li><a href="/refunds">Refunds and changes</a></li>
         <li><a href="/faqs">All questions</a></li>
+        <li><a href="/refunds">Refunds and changes</a></li>
+        <li><a href="/contact">Contact us</a></li>
       </ul>
-      <a class="ordering__basket" href="/cart" data-journey-basket>Go to your basket</a>
+      <a class="ordering__basket" href={COLLECTIONS_LINK.href} data-browse-href={COLLECTIONS_LINK.href} data-journey-basket>Browse collections</a>
     </aside>
   </div>
 </section>
@@ -53,7 +70,10 @@ const steps = [
   const link = document.querySelector<HTMLAnchorElement>("[data-journey-basket]");
   const update = () => {
     const count = getCartCount();
-    if (link) link.textContent = count > 0 ? `Review your basket (${count})` : "Go to your basket";
+    if (!link) return;
+    // Empty basket: a browse action. Items in it: review them.
+    link.textContent = count > 0 ? `Review your basket (${count})` : "Browse collections";
+    link.href = count > 0 ? "/cart" : link.dataset.browseHref ?? "/collections";
   };
   update();
   window.addEventListener("fresh-petals-cart-updated", update);
@@ -156,8 +176,19 @@ const steps = [
   .ordering__basket:hover { background: var(--color-berry-deep); }
   .ordering__basket:focus-visible, .ordering__links a:focus-visible { outline: 2px solid var(--color-rose-deep); outline-offset: 3px; }
 
+  .ordering__faq-title { margin: 2.5rem 0 0.5rem; font-family: var(--font-display); font-weight: 420; font-size: 1.4rem; color: var(--color-ink-deep); }
+  .ordering__faq { border-top: 1px solid var(--color-line); }
+  .ordering__faq-item { border-bottom: 1px solid var(--color-line); }
+  .ordering__faq-item summary { display: flex; align-items: center; min-height: 48px; padding: 0.6rem 0; cursor: pointer; color: var(--color-ink-deep); font-weight: 600; font-size: 0.95rem; list-style: none; }
+  .ordering__faq-item summary::-webkit-details-marker { display: none; }
+  .ordering__faq-item summary::after { content: "+"; margin-left: auto; padding-left: 1rem; color: var(--color-rose-deep); font-size: 1.2rem; }
+  .ordering__faq-item[open] summary::after { content: "–"; }
+  .ordering__faq-item summary:focus-visible { outline: 2px solid var(--color-rose-deep); outline-offset: 2px; }
+  .ordering__faq-item p { margin: 0 0 1rem; color: var(--color-moss); font-size: 0.93rem; line-height: 1.6; }
+  .ordering__faq-item a { color: var(--color-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+
   @media (min-width: 720px) {
-    .ordering__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 2.5rem; }
+    .ordering__steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 2rem; }
   }
   @media (min-width: 1024px) {
     .ordering__inner { grid-template-columns: minmax(0, 1.6fr) minmax(300px, 0.8fr); gap: 4rem; align-items: start; }
