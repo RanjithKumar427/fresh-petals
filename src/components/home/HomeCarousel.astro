@@ -1,0 +1,415 @@
+---
+// Homepage hero: a manual four-slide carousel. Each slide is one approved
+// product photograph across the full width, with live HTML text and one
+// action over it. The first slide is server-rendered and complete without
+// JavaScript (its heading is the page's H1); the others are rendered hidden
+// and their photographs load lazily, so without scripts the page opens on
+// slide 1 and nothing else.
+//
+// The catalogue has no wide-format photography (the originals are square or
+// portrait, at most 1254 px), so on wider screens the photograph sits to the
+// right and fades into a backdrop sampled from its own edge; on phones it
+// fills the slide below the text.
+//
+// Controls: previous / next, four labelled slide selectors and touch swipe.
+// Inactive slides are `hidden`, so their links leave the tab order and the
+// accessibility tree. Left / Right arrows move between slides while focus is
+// on a control. No autoplay.
+export type HeroSlide = {
+  id: string;
+  headline: string;
+  action: string;
+  href: string;
+  /** Short name for the slide selector ("Show slide 2: Wedding garlands"). */
+  label: string;
+  image?: { src: string; srcset?: string; width?: number; height?: number; alt: string };
+  /** object-position on wide screens / on phones. */
+  focus?: string;
+  focusMobile?: string;
+  /** The photograph's edge colour, which the slide extends behind the text. */
+  backdrop: string;
+  /** Text colour: ink on light photographs, ivory on dark ones. */
+  tone: "light" | "dark";
+};
+
+interface Props {
+  slides: HeroSlide[];
+}
+const { slides } = Astro.props;
+---
+
+<section class="hero" aria-roledescription="carousel" aria-label="Fresh Petals collections" data-home-carousel>
+  <div class="hero__viewport" data-hero-viewport aria-live="polite">
+    {slides.map((slide, index) => {
+      const Heading = index === 0 ? "h1" : "h2";
+      return (
+        <article
+          class:list={["hero__slide", `hero__slide--${slide.tone}`, { "hero__slide--text": !slide.image }]}
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`${index + 1} of ${slides.length}: ${slide.label}`}
+          style={`--backdrop: ${slide.backdrop}; --focus: ${slide.focus ?? "center"}; --focus-m: ${slide.focusMobile ?? slide.focus ?? "center"}`}
+          hidden={index > 0}
+          data-hero-slide={slide.id}
+        >
+          {slide.image && (
+            <img
+              class="hero__img"
+              src={slide.image.src}
+              srcset={slide.image.srcset}
+              sizes="(min-width: 760px) 62vw, 100vw"
+              width={slide.image.width}
+              height={slide.image.height}
+              alt={slide.image.alt}
+              loading={index === 0 ? "eager" : "lazy"}
+              fetchpriority={index === 0 ? "high" : undefined}
+              decoding={index === 0 ? "sync" : "async"}
+              data-home-hero-image={index === 0 ? "" : undefined}
+            />
+          )}
+          <div class="hero__copy">
+            <Heading class="hero__title fp-serif">{slide.headline}</Heading>
+            <a href={slide.href} class="hero__action" data-home-shop={index === 0 ? "" : undefined} data-hero-action>
+              {slide.action}
+            </a>
+            {index === 0 && (
+              <p class="hero__express">
+                <a href="/locations/bengaluru#two-hour-delivery" data-home-bengaluru>Check 2-hour delivery in Bengaluru</a>
+                <span>Eligible orders. Timing confirmed on WhatsApp.</span>
+              </p>
+            )}
+          </div>
+        </article>
+      );
+    })}
+  </div>
+
+  {slides.length > 1 && (
+    <div class="hero__controls" data-hero-controls>
+      <button type="button" class="hero__arrow" aria-label="Previous slide" data-hero-prev>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
+      </button>
+      <div class="hero__dots">
+        {slides.map((slide, index) => (
+          <button
+            type="button"
+            class="hero__dot"
+            aria-label={`Show slide ${index + 1}: ${slide.label}`}
+            aria-current={index === 0 ? "true" : undefined}
+            data-hero-dot={index}
+          >
+            <span aria-hidden="true"></span>
+          </button>
+        ))}
+      </div>
+      <button type="button" class="hero__arrow" aria-label="Next slide" data-hero-next>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+      </button>
+    </div>
+  )}
+</section>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-home-carousel]")) {
+    const slides = [...root.querySelectorAll<HTMLElement>("[data-hero-slide]")];
+    const dots = [...root.querySelectorAll<HTMLButtonElement>("[data-hero-dot]")];
+    const viewport = root.querySelector<HTMLElement>("[data-hero-viewport]");
+    let current = 0;
+    if (slides.length < 2) continue;
+
+    const show = (next: number) => {
+      const target = (next + slides.length) % slides.length;
+      if (target === current) return;
+      slides[current].hidden = true;
+      slides[target].hidden = false;
+      slides[target].classList.add("is-entering");
+      window.setTimeout(() => slides[target].classList.remove("is-entering"), 500);
+      dots.forEach((dot, index) => (index === target ? dot.setAttribute("aria-current", "true") : dot.removeAttribute("aria-current")));
+      current = target;
+    };
+
+    root.querySelector("[data-hero-prev]")?.addEventListener("click", () => show(current - 1));
+    root.querySelector("[data-hero-next]")?.addEventListener("click", () => show(current + 1));
+    dots.forEach((dot, index) => dot.addEventListener("click", () => show(index)));
+
+    root.querySelector("[data-hero-controls]")?.addEventListener("keydown", (event) => {
+      const key = (event as KeyboardEvent).key;
+      if (key !== "ArrowLeft" && key !== "ArrowRight") return;
+      event.preventDefault();
+      show(current + (key === "ArrowRight" ? 1 : -1));
+      if ((event.target as HTMLElement).matches("[data-hero-dot]")) dots[current].focus();
+    });
+
+    // Touch swipe: a mostly horizontal drag of 40px or more. Vertical
+    // scrolling stays with the page (touch-action: pan-y).
+    let startX = 0;
+    let startY = 0;
+    let tracking = false;
+    viewport?.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "mouse") return;
+      tracking = true;
+      startX = event.clientX;
+      startY = event.clientY;
+    });
+    viewport?.addEventListener("pointerup", (event) => {
+      if (!tracking) return;
+      tracking = false;
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+      if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.2) show(current + (dx < 0 ? 1 : -1));
+    });
+    viewport?.addEventListener("pointercancel", () => (tracking = false));
+
+    // After the page has loaded, fetch the other photographs so a change of
+    // slide shows its image at once.
+    const warm = () => slides.slice(1).forEach((slide) => slide.querySelector("img")?.setAttribute("loading", "eager"));
+    if (document.readyState === "complete") window.setTimeout(warm, 1200);
+    else window.addEventListener("load", () => window.setTimeout(warm, 1200), { once: true });
+  }
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    background: var(--color-ivory, #fbf8f1);
+  }
+  .hero__viewport {
+    display: grid;
+    touch-action: pan-y;
+  }
+  .hero__slide {
+    grid-area: 1 / 1;
+    position: relative;
+    overflow: hidden;
+    /* One height for every slide, so changing slide never moves the page. */
+    display: flex;
+    flex-direction: column;
+    height: clamp(460px, 130vw, 580px);
+    background: var(--backdrop);
+    color: #1f3b31;
+  }
+  .hero__slide[hidden] {
+    display: none;
+  }
+  .hero__slide--dark {
+    color: #fbf8f1;
+  }
+  .hero__slide.is-entering {
+    animation: hero-in 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes hero-in {
+    from {
+      opacity: 0.35;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero__slide.is-entering {
+      animation: none;
+    }
+  }
+
+  /* Phones: the text on the backdrop at the top; the photograph fills the
+     rest of the slide, its top edge fading in under the last line of text. */
+  .hero__img {
+    order: 2;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    margin-top: -40px;
+    object-fit: cover;
+    object-position: var(--focus-m);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 64px);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 64px);
+  }
+  .hero__copy {
+    order: 1;
+    z-index: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.9rem;
+    padding: 1.25rem 16px 0.25rem;
+  }
+  .hero__title {
+    margin: 0;
+    max-width: 13ch;
+    font-size: clamp(1.95rem, 9.2vw, 2.6rem);
+    font-weight: 450;
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+    color: inherit;
+    text-wrap: balance;
+  }
+  .hero__action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 0 1.3rem;
+    border-radius: 2px;
+    background: #1f3b31;
+    color: #fbf8f1;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    text-decoration: none;
+    transition: background-color 0.2s;
+  }
+  .hero__action:hover {
+    background: #162c24;
+  }
+  .hero__slide--dark .hero__action {
+    background: #fbf8f1;
+    color: #1f3b31;
+  }
+  .hero__slide--dark .hero__action:hover {
+    background: #fff;
+  }
+  .hero__action:focus-visible,
+  .hero__express a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  .hero__slide--light .hero__action:focus-visible {
+    outline-color: #1f3b31;
+  }
+  .hero__express {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+  .hero__express a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    font-size: 0.95rem;
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+  }
+  .hero__express span {
+    opacity: 0.85;
+  }
+
+  /* Controls: one pill over the bottom of the slide, legible on any photograph. */
+  .hero__controls {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    translate: -50% 0;
+    z-index: 2;
+    display: none;
+    align-items: center;
+    border-radius: 999px;
+    background: rgb(251 248 241 / 0.9);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 6px 20px -10px rgb(20 30 25 / 0.45);
+    color: #1f3b31;
+  }
+  :global(html.js) .hero__controls {
+    display: flex;
+  }
+  .hero__arrow,
+  .hero__dot {
+    display: inline-grid;
+    place-items: center;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .hero__arrow {
+    width: 44px;
+    border-radius: 999px;
+  }
+  .hero__arrow svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .hero__dots {
+    display: flex;
+  }
+  .hero__dot {
+    width: 34px;
+  }
+  .hero__dot span {
+    display: block;
+    width: 22px;
+    height: 3px;
+    border-radius: 2px;
+    background: rgb(31 59 49 / 0.3);
+    transition: background-color 0.2s, width 0.2s;
+  }
+  .hero__dot[aria-current="true"] span {
+    width: 28px;
+    background: #1f3b31;
+  }
+  .hero__arrow:focus-visible,
+  .hero__dot:focus-visible {
+    outline: 2px solid #1f3b31;
+    outline-offset: -3px;
+  }
+
+  @media (min-width: 480px) {
+    .hero__copy {
+      padding-inline: 24px;
+    }
+  }
+
+  /* Wider screens: text on the left over the extended backdrop, the
+     photograph on the right, fading in from its left edge. */
+  @media (min-width: 760px) {
+    .hero__slide {
+      display: block;
+      height: clamp(440px, 40vw, 580px);
+    }
+    .hero__img {
+      position: absolute;
+      top: 0;
+      right: 0;
+      height: 100%;
+      margin: 0;
+      width: 56%;
+      object-position: var(--focus);
+      -webkit-mask-image: linear-gradient(to right, transparent 0, rgb(0 0 0 / 0.6) 14%, #000 30%);
+      mask-image: linear-gradient(to right, transparent 0, rgb(0 0 0 / 0.6) 14%, #000 30%);
+    }
+    .hero__copy {
+      justify-content: center;
+      gap: 1.4rem;
+      height: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 clamp(32px, 6vw, 96px) 2.5rem;
+    }
+    .hero__title {
+      max-width: 12ch;
+      font-size: clamp(2.6rem, 5.2vw, 4.6rem);
+    }
+  }
+  @media (min-width: 1000px) {
+    .hero__img {
+      width: min(64%, 900px);
+    }
+    .hero__express {
+      position: absolute;
+      left: clamp(32px, 6vw, 96px);
+      bottom: 1.1rem;
+    }
+    .hero__controls {
+      left: auto;
+      right: clamp(16px, 3vw, 40px);
+      bottom: 18px;
+      translate: none;
+    }
+  }
+</style>

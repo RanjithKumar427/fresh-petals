@@ -4,10 +4,12 @@
 // Read-only. Every WhatsApp and Google Analytics request is intercepted and
 // answered locally, so no message and no analytics event leaves the browser;
 // the enquiry event the page would send is read from window.fpTrack instead.
-// Covers: primary links with JavaScript off; home → bouquet → quick quote
-// (blocked without a city, then the unsent draft after choosing one);
-// home → garland; search; basket; home → Bengaluru 2-hour details; keyboard
-// focus on the shopping paths. Needs playwright-core and Google Chrome.
+// Covers: the photo links, hero slides and primary links with JavaScript off;
+// home → bouquet → quick quote (blocked without a city, then the unsent draft
+// after choosing one); home → garland; search; basket; home → Bengaluru
+// 2-hour details; keyboard focus, carousel controls, tab order and stable
+// height; swipe, the independently scrolling photo row and the city selector
+// at 320px. Needs playwright-core and Google Chrome.
 import { chromium } from 'playwright-core';
 
 const base = (process.argv[2] ?? '').replace(/\/$/, '');
@@ -43,21 +45,33 @@ try {
     const { ctx } = await phone({ javaScriptEnabled: false, width: 360, height: 640 });
     const page = await ctx.newPage();
     await page.goto(`${base}/`, { waitUntil: 'load' });
-    const hrefs = await page.$$eval('[data-home-paths] a, [data-home-shop], [data-home-bengaluru], [data-home-occasions] a, [data-home-all-occasions], [data-home-services] a, [data-home-plan] a, [data-home-setup-link], [data-home-hero-link], [data-featured-bouquet] a, [data-featured-garland] a', (as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
+    const hrefs = await page.$$eval('[data-home-photo-link], [data-hero-action], [data-home-bengaluru], [data-home-occasions] a, [data-home-all-occasions], [data-featured-bouquet] a, [data-featured-garland] a', (as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
     const codes = await Promise.all(hrefs.map(async (href) => [href, (await ctx.request.get(`${base}${href.split('#')[0]}`)).status()]));
     const bad = codes.filter(([, code]) => code !== 200);
     check('no JS: every primary homepage link returns 200', hrefs.length >= 12 && bad.length === 0, `${hrefs.length} links${bad.length ? ` | ${JSON.stringify(bad)}` : ''}`);
-    const paths = await page.$$eval('[data-home-paths] a', (as) => as.map((a) => a.textContent.trim().split(/\s{2,}|\n/)[0]));
-    check('no JS: Bouquets, Wedding Garlands, Pooja Flowers and Car Decoration cards are server-rendered links', ['Bouquets', 'Pooja Flowers', 'Car Decoration'].every((label) => paths.some((p) => p.startsWith(label))), paths.join(' | '));
-    const cards = await page.$$eval('[data-home-paths] a, [data-home-services] a', (as) => as.map((a) => a.getAttribute('href')));
-    const expected = ['/categories/bouquets', '/categories/garlands', '/categories/pooja-flowers', '/categories/car-decoration', '/categories/corporate-floral-gifting', '/categories/subscriptions'];
-    check('no JS: the six collection and service cards, each linking to its page once', expected.every((href) => cards.filter((c) => c === href).length === 1), cards.join(' | '));
-    if (decorationArg) check(`no JS: Fresh Flower Decoration card ${decorationArg === 'published' ? 'shown once' : 'hidden'} (décor ${decorationArg})`, cards.filter((c) => c === '/categories/events').length === (decorationArg === 'published' ? 1 : 0), cards.join(' | '));
-    const services = await page.$$eval('[data-home-services] a', (as) => as.map((a) => a.getAttribute('href')));
-    check('no JS: Corporate Floral Gifting and Flower Subscriptions are the wide cards', services[0] === '/categories/corporate-floral-gifting' && services[1] === '/categories/subscriptions', services.join(' | '));
+    const nav = await page.$$eval('[data-home-photo-link]', (as) => as.map((a) => [a.textContent.trim(), a.getAttribute('href')]));
+    const expected = [['Bouquets', '/categories/bouquets'], ['Birthday', '/occasions/birthday'], ['Anniversary', '/occasions/anniversary'], ['Wedding Garlands', '/categories/garlands'], ['Pooja Flowers', '/categories/pooja-flowers'], ['Car Decoration', '/categories/car-decoration'], ['Corporate Gifting', '/categories/corporate-floral-gifting'], ['Subscriptions', '/categories/subscriptions']];
+    check('no JS: the eight photo links, in order, each photo and label one link', JSON.stringify(nav) === JSON.stringify(expected), nav.map((n) => n.join(' → ')).join(' | '));
+    const shown = await page.$$eval('[data-hero-slide]', (els) => els.map((el) => [el.getAttribute('data-hero-slide'), getComputedStyle(el).display !== 'none']));
+    check('no JS: the hero opens on slide 1 only', shown[0]?.[1] === true && shown.slice(1).every(([, visible]) => !visible), JSON.stringify(shown));
+    const actions = await page.$$eval('[data-hero-slide]', (els) => els.map((el) => [el.querySelector('h1, h2')?.textContent.trim(), el.querySelector('[data-hero-action]')?.textContent.trim(), el.querySelector('[data-hero-action]')?.getAttribute('href')]));
+    check('slides: headlines, actions and destinations', JSON.stringify(actions) === JSON.stringify([
+      ['Fresh flowers, beautifully wrapped.', 'Shop bouquets', '/categories/bouquets'],
+      ['Garlands for the wedding day.', 'Explore wedding garlands', '/categories/garlands'],
+      ['Fresh flowers for your pooja.', 'Shop pooja flowers', '/categories/pooja-flowers'],
+      ['Flowers for your new car.', 'Explore car decoration', '/categories/car-decoration'],
+    ]), JSON.stringify(actions));
+    const h1 = await page.$$eval('main h1', (els) => els.map((el) => el.textContent.trim()));
+    check('one H1, on slide 1', h1.length === 1 && h1[0] === 'Fresh flowers, beautifully wrapped.', h1.join(' | '));
+    const city = await page.locator('[data-header-city]:visible').first().getAttribute('href');
+    check('no JS: the city control is a link to the city list', city === '/locations', city ?? '');
+    if (decorationArg) {
+      const decor = await page.$$eval('a[href="/categories/events"]', (as) => as.length);
+      check(`no JS: no Fresh Flower Decoration shortcut on the homepage (décor ${decorationArg}); it stays in All collections`, decor === 0, String(decor));
+    }
     const header = await page.$$eval('header a[href="/search"], header a[href="/cart"], header [data-mobile-menu-open]', (els) => els.map((el) => el.getAttribute('href') ?? 'menu'));
     check('no JS: header search, basket and menu present', ['/search', '/cart', 'menu'].every((x) => header.includes(x)), header.join(' | '));
-    await page.locator('[data-home-paths] a[href="/categories/bouquets"]').click();
+    await page.locator('[data-home-photo-link][href="/categories/bouquets"]').click();
     await page.waitForURL(/\/categories\/bouquets\/?$/);
     check('no JS: Bouquets opens the bouquet collection', (await page.locator('main a[href^="/products/"]').count()) > 0);
     await ctx.close();
@@ -112,7 +126,7 @@ try {
       await page.waitForURL(new RegExp(`/products/${slug}/?$`));
       check('home → garland: the photo opens the design page', (await page.locator('main h1').count()) === 1, slug);
     } else {
-      check('home: garland grid hidden while no garland is public', (await page.locator('[data-home-paths] a[href="/categories/garlands"]').count()) === 0);
+      check('home: garland grid hidden while no garland is public', (await page.locator('[data-home-photo-link][href="/categories/garlands"]').count()) === 0);
     }
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     const search = page.locator('header a[href="/search"]');
@@ -126,14 +140,14 @@ try {
     check('home → basket: the basket page opens', (await page.locator('main').count()) === 1);
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     const express = page.locator('[data-home-bengaluru]');
-    check('home: 2-hour link carries the eligible-orders qualifier', /Check 2-hour delivery in Bengaluru/.test(await express.innerText()) && /eligible orders/i.test(await express.innerText()));
+    check('home: 2-hour link carries the eligible-orders qualifier', /Check 2-hour delivery in Bengaluru/.test(await express.innerText()) && /Eligible orders\. Timing confirmed on WhatsApp\./.test(await express.locator('xpath=..').innerText()));
     await express.tap();
     await page.waitForURL(/\/locations\/bengaluru\/?#two-hour-delivery$/);
     check('home → Bengaluru: lands on the 2-hour details', await page.locator('#two-hour-delivery').isVisible());
     await ctx.close();
   }
 
-  // 4. Keyboard: the shopping paths take visible focus.
+  // 4. Keyboard: photo links take visible focus; carousel controls work from the keyboard.
   {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     await ctx.route(/^https:\/\/([a-z0-9-]+\.)?(google-analytics\.com|googletagmanager\.com|analytics\.google\.com|wa\.me)\//, (route) => route.fulfill({ status: 204, body: '' }));
@@ -142,9 +156,76 @@ try {
     let found = null;
     for (let i = 0; i < 40 && !found; i++) {
       await page.keyboard.press('Tab');
-      found = await page.evaluate(() => { const el = document.activeElement; return el?.closest('[data-home-paths]') ? { href: el.getAttribute('href'), outline: getComputedStyle(el).outlineStyle, width: parseFloat(getComputedStyle(el).outlineWidth) } : null; });
+      found = await page.evaluate(() => { const el = document.activeElement; return el?.matches('[data-home-photo-link]') ? { href: el.getAttribute('href'), outline: getComputedStyle(el).outlineStyle, width: parseFloat(getComputedStyle(el).outlineWidth) } : null; });
     }
-    check('keyboard: first shopping path receives a visible focus ring', found && found.outline !== 'none' && found.width >= 2, JSON.stringify(found));
+    check('keyboard: first photo link receives a visible focus ring', found && found.outline !== 'none' && found.width >= 2, JSON.stringify(found));
+    const active = () => page.$$eval('[data-hero-slide]', (els) => els.findIndex((el) => !el.hidden));
+    const height = () => page.$eval('[data-hero-viewport]', (el) => el.getBoundingClientRect().height);
+    const h0 = await height();
+    // Tab order: slide 1's links, then the controls; hidden slides' links are skipped.
+    const order = [];
+    await page.locator('[data-home-photo-link]').last().focus();
+    for (let i = 0; i < 8; i++) {
+      await page.keyboard.press('Tab');
+      order.push(await page.evaluate(() => document.activeElement?.getAttribute('href') ?? document.activeElement?.getAttribute('aria-label') ?? ''));
+    }
+    check('keyboard: slide 1 links, then previous, the four selectors and next', JSON.stringify(order.slice(0, 7)) === JSON.stringify(['/categories/bouquets', '/locations/bengaluru#two-hour-delivery', 'Previous slide', 'Show slide 1: Bouquets', 'Show slide 2: Wedding garlands', 'Show slide 3: Pooja flowers', 'Show slide 4: Car decoration']), order.join(' | '));
+    await page.locator('[data-hero-next]').focus();
+    await page.keyboard.press('Enter');
+    const afterNext = await active();
+    await page.keyboard.press('ArrowRight');
+    const afterArrow = await active();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    const wrapped = await active();
+    check('keyboard: next, arrow keys and wrap-around change the slide', afterNext === 1 && afterArrow === 2 && wrapped === 3, `${afterNext} ${afterArrow} ${wrapped}`);
+    await page.locator('[data-hero-dot="1"]').click();
+    const dotState = await page.$$eval('[data-hero-dot]', (els) => els.map((el) => el.getAttribute('aria-current')));
+    const tabbable = await page.$$eval('[data-hero-slide]', (els) => els.map((el) => !el.hidden && el.querySelectorAll('a').length));
+    check('selectors: slide 2 shown and marked current; other slides\' links out of the tab order', (await active()) === 1 && JSON.stringify(dotState) === JSON.stringify([null, 'true', null, null]) && tabbable.filter(Boolean).length === 1, JSON.stringify(dotState));
+    const heights = [];
+    for (let i = 0; i < 4; i++) { await page.locator(`[data-hero-dot="${i}"]`).click(); heights.push(await height()); }
+    check('hero height is the same on every slide', heights.every((h) => Math.abs(h - h0) < 0.5), heights.join(', '));
+    const loaded = await page.$$eval('[data-hero-slide] img', (imgs) => imgs.map((img) => img.complete && img.naturalWidth > 0));
+    check('every slide photograph loads when shown', loaded.every(Boolean), JSON.stringify(loaded));
+    await ctx.close();
+  }
+
+  // 5. Phone: swipe, the photo row scrolls on its own, and the city selector.
+  {
+    const { ctx } = await phone({ width: 320, height: 640 });
+    const page = await ctx.newPage();
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    const active = () => page.$$eval('[data-hero-slide]', (els) => els.findIndex((el) => !el.hidden));
+    const swipe = (from, to) => page.$eval('[data-hero-viewport]', (el, [a, b]) => {
+      const y = el.getBoundingClientRect().top + 200;
+      el.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', clientX: a, clientY: y, bubbles: true }));
+      el.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', clientX: b, clientY: y + 6, bubbles: true }));
+    }, [from, to]);
+    await swipe(260, 60);
+    const left = await active();
+    await swipe(60, 260);
+    check('swipe: left shows the next slide, right the previous', left === 1 && (await active()) === 0, `${left}`);
+    const row = await page.$eval('[data-home-photo-nav] ul', (ul) => {
+      const before = window.scrollX;
+      ul.scrollLeft = 200;
+      return { scrolls: ul.scrollWidth > ul.clientWidth, moved: ul.scrollLeft > 0, page: document.documentElement.scrollWidth - window.innerWidth, pageX: window.scrollX - before };
+    });
+    check('photo row scrolls on its own, no page overflow at 320px', row.scrolls && row.moved && row.page === 0 && row.pageX === 0, JSON.stringify(row));
+    const partial = await page.$$eval('[data-home-photo-link]', (as) => as.some((a) => { const r = a.getBoundingClientRect(); return r.left < window.innerWidth && r.right > window.innerWidth; }));
+    const labels = await page.$$eval('.pnav__label', (els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
+    check('photo row: a partial next tile as a scroll cue; labels at least 12px', partial && labels.every((size) => size >= 12), `${labels.join(',')}`);
+    const label = page.locator('[data-header-city]:visible [data-header-city-label]').first();
+    const before = (await label.innerText()).trim();
+    await page.locator('[data-header-city]:visible').first().tap();
+    const dialogOpen = await page.locator('[data-city-picker]').evaluate((d) => d.open);
+    await page.locator('[data-city-picker] [data-destination-select]').selectOption('chennai');
+    await page.locator('[data-city-picker] .city-picker__done').tap();
+    const after = (await label.innerText()).trim();
+    await page.reload({ waitUntil: 'networkidle' });
+    const reloaded = (await page.locator('[data-header-city]:visible [data-header-city-label]').first().innerText()).trim();
+    check('city selector: opens, saves the choice and the label shows it after reload', before === 'Choose city' && dialogOpen && after === 'Chennai' && reloaded === 'Chennai', `${before} → ${after} → ${reloaded}`);
     await ctx.close();
   }
 } finally {

@@ -292,8 +292,8 @@ export async function runBrowserChecks(base, { playwright, chrome } = {}) {
       check(`home ${viewport.width}px: Bengaluru action reaches the 2-hour details`, new URL(page.url()).hash === '#two-hour-delivery' && await page.locator('#two-hour-delivery').count() === 1);
       await page.goto(`${origin}/`);
       await shop.click();
-      await page.waitForURL(/\/collections\/?$/);
-      check(`home ${viewport.width}px: shopping action opens the collection directory`, /\/collections\/?$/.test(new URL(page.url()).pathname) && await page.locator('main a[href="/categories/bouquets"]').count() === 1);
+      await page.waitForURL(/\/categories\/bouquets\/?$/);
+      check(`home ${viewport.width}px: shopping action opens the bouquet collection`, /\/categories\/bouquets\/?$/.test(new URL(page.url()).pathname) && await page.locator('main a[href^="/products/"]').count() > 0);
       await home.close();
     }
   } catch (error) {

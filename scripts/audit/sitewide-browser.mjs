@@ -41,9 +41,9 @@ try {
     const page = await ctx.newPage();
     await page.goto(`${base}/`, { waitUntil: 'load' });
     const shop = page.locator('[data-home-shop]'), local = page.locator('[data-home-bengaluru]');
-    const paths = page.locator('[data-home-paths] a');
-    check('home 360×640, no JS: "Shop flowers" and "Check 2-hour delivery in Bengaluru" visible before scrolling; collection cards are links',
-      (await paths.count()) >= 3 && /^Shop flowers/i.test((await shop.textContent())?.trim() ?? '') && /Check 2-hour delivery in Bengaluru/.test((await local.textContent()) ?? '') && (await inViewport(shop, 640)) && (await inViewport(local, 640)));
+    const paths = page.locator('[data-home-photo-link]');
+    check('home 360×640, no JS: "Shop bouquets" and "Check 2-hour delivery in Bengaluru" visible before scrolling; photo links are links',
+      (await paths.count()) >= 3 && /^Shop bouquets/i.test((await shop.textContent())?.trim() ?? '') && /Check 2-hour delivery in Bengaluru/.test((await local.textContent()) ?? '') && (await inViewport(shop, 640)) && (await inViewport(local, 640)));
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check('home 360px: one h1, no horizontal overflow, one high-priority image', overflow <= 0 && (await page.locator('main h1').count()) === 1 && (await page.locator('main img[fetchpriority="high"]').count()) === 1, `overflow ${overflow}`);
     await local.tap();
@@ -51,8 +51,8 @@ try {
     check('home, no JS: Bengaluru action lands at /locations/bengaluru#two-hour-delivery', (await page.locator('#two-hour-delivery').count()) === 1, page.url().replace(base, ''));
     await page.goto(`${base}/`);
     await shop.tap();
-    await page.waitForURL(/\/collections\/?$/);
-    check('home, no JS: shop action opens /collections', (await page.locator('main a[href="/categories/bouquets"]').count()) >= 1);
+    await page.waitForURL(/\/categories\/bouquets\/?$/);
+    check('home, no JS: shop action opens the bouquet collection', (await page.locator('main a[href^="/products/"]').count()) >= 1);
   }
 
   // 2. Homepage with JavaScript: hero image, featured bouquets, collection links, basket and search.
@@ -68,7 +68,7 @@ try {
     const featured = await page.$$eval('[data-featured-bouquet] a[href^="/products/"]', (as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
     const featuredStatus = await Promise.all(featured.map((href) => status(ctx, href)));
     check('home: featured bouquet photo and name links open their product pages', featured.length >= 1 && featuredStatus.every((code) => code === 200), `${featured.length} designs: ${featured.join(' ')}`);
-    const collections = await page.$$eval('[data-home-paths] a, [data-home-services] a', (as) => as.map((a) => a.getAttribute('href')));
+    const collections = await page.$$eval('[data-home-photo-link], [data-hero-action]', (as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
     // Garlands are linked only while the garland range is public (its sitemap lists designs).
     const garlandsPublic = /\/products\//.test(await (await ctx.request.get(`${base}/sitemap-garlands.xml`)).text());
     const expected = ['/categories/bouquets', ...(garlandsPublic ? ['/categories/garlands'] : []), '/categories/pooja-flowers', '/categories/car-decoration', '/categories/corporate-floral-gifting', '/categories/subscriptions'];

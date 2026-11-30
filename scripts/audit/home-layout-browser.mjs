@@ -61,7 +61,7 @@ try {
     m.firstFeaturedScreens = m.firstFeatured ? +(m.firstFeatured.top / fold).toFixed(2) : null;
     report[vp.name] = m;
     console.log(`${vp.name}: overflow ${m.scrollWidth > vp.width ? `YES (${m.scrollWidth})` : 'no'}; search ${m.search?.top ?? '—'}; bouquets ${m.bouquets?.top ?? '—'}; garlands ${m.garlands?.top ?? '—'}; pooja ${m.pooja?.top ?? '—'}; hero ${m.heroImage?.top ?? '—'}; first featured ${m.firstFeatured?.top ?? '—'} (${m.firstFeaturedScreens ?? '—'} screens); high-priority ${m.highPriority}; first screen ${JSON.stringify(m.withinFirstScreen)}`);
-    if (shots && (vp.name === '390' || vp.name === '1440' || vp.name === '360')) {
+    if (shots && ['320', '360', '390', '768', '1440'].includes(vp.name)) {
       await page.screenshot({ path: `${shots}/home-${vp.name}-first-screen.png` });
       await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } scrollTo(0, 0); });
       await page.waitForTimeout(500);
