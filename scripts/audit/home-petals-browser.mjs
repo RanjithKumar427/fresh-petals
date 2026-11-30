@@ -147,8 +147,8 @@ try {
     await page.goto(`${base}/`, { waitUntil: 'commit' });
     await page.waitForSelector('#bouquets', { state: 'attached' });
     await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo({ top: document.getElementById('bouquets').getBoundingClientRect().top + scrollY - innerHeight * 0.55, behavior: 'instant' }); });
-    await page.waitForTimeout(150);
-    const during = await page.evaluate(() => document.querySelector('[data-bq-petal]').dataset.state);
+    // The page may still be loading its scripts on a remote preview: wait for the landing to begin.
+    const during = await page.waitForFunction(() => document.querySelector('[data-bq-petal]')?.dataset.state, null, { timeout: 4000 }).then((h) => h.jsonValue(), () => 'none');
     await page.waitForTimeout(1200);
     const state = await page.evaluate(() => ({ heroShown: !document.querySelector('[data-hero-petals]').hidden, landing: document.querySelector('[data-bq-petal]').dataset.state }));
     check('scrolling straight past the hero: the landing still plays and settles; no hero petals', during === 'landing' && state.landing === 'settled' && !state.heroShown, `${during} → ${JSON.stringify(state)}`);
