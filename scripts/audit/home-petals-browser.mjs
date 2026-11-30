@@ -144,8 +144,8 @@ try {
   {
     const ctx = await context({ width: 1440, height: 900 });
     const page = await ctx.newPage();
-    await page.goto(`${base}/`, { waitUntil: 'commit' });
-    await page.waitForSelector('#bouquets', { state: 'attached' });
+    // Parsed and styled (so the scroll lands where a shopper would), usually before the hero photograph has loaded.
+    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo({ top: document.getElementById('bouquets').getBoundingClientRect().top + scrollY - innerHeight * 0.55, behavior: 'instant' }); });
     // The page may still be loading its scripts on a remote preview: wait for the landing to begin.
     const during = await page.waitForFunction(() => document.querySelector('[data-bq-petal]')?.dataset.state, null, { timeout: 4000 }).then((h) => h.jsonValue(), () => 'none');
