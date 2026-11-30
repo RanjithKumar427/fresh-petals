@@ -17,15 +17,20 @@ interface Props {
   label?: string;
   /** Light text for dark surfaces. */
   tone?: "ink" | "ivory";
+  /** Help under the select (default: the delivery wording). */
+  help?: string;
+  /** The message when an enquiry is sent without a city (default: CITY_REQUIRED_MESSAGE). */
+  requiredMessage?: string;
   class?: string;
 }
 
-const { label = "Recipient city", tone = "ink", class: className = "" } = Astro.props;
+const DELIVERY_HELP = "Required for WhatsApp enquiries: where the flowers are going. We confirm availability and delivery details for that city on WhatsApp.";
+const { label = "Recipient city", tone = "ink", help = DELIVERY_HELP, requiredMessage, class: className = "" } = Astro.props;
 const regions = citiesByRegion();
 const id = `destination-city-${Math.random().toString(36).slice(2, 8)}`;
 ---
 
-<div class:list={["destination", `destination--${tone}`, className]} data-destination-control>
+<div class:list={["destination", `destination--${tone}`, className]} data-destination-control data-required-message={requiredMessage}>
   <label class="destination__label" for={id}>{label}</label>
   <div class="destination__row">
     <select id={id} class="destination__select" data-destination-select aria-describedby={`${id}-help`}>
@@ -43,7 +48,7 @@ const id = `destination-city-${Math.random().toString(36).slice(2, 8)}`;
   </div>
   <p class="destination__error" id={`${id}-error`} data-destination-error role="alert" hidden></p>
   <p class="destination__help" id={`${id}-help`} data-destination-help>
-    Required for WhatsApp enquiries: where the flowers are going. We confirm availability and delivery details for that city on WhatsApp.
+    {help}
   </p>
   <div class="destination__ask" data-destination-suggest hidden role="status">
     <p>This page is about <strong data-destination-browsing></strong>. Is that where the flowers are going?</p>

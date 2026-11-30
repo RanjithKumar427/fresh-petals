@@ -115,3 +115,12 @@ test('on-site designs: one fitting enquiry, no basket; ready-to-tie designs keep
   assert(/onSiteFittings/.test(readFileSync('src/pages/cart.astro', 'utf8')));
   assert(/if \(isOnSiteFitting\(slug\)\) return fittingEnquiryLines/.test(readFileSync('src/utils/cityEnquiry.ts', 'utf8')));
 });
+
+test('on-site fitting: the vehicle city wording on the shared gate; basket fitting rows have no quantity controls', () => {
+  const options = readFileSync('src/components/ProductOptions.astro', 'utf8');
+  assert(/label="Which city is the vehicle in\?"/.test(options) && /requiredMessage="Choose the city the vehicle is in to send this enquiry\."/.test(options));
+  const gate = readFileSync('src/utils/productEnquiry.ts', 'utf8');
+  assert(/control\?\.dataset\.requiredMessage \|\| CITY_REQUIRED_MESSAGE/.test(gate), 'same gate, own wording');
+  assert(/Required for WhatsApp enquiries: where the flowers are going/.test(readFileSync('src/components/DestinationCity.astro', 'utf8')), 'delivery wording kept as the default');
+  assert(/\$\{isOnSiteItem\(item\) \? "" : `<div class="flex items-center rounded-full border border-line-strong bg-paper">/.test(readFileSync('src/scripts/inline/cart.js', 'utf8')));
+});

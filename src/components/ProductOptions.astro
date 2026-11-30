@@ -119,7 +119,9 @@ const timeSlots = DELIVERY_METHOD_OPTIONS;
        enquiry (src/utils/productEnquiry.ts). One value for the product
        draft and the basket (src/utils/destination.ts). -->
   <div id="recipient-city" class="scroll-mt-28">
-    <DestinationCity class="mb-4" label="Recipient city" />
+    {onSiteBrief
+      ? <DestinationCity class="mb-4" label="Which city is the vehicle in?" help="Required for the fitting enquiry: where our team would decorate the vehicle. We confirm on WhatsApp whether we can come there on your date." requiredMessage="Choose the city the vehicle is in to send this enquiry." />
+      : <DestinationCity class="mb-4" label="Recipient city" />}
   </div>
 
   {/* Quick quote brief (src/utils/quoteBrief.ts): optional, written into

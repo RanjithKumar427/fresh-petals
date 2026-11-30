@@ -585,7 +585,7 @@
           </div>
 
           <div class="flex items-center justify-between gap-3 md:flex-col md:items-end">
-            <div class="flex items-center rounded-full border border-line-strong bg-paper">
+            ${isOnSiteItem(item) ? "" : `<div class="flex items-center rounded-full border border-line-strong bg-paper">
               <button
                 type="button"
                 data-decrease="${escapeHtml(item.id)}"
@@ -605,7 +605,7 @@
               >
                 +
               </button>
-            </div>
+            </div>`}
 
             <button
               type="button"

@@ -111,8 +111,10 @@ function openCityStep(resume: Resume | null): boolean {
 export function requireRecipientCity(origin?: Element | null, resume?: Resume): string | null {
   const city = enquiryCity();
   if (city) return city;
-  const message = cityConflict() ? CONFLICT_MESSAGE : CITY_REQUIRED_MESSAGE;
   const control = selectorFor(origin);
+  // A selector may word the request for its own enquiry (the vehicle's city
+  // for an on-site fitting); the gate and the city it records are the same.
+  const message = cityConflict() ? CONFLICT_MESSAGE : control?.dataset.requiredMessage || CITY_REQUIRED_MESSAGE;
   if (control) flagSelector(control, message);
   else if (!openCityStep(resume ?? null)) window.alert?.(message);
   return null;

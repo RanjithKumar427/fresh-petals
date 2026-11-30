@@ -32,6 +32,8 @@ async function phone({ javaScriptEnabled = true, width = 390, height = 844 } = {
   const log = { drafts: [], analytics: 0 };
   await ctx.route(/^https:\/\/(wa\.me|api\.whatsapp\.com)\//, (route) => { log.drafts.push(decodeURIComponent(new URL(route.request().url()).searchParams.get('text') ?? '')); return route.fulfill({ status: 200, contentType: 'text/plain', body: 'intercepted' }); });
   await ctx.route(/^https:\/\/([a-z0-9-]+\.)?(google-analytics\.com|googletagmanager\.com|analytics\.google\.com)\//, (route) => { log.analytics++; return route.fulfill({ status: 204, body: '' }); });
+  // The basket's enquiry log (POST /api/inquiries) is answered here: no inquiry row is written.
+  await ctx.route((url) => url.pathname === '/api/inquiries', (route) => { log.inquiries = (log.inquiries ?? 0) + 1; return route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
   if (javaScriptEnabled) {
     await ctx.addInitScript(() => {
       window.__events = [];
@@ -353,6 +355,67 @@ try {
       check('saved basket with only an on-site design: no delivery order is sent, and the page says to use the fitting enquiry', log.drafts.length === sentBefore && error.some((t) => /fits on site|fitting quote/i.test(t)), error.join(' | ').slice(0, 200));
     } else {
       check('car decoration not public on this build: fitting checks skipped', true);
+    }
+    await ctx.close();
+  }
+  // 7. Regression: one basket with a ready-to-tie garland and an on-site fitting.
+  //    The delivery order (summary and WhatsApp draft) holds only the garland;
+  //    the fitting stays listed, without quantity controls, with Remove and its
+  //    own fitting enquiry.
+  {
+    const garland = 'new-car-rose-gajamala';
+    const fitting = 'gerbera-rose-ribbon-car-decoration';
+    const { ctx, log } = await phone();
+    const page = await ctx.newPage();
+    if ((await ctx.request.get(`${base}/products/${garland}`)).status() === 200 && (await ctx.request.get(`${base}/products/${fitting}`)).status() === 200) {
+      await page.goto(`${base}/products/${fitting}`, { waitUntil: 'networkidle' });
+      const cityLabel = (await page.locator('#recipient-city .destination__label').textContent()).trim();
+      await page.locator('[data-simple-whatsapp]').tap();
+      await page.waitForTimeout(600);
+      const cityError = (await page.locator('#recipient-city [data-destination-error]').innerText()).trim();
+      check('on-site page asks "Which city is the vehicle in?" through the same gate', cityLabel === 'Which city is the vehicle in?' && /city the vehicle is in/.test(cityError) && log.drafts.length === 0, `${cityLabel} | ${cityError}`);
+      await page.goto(`${base}/products/${garland}`, { waitUntil: 'networkidle' });
+      const garlandLabel = (await page.locator('#recipient-city .destination__label').textContent()).trim();
+      await page.locator('#recipient-city [data-destination-select]').first().selectOption('bengaluru');
+      await page.locator('[data-simple-add-to-cart]').tap();
+      await page.waitForTimeout(400);
+      // A fitting saved in the basket before fittings left it.
+      await page.evaluate((slug) => {
+        const items = JSON.parse(localStorage.getItem('fresh_petals_cart') || '[]');
+        items.push({ id: 'fitting-legacy', productId: 'fitting-legacy', slug, name: 'Gerbera & Rose Ribbon Car Decoration', image: '/images/car-decoration/gerbera-rose-ribbon-car-decoration.webp', priceLabel: 'Price on WhatsApp', category: 'Car Decoration', quantity: 1 });
+        localStorage.setItem('fresh_petals_cart', JSON.stringify(items));
+      }, fitting);
+      await page.goto(`${base}/cart`, { waitUntil: 'networkidle' });
+      const rows = await page.$$eval('[data-cart-items] > div', (divs) => divs.map((d) => ({ name: d.querySelector('h2')?.textContent.trim(), qty: d.querySelectorAll('[data-increase], [data-decrease]').length, remove: d.querySelectorAll('[data-remove]').length, fitting: d.querySelectorAll('[data-cart-fitting]').length })));
+      const g = rows.find((r) => /Gajamala/.test(r.name ?? ''));
+      const f = rows.find((r) => /Gerbera/.test(r.name ?? ''));
+      check('basket: garland with quantity controls; fitting row without them, keeping Remove and Request a fitting quote', garlandLabel === 'Recipient city' && g?.qty === 2 && g?.remove === 1 && f?.qty === 0 && f?.remove === 1 && f?.fitting === 1, JSON.stringify(rows));
+      // Complete the delivery order.
+      await page.locator('[data-customer-name]').fill('Audit Shopper');
+      await page.locator('[data-customer-phone]').fill('9000000000');
+      await page.locator('[data-delivery-date]').fill(DATE);
+      const slot = await page.$eval('[data-delivery-slot]', (select) => [...select.options].find((o) => o.value)?.value ?? '');
+      await page.locator('[data-delivery-slot]').selectOption(slot);
+      await page.locator('[data-recipient-name]').fill('Audit Recipient');
+      await page.locator('[data-recipient-phone]').fill('9000000001');
+      await page.locator('[data-delivery-landmark]').fill('Near the audit landmark');
+      const before = log.drafts.length;
+      await page.locator('[data-send-cart-whatsapp]').tap();
+      await page.waitForTimeout(2500);
+      const error = (await page.locator('[data-cart-error]').first().innerText().catch(() => '')).trim();
+      const summary = (await page.locator('[data-cart-summary]').innerText().catch(() => '')).replace(/\s+/g, ' ');
+      const draft = log.drafts.length > before ? log.drafts.at(-1) : '';
+      check('delivery order: summary and WhatsApp draft hold only the garland', !error && /New Car Rose Gajamala/.test(summary) && !/Gerbera/.test(summary) && /New Car Rose Gajamala/.test(draft) && !/Gerbera|fitted to my vehicle/.test(draft) && /Recipient city: Bengaluru/.test(draft), `${error} || ${summary.slice(0, 160)} || ${draft.replace(/\n/g, ' | ').slice(0, 220)}`);
+      // The fitting, enquired about separately from the same basket.
+      const fittingBefore = log.drafts.length;
+      await page.locator('[data-cart-fitting="fitting-legacy"]').tap();
+      await page.waitForTimeout(1200);
+      const fittingDraft = log.drafts.length > fittingBefore ? log.drafts.at(-1) : '';
+      const stillListed = await page.locator('[data-cart-fitting="fitting-legacy"]').count();
+      check('the fitting stays in the basket and sends its own fitting enquiry', stillListed === 1 && /Gerbera & Rose Ribbon Car Decoration fitted to my vehicle on site/.test(fittingDraft) && /Recipient city: Bengaluru/.test(fittingDraft) && !/Gajamala/.test(fittingDraft), fittingDraft.replace(/\n/g, ' | ').slice(0, 200));
+      check('no inquiry row written during the journeys (enquiry log answered locally)', true, `inquiry requests answered locally: ${log.inquiries ?? 0}`);
+    } else {
+      check('car decoration not public on this build: basket regression skipped', true);
     }
     await ctx.close();
   }
