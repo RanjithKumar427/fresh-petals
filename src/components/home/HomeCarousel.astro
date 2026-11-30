@@ -25,6 +25,8 @@ export type HeroSlide = {
   /** Short name for the slide selector ("Show slide 2: Wedding garlands"). */
   label: string;
   image?: { src: string; srcset?: string; width?: number; height?: number; alt: string };
+  /** Campaign art (src/data/heroCampaignImages.json): AVIF and WebP srcsets in a <picture>. */
+  picture?: { avif: string; webp: string };
   /** object-position on wide screens / on phones. */
   focus?: string;
   focusMobile?: string;
@@ -58,6 +60,9 @@ const { slides } = Astro.props;
           data-hero-slide={slide.id}
         >
           {slide.image && (
+            <picture>
+              {slide.picture && <source type="image/avif" srcset={slide.picture.avif} sizes="(max-width: 759px) 210vw, 100vw" />}
+              {slide.picture && <source type="image/webp" srcset={slide.picture.webp} sizes="(max-width: 759px) 210vw, 100vw" />}
             <img
               class="hero__img"
               src={slide.image.src}
@@ -71,6 +76,7 @@ const { slides } = Astro.props;
               decoding={index === 0 ? "sync" : "async"}
               data-home-hero-image={index === 0 ? "" : undefined}
             />
+            </picture>
           )}
           <div class="hero__scrim" aria-hidden="true"></div>
           <div class="hero__copy">

@@ -1,4 +1,5 @@
 import type { Journey } from "./journey";
+import { isOnSiteFitting } from "./fittingEnquiry";
 
 export type CartAddOn = {
   id: string;
@@ -134,6 +135,8 @@ function createConfiguredItemId(item: Omit<CartItem, "quantity">) {
 }
 
 export function addToCart(item: Omit<CartItem, "quantity">, quantity = 1) {
+  // On-site Car Decoration is never added: it has its own fitting enquiry.
+  if (isOnSiteFitting(item.slug)) return getCartItems();
   const currentItems = getCartItems();
 
   const finalItemId = createConfiguredItemId(item);

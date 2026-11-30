@@ -8,6 +8,26 @@
     const addOnPriceText = (item, addOn) => (!isQuoteOnlyItem(item) && addOn.priceLabel ? ` (${addOn.priceLabel})` : "");
     const CART_KEY = "fresh_petals_cart";
 
+    // On-site Car Decoration (src/utils/fittingEnquiry.ts): fitted to the
+    // vehicle by our team, never delivered. A basket saved before these
+    // designs left the basket flow can still hold one: it stays listed (never
+    // dropped silently), with its own fitting enquiry, and is left out of the
+    // delivery order this page sends. fittingDraft repeats
+    // fittingEnquiryLines' wording (checked by scripts/audit/car-decoration.test.mjs).
+    const onSiteFittings = new Set(JSON.parse(document.getElementById("onsite-fittings")?.textContent || "[]"));
+    const isOnSiteItem = (item) => Boolean(item.slug) && onSiteFittings.has(item.slug);
+    function fittingDraft(item) {
+      return [
+        `Hi Fresh Petals, I'd like ${item.name} fitted to my vehicle on site.`,
+        `Link: ${location.origin}/products/${encodeURIComponent(item.slug)}`,
+        "Decoration date: ",
+        "Locality or venue: ",
+        "Vehicle (model and colour): ",
+        "",
+        "Please confirm whether your team can come on that date, and the price.",
+      ].join("\n");
+    }
+
     // The order's recipient city: the explicit choice src/utils/destination.ts
     // records, read here and checked against the registry. A basket saved
     // before that has none, and the basket cannot be sent until one is chosen.
@@ -521,7 +541,8 @@
 
       emptyState.classList.add("hidden");
       cartContent.classList.remove("hidden");
-      if (sendWhatsappButton) sendWhatsappButton.textContent = hasQuoteOnlyItems(items) ? quoteOnly.basketLabel : "Send basket on WhatsApp";
+      const deliveryItems = items.filter((item) => !isOnSiteItem(item));
+      if (sendWhatsappButton) sendWhatsappButton.textContent = hasQuoteOnlyItems(deliveryItems) ? quoteOnly.basketLabel : "Send basket on WhatsApp";
 
       items.forEach((item) => {
         const itemElement = document.createElement("div");
@@ -549,11 +570,18 @@
               </h2>
             </a>
 
+            ${isOnSiteItem(item) ? `
+            <p class="mt-2 text-sm leading-6 text-moss" data-cart-fitting-note>
+              Fitted to your vehicle on site by our team, so it is not part of the delivery order below. Send it as a fitting enquiry; the date and locality can be added in WhatsApp.
+            </p>
+            <button type="button" data-cart-fitting="${escapeHtml(item.id)}" class="fp-btn-whatsapp mt-3 inline-flex min-h-[44px] items-center justify-center rounded-full bg-berry px-5 text-[11px] font-bold uppercase tracking-[0.16em] text-white hover:bg-berry-deep">
+              Request a fitting quote on WhatsApp
+            </button>` : `
             <p class="mt-2 text-sm font-bold text-ink" data-cart-item-price>
               ${escapeHtml(itemPriceLabel(item))}
             </p>
 
-            ${renderConfiguredDetailsHtml(item)}
+            ${renderConfiguredDetailsHtml(item)}`}
           </div>
 
           <div class="flex items-center justify-between gap-3 md:flex-col md:items-end">
@@ -595,7 +623,27 @@
       bindCartButtons();
     }
 
+    // A fitting enquiry for one on-site design: the same recipient-city gate.
+    function bindFittingButtons() {
+      document.querySelectorAll("[data-cart-fitting]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const item = getCartItems().find((cartItem) => cartItem.id === button.getAttribute("data-cart-fitting"));
+          if (!item) return;
+          const gate = window.fpProductEnquiry;
+          const city = gate ? gate.requireRecipientCity(button) : destinationSlug();
+          if (!city) {
+            if (!gate) showError("Choose the recipient city to send this enquiry.");
+            return;
+          }
+          const message = fittingDraft(item);
+          const url = gate ? gate.productEnquiryHref(message, city) : `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+          window.open(url, "_blank", "noopener,noreferrer");
+        });
+      });
+    }
+
     function bindCartButtons() {
+      bindFittingButtons();
       document.querySelectorAll("[data-increase]").forEach((button) => {
         button.addEventListener("click", () => {
           const id = button.getAttribute("data-increase");
@@ -791,7 +839,9 @@
     }
 
     async function buildCartWhatsappUrl() {
-      const items = getCartItems();
+      // On-site designs are enquired about one by one (their own buttons).
+      const allItems = getCartItems();
+      const items = allItems.filter((item) => !isOnSiteItem(item));
 
       const customerName = nameInput?.value.trim() || "";
       const customerPhone = phoneInput?.value.trim() || "";
@@ -815,7 +865,7 @@
       hideCartSummary();
 
       if (items.length === 0) {
-        showError("Your cart is empty.");
+        showError(allItems.length ? "Your basket only holds designs our team fits on site. Send each one with its own “Request a fitting quote” button above." : "Your cart is empty.");
         return "#";
       }
 
@@ -1034,7 +1084,7 @@ ${priceRequest ? quoteOnly.closing : "Please confirm availability, final price, 
         }
 
         // Measurement only: which products, never who or the message.
-        const sent = getCartItems();
+        const sent = getCartItems().filter((item) => !isOnSiteItem(item));
         window.fpTrack?.("basket_quote_request", {
           item_id: sent.map((item) => item.slug || item.name).join(",").slice(0, 100),
           item_category: [...new Set(sent.map((item) => item.category))].join(","),

@@ -5,6 +5,7 @@
 import { whatsappLink } from "../config/storefront";
 import { QUOTE_ONLY_CLOSING } from "../shared/quoteOnly";
 import { quoteBriefLines } from "./quoteBrief";
+import { fittingEnquiryLines, isOnSiteFitting } from "./fittingEnquiry";
 
 /** A general enquiry for one city (the directory and the hub's own button). */
 export function cityEnquiryHref(cityName: string): string {
@@ -31,7 +32,9 @@ export function bengaluruExpressEnquiryHref(): string {
  * city: product enquiries name only the city the customer chose, added when
  * the link is used (src/utils/productEnquiry.ts). Quote-only products carry no amount.
  */
-export function productEnquiryDraft({ name, url, quoteOnly, priceLabel, quantityLine = "Quantity: 1", brief = false }: { name: string; url: string; quoteOnly: boolean; priceLabel: string; quantityLine?: string; brief?: boolean }): string {
+export function productEnquiryDraft({ name, url, quoteOnly, priceLabel, quantityLine = "Quantity: 1", brief = false, slug }: { name: string; url: string; quoteOnly: boolean; priceLabel: string; quantityLine?: string; brief?: boolean; slug?: string }): string {
+  // On-site Car Decoration: the fitting enquiry (src/utils/fittingEnquiry.ts).
+  if (isOnSiteFitting(slug)) return fittingEnquiryLines({ name, url }).join("\n");
   // Bouquets and lilies (src/utils/quoteBrief.ts): a preferred date and a locality or pincode, to complete in WhatsApp.
   const when = brief ? quoteBriefLines() : ["Date: "];
   const lines = quoteOnly

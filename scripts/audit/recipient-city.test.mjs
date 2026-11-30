@@ -49,7 +49,8 @@ test('no product draft is built with a city or opened without the gate', () => {
   // Scripted enquiries ask the gate first and build the link through it.
   const options = read('src/components/ProductOptions.astro');
   assert.equal(options.match(/requireRecipientCity\(/g).length, 2);
-  assert.equal(options.match(/window\.open\(productEnquiryHref\(/g).length, 2);
+  // Three links through the gate: the quick enquiry, its on-site fitting variant (after the same city check), and the delivery details.
+  assert.equal(options.match(/window\.open\(productEnquiryHref\(/g).length, 3);
   assert.doesNotMatch(options, /wa\.me/);
   // No component writes a product WhatsApp link itself any more.
   for (const file of walk('src').filter((f) => /\.(astro|ts|js)$/.test(f) && !f.startsWith('src/pages/admin') && !f.includes('/server/'))) {

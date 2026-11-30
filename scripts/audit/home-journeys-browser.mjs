@@ -124,18 +124,6 @@ try {
     await page.waitForTimeout(1500);
     const draft = log.drafts.at(-1) ?? '';
     check('quick quote, Bengaluru: unsent draft names the product, link, city and date', new RegExp(`/products/${slug}`).test(draft) && /Recipient city: Bengaluru/.test(draft) && /Preferred delivery date: \S/.test(draft) && (await enquiries(page)).length === 1, draft.replace(/\n/g, ' | ').slice(0, 300));
-    // On-site car decoration: the same gate, with the decoration date and the locality or venue.
-    const car = 'gerbera-rose-ribbon-car-decoration';
-    if ((await ctx.request.get(`${base}/products/${car}`)).status() === 200) {
-      await page.goto(`${base}/products/${car}`, { waitUntil: 'networkidle' });
-      const labels = await page.$$eval('[data-quick-quote] label', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()));
-      await page.locator('[data-quote-brief-date]').fill(DATE);
-      await page.locator('[data-quote-brief-area]').fill('Indiranagar');
-      await page.locator('[data-simple-whatsapp]').tap();
-      await page.waitForTimeout(1500);
-      const carDraft = log.drafts.at(-1) ?? '';
-      check('on-site car enquiry: draft carries the city, decoration date and locality', /Gerbera & Rose Ribbon Car Decoration/.test(carDraft) && /Recipient city: Bengaluru/.test(carDraft) && /Decoration date: \w{3} \d+ \w{3} \d{4}/.test(carDraft) && /Locality or venue: Indiranagar/.test(carDraft), `${labels.join(' | ')} || ${carDraft.replace(/\n/g, ' | ').slice(0, 300)}`);
-    }
     await ctx.close();
   }
 
@@ -295,6 +283,77 @@ try {
     await page.reload({ waitUntil: 'networkidle' });
     const reloaded = (await page.locator('[data-header-city]:visible [data-header-city-label]').first().innerText()).trim();
     check('city selector: opens, saves the choice and the label shows it after reload', before === 'Choose city' && dialogOpen && after === 'Chennai' && reloaded === 'Chennai', `${before} → ${after} → ${reloaded}`);
+    await ctx.close();
+  }
+  // 6. Car Decoration: on-site designs have one fitting enquiry (city required;
+  //    date and locality or venue optional); ready-to-tie designs keep the
+  //    basket and the delivery enquiry; a basket saved earlier with an
+  //    on-site design keeps it, with its own fitting enquiry.
+  {
+    const onSite = 'gerbera-rose-ribbon-car-decoration';
+    const delivered = 'new-car-rose-gajamala';
+    const { ctx, log } = await phone();
+    const page = await ctx.newPage();
+    if ((await ctx.request.get(`${base}/products/${onSite}`)).status() === 200) {
+      await page.goto(`${base}/products/${onSite}`, { waitUntil: 'networkidle' });
+      const ui = {
+        label: (await page.locator('[data-simple-whatsapp]').innerText()).trim(),
+        basket: await page.locator('[data-simple-add-to-cart], [data-delivery-details-panel]').count(),
+        fields: await page.$$eval('[data-quick-quote] label', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim())),
+      };
+      check('on-site product: one fitting enquiry, no basket or delivery panel', /^Request a fitting quote on WhatsApp$/i.test(ui.label) && ui.basket === 0 && /Decoration date \(optional\)/.test(ui.fields[0] ?? '') && /Locality or venue \(optional\)/.test(ui.fields[1] ?? ''), JSON.stringify(ui));
+      await page.locator('[data-simple-whatsapp]').tap();
+      await page.waitForTimeout(900);
+      check('fitting enquiry, no city: blocked, nothing sent, no enquiry event', log.drafts.length === 0 && (await enquiries(page)).length === 0 && (await page.locator('#recipient-city [data-destination-error]').first().isVisible()));
+      await page.locator('#recipient-city [data-destination-select]').first().selectOption('bengaluru');
+      await page.locator('[data-quote-brief-date]').fill(DATE);
+      await page.locator('[data-quote-brief-area]').fill('Indiranagar');
+      await page.locator('[data-simple-whatsapp]').tap();
+      await page.waitForTimeout(1500);
+      const draft = log.drafts.at(-1) ?? '';
+      check('fitting enquiry, Bengaluru: draft names the design, city, decoration date and locality; nothing about delivery', /fitted to my vehicle on site/.test(draft) && new RegExp(`/products/${onSite}`).test(draft) && /Recipient city: Bengaluru/.test(draft) && /Decoration date: \w{3} \d+ \w{3} \d{4}/.test(draft) && /Locality or venue: Indiranagar/.test(draft) && !/deliver/i.test(draft) && (await enquiries(page)).length === 1, draft.replace(/\n/g, ' | ').slice(0, 320));
+      // Collection: the on-site card has the fitting enquiry and no basket button; ready-to-tie cards keep both.
+      await page.goto(`${base}/categories/car-decoration`, { waitUntil: 'networkidle' });
+      const cards = await page.$$eval('article', (articles) => articles.map((a) => ({ slug: a.querySelector('[data-journey-link]')?.getAttribute('href')?.split('/').pop(), basket: a.querySelectorAll('[data-add-to-cart]').length, enquiry: a.querySelector('[data-product-enquiry]')?.textContent.trim(), text: a.querySelector('[data-product-enquiry]')?.getAttribute('data-enquiry-text') ?? '' })).filter((c) => c.slug));
+      const site = cards.find((c) => c.slug === onSite);
+      const tie = cards.find((c) => c.slug === delivered);
+      check('collection: on-site card routes to the fitting enquiry; ready-to-tie card keeps the basket', site && site.basket === 0 && /fitting quote/i.test(site.enquiry) && /fitted to my vehicle on site/.test(site.text) && tie && tie.basket === 1 && /Enquire on WhatsApp/i.test(tie.enquiry), JSON.stringify({ site, tie }));
+      // Ready-to-tie: the existing basket and delivery enquiry.
+      await page.goto(`${base}/products/${delivered}`, { waitUntil: 'networkidle' });
+      const hasBasket = await page.locator('[data-simple-add-to-cart]').count();
+      await page.locator('[data-simple-add-to-cart]').tap();
+      await page.waitForTimeout(400);
+      const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('fresh_petals_cart') || '[]').map((i) => i.slug));
+      await page.locator('[data-simple-whatsapp]').tap();
+      await page.waitForTimeout(1500);
+      const tieDraft = log.drafts.at(-1) ?? '';
+      check('ready-to-tie: added to the basket, and its enquiry is the delivery enquiry with the city', hasBasket === 1 && saved.includes(delivered) && /New Car Rose Gajamala/.test(tieDraft) && /Recipient city: Bengaluru/.test(tieDraft) && !/fitted to my vehicle/.test(tieDraft), `${saved.join(',')} | ${tieDraft.replace(/\n/g, ' | ').slice(0, 200)}`);
+      // A basket saved before: an on-site design stays listed with its own fitting enquiry; the delivery order leaves it out.
+      await page.evaluate((slug) => {
+        const items = JSON.parse(localStorage.getItem('fresh_petals_cart') || '[]');
+        items.push({ id: 'car-legacy', productId: 'car-legacy', slug, name: 'Gerbera & Rose Ribbon Car Decoration', image: '/images/car-decoration/gerbera-rose-ribbon-car-decoration.webp', priceLabel: 'Price on WhatsApp', category: 'Car Decoration', quantity: 1 });
+        localStorage.setItem('fresh_petals_cart', JSON.stringify(items));
+      }, onSite);
+      await page.goto(`${base}/cart`, { waitUntil: 'networkidle' });
+      const listed = await page.$$eval('[data-cart-items] h2', (hs) => hs.map((h) => h.textContent.trim()));
+      const fittingButton = page.locator('[data-cart-fitting="car-legacy"]');
+      const shown = (await fittingButton.count()) === 1 && (await page.locator('[data-cart-fitting-note]').count()) === 1;
+      const before = log.drafts.length;
+      await fittingButton.tap();
+      await page.waitForTimeout(1200);
+      const basketDraft = log.drafts.length > before ? log.drafts.at(-1) : '';
+      check('saved basket: the on-site design stays listed with a fitting enquiry (city line added by the gate)', listed.some((n) => /Gerbera & Rose Ribbon/.test(n)) && listed.some((n) => /New Car Rose Gajamala/.test(n)) && shown && /fitted to my vehicle on site/.test(basketDraft) && /Recipient city: Bengaluru/.test(basketDraft), `${listed.join(' | ')} || ${basketDraft.replace(/\n/g, ' | ').slice(0, 160)}`);
+      // Only the on-site design left: the delivery order cannot be sent and says why.
+      await page.evaluate((slug) => localStorage.setItem('fresh_petals_cart', JSON.stringify(JSON.parse(localStorage.getItem('fresh_petals_cart')).filter((i) => i.slug === slug))), onSite);
+      await page.reload({ waitUntil: 'networkidle' });
+      const sentBefore = log.drafts.length;
+      await page.locator('[data-send-cart-whatsapp]').tap();
+      await page.waitForTimeout(1200);
+      const error = await page.locator('[data-cart-error], [role="alert"]').allInnerTexts().catch(() => []);
+      check('saved basket with only an on-site design: no delivery order is sent, and the page says to use the fitting enquiry', log.drafts.length === sentBefore && error.some((t) => /fits on site|fitting quote/i.test(t)), error.join(' | ').slice(0, 200));
+    } else {
+      check('car decoration not public on this build: fitting checks skipped', true);
+    }
     await ctx.close();
   }
 } finally {

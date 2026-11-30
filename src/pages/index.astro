@@ -11,8 +11,8 @@ import "../styles/home.css";
 import { indexableCategorySlugs } from "../data/collectionNavigation";
 import { HOME_LANDING } from "../data/seoLanding";
 import { getBouquetBrowse, getBouquetEdit, getBudgetShortcut, getFeaturedBouquets, responsiveImage } from "../data/atelierHome";
-import { garlandPhotoSrcset } from "../data/garlandRules";
 import imageDimensions from "../data/imageDimensions.json";
+import heroCampaignImages from "../data/heroCampaignImages.json";
 import type { Product } from "../data/productCatalog";
 import { garlandsPromoted } from "../data/launchCatalogue";
 import { bouquetRange } from "../data/catalogueRange";
@@ -72,9 +72,24 @@ const occasionPhoto = (occasion: string, ...preferred: string[]): Product | unde
   return preferred.map((slug) => publicCatalogue.find((product) => product.slug === slug && member(product))).find(Boolean)
     ?? publicCatalogue.find(member);
 };
-// Wedding garlands: a complete pair, centred (FP-G001, then FP-G008), else the first showcased design.
-const garlandDesign = ["FP-G001", "FP-G008"].map((code) => publicGarlands.find((product) => product.garland.code === code)).find(Boolean) ?? garlandShowcase[0];
-const garlandPhoto = garlandDesign?.garland.image;
+
+// Campaign art (1672×941, scripts/hero-campaign-images.mjs): the category
+// photographs the live homepage already uses, with open wall on the left for
+// the text. They illustrate a category and carry no product name or price;
+// product cards below show each design's own photograph.
+type CampaignVariants = Record<string, string>;
+type Campaign = { width: number; height: number; avif: CampaignVariants; webp: CampaignVariants; print: { avif: CampaignVariants; webp: CampaignVariants } };
+const campaigns = heroCampaignImages as unknown as Record<string, Campaign>;
+const srcsetOf = (variants: CampaignVariants) => Object.entries(variants).sort(([a], [b]) => Number(a) - Number(b)).map(([w, path]) => `${path} ${w}w`).join(", ");
+const campaignSlide = (name: string, alt: string) => {
+  const campaign = campaigns[name];
+  const widest = Object.keys(campaign.webp).map(Number).sort((a, b) => b - a)[0];
+  return {
+    image: { src: campaign.webp[String(widest)], width: campaign.width, height: campaign.height, alt },
+    picture: { avif: srcsetOf(campaign.avif), webp: srcsetOf(campaign.webp) },
+  };
+};
+const campaignPrint = (name: string) => ({ src: campaigns[name].print.webp["180"], srcset: srcsetOf(campaigns[name].print.webp) });
 
 // Photo navigation under the masthead: eight circles, each only while its
 // destination lists public products. Every photograph is a published
@@ -89,17 +104,14 @@ const photoNav: PhotoNavItem[] = [
   ...(bouquetCount ? [circle("/categories/bouquets", "Bouquets", photographed("pink-lily-wish", "rose-promise"), "center 40%")] : []),
   ...(hasOccasion("/occasions/birthday") ? [circle("/occasions/birthday", "Birthday", occasionPhoto("birthday", "colour-pop-love", "dear-sunshine"), "center 35%")] : []),
   ...(hasOccasion("/occasions/anniversary") ? [circle("/occasions/anniversary", "Anniversary", occasionPhoto("anniversary", "red-affair", "timeless-hug"), "center 35%")] : []),
-  ...(publicGarlands.length ? [{
-    href: "/categories/garlands", label: "Wedding Garlands",
-    image: garlandPhoto ? { src: garlandPhoto.path, srcset: garlandPhotoSrcset(garlandPhoto, 480) } : undefined,
-    focus: "center 30%",
-  }] : []),
-  ...(categories.has("pooja-flowers") ? [circle(POOJA_FLOWERS_LINK.href, "Pooja Flowers", photographed("jasmine-malli"))] : []),
+  // Wedding Garlands and Pooja Flowers: the category campaign art (its photo
+  // print crop), which illustrates the range; the cards below show each design.
+  ...(publicGarlands.length ? [{ href: "/categories/garlands", label: "Wedding Garlands", image: campaignPrint("hero-garlands"), focus: "center 35%" }] : []),
+  ...(categories.has("pooja-flowers") ? [{ href: POOJA_FLOWERS_LINK.href, label: "Pooja Flowers", image: campaignPrint("hero-pooja"), focus: "center 40%" }] : []),
   ...(categories.has("car-decoration") ? [circle(CAR_DECORATION_LINK.href, "Car Decoration", photographed("gerbera-rose-ribbon-car-decoration", "new-car-rose-gajamala"), "center 42%")] : []),
-  // A design the corporate page features, chosen so it does not repeat the
-  // Subscriptions flowerbox (both were pink lily boxes).
-  circle(CORPORATE_FLORAL_GIFTING_LINK.href, "Corporate Gifting", photographed("daisy-morning", "sunshine-story", "fragrance-festive-giftbox"), "center 40%"),
-  ...(categories.has("subscriptions") ? [circle("/categories/subscriptions", "Subscriptions", photographed("pink-serenity-flowerbox", "jasmine-malli-subscription"), "center 40%")] : []),
+  // The gift box the corporate page features (Subscriptions now shows the jasmine plan, so the two no longer look alike).
+  circle(CORPORATE_FLORAL_GIFTING_LINK.href, "Corporate Gifting", photographed("fragrance-festive-giftbox", "daisy-morning"), "center 40%"),
+  ...(categories.has("subscriptions") ? [circle("/categories/subscriptions", "Subscriptions", photographed("jasmine-malli-subscription"))] : []),
 ];
 
 // Hero slides: the strongest approved photograph for each, its own crop
@@ -117,23 +129,23 @@ const slideImage = (product: Product | undefined, alt: string) => {
 const slides: HeroSlide[] = [
   {
     id: "bouquets", label: "Bouquets", headline: "Fresh flowers, beautifully wrapped.", action: "Shop bouquets", href: "/categories/bouquets",
-    image: slideImage(photographed("peach-petal-promise", "pink-lily-wish") ?? featuredProducts.find(isProductPhotograph), "Peach and cream roses with daisies, wrapped in white paper"),
-    focus: "center 46%", focusMobile: "center 60%", backdrop: "#efe5db", tone: "light", scrim: 0.92, scrimMobile: 0.92,
+    ...campaignSlide("hero-bouquets", "A hand-tied bouquet of pink roses, lilies and eucalyptus in blush wrapping, on a stone table in warm light."),
+    focus: "center 40%", focusMobile: "70% center", backdrop: "#eedcce", tone: "light", scrim: 0.35, scrimMobile: 0.74,
   },
   {
     id: "garlands", label: "Wedding garlands", headline: "Garlands for the wedding day.", action: "Explore wedding garlands", href: "/categories/garlands",
-    image: garlandPhoto ? { src: garlandPhoto.path, srcset: garlandPhotoSrcset(garlandPhoto), width: garlandPhoto.width, height: garlandPhoto.height, alt: `${garlandDesign?.name ?? "Wedding garland"}, a pair` } : undefined,
-    focus: "center 38%", focusMobile: "center 30%", backdrop: "#1f3a1c", tone: "dark", scrim: 0.72, scrimMobile: 0.8,
+    ...campaignSlide("hero-garlands", "A pair of wedding garlands of white flowers with red and pink roses, draped beside a brass urn of lilies and roses."),
+    focus: "center 45%", focusMobile: "68% center", backdrop: "#f0dacd", tone: "light", scrim: 0.35, scrimMobile: 0.74,
   },
   {
     id: "pooja", label: "Pooja flowers", headline: "Fresh flowers for your pooja.", action: "Shop pooja flowers", href: POOJA_FLOWERS_LINK.href,
-    image: slideImage(photographed("jasmine-malli"), "Fresh jasmine buds"),
-    focus: "center 50%", focusMobile: "center 60%", backdrop: "#eef0e4", tone: "light", scrim: 0.9, scrimMobile: 0.94,
+    ...campaignSlide("hero-pooja", "A basket of marigolds and white flowers beside a brass lamp and pooja tray, with marigold strings on a doorway behind."),
+    focus: "center 60%", focusMobile: "68% center", backdrop: "#ebd6c8", tone: "light", scrim: 0.35, scrimMobile: 0.74,
   },
   {
     id: "car", label: "Car decoration", headline: "Flowers for your new car.", action: "Explore car decoration", href: CAR_DECORATION_LINK.href,
     image: slideImage(photographed("gerbera-rose-ribbon-car-decoration", "new-car-rose-gajamala"), "Yellow gerberas and red roses arranged on the bonnet of a maroon car"),
-    focus: "center 44%", focusMobile: "center 46%", backdrop: "#2b2222", tone: "dark", scrim: 0.8, scrimMobile: 0.86,
+    focus: "center 50%", focusMobile: "center 46%", backdrop: "#2b2222", tone: "dark", scrim: 0.8, scrimMobile: 0.86,
   },
 ].filter((slide, index) => index === 0
   || (slide.id === "garlands" && publicGarlands.length > 0)

@@ -422,7 +422,8 @@ test('basket: a saved item whose product is no longer published leaves every rea
   // The basket page's own script prunes before rendering, counting or building a draft, and explains once.
   const script = readFileSync('src/scripts/inline/cart.js', 'utf8');
   assert(/function getCartItems\(\)[\s\S]*withoutUnavailable\(parsed\)/.test(script) && /showUnavailableNotice\(\);\s*renderCart\(\);/.test(script));
-  assert(/const items = getCartItems\(\);[\s\S]*if \(items\.length === 0\) \{\s*showError\("Your cart is empty\."\);\s*return "#";/.test(script), 'an emptied basket cannot produce a draft');
+  // (On-site Car Decoration is left out of the delivery order: it has its own fitting enquiry.)
+  assert(/const allItems = getCartItems\(\);\s*const items = allItems\.filter\(\(item\) => !isOnSiteItem\(item\)\);[\s\S]*if \(items\.length === 0\) \{\s*showError\(allItems\.length \? [^\n]* : "Your cart is empty\."\);\s*return "#";/.test(script), 'an emptied basket cannot produce a draft');
   assert(/data-cart-unavailable-notice/.test(readFileSync('src/pages/cart.astro', 'utf8')));
 });
 

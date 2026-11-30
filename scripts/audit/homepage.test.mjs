@@ -35,6 +35,12 @@ test('homepage hero carousel and photo navigation', () => {
     at = found;
   }
   assert(/slug === slug && isProductPhotograph\(product\)/.test(index), 'photographs only from public products with their own photograph');
+  // Slides 1–3: the category campaign art (1672×941, already the live homepage's category imagery); car: an approved product photograph.
+  for (const name of ['hero-bouquets', 'hero-garlands', 'hero-pooja']) assert(index.includes(`...campaignSlide("${name}"`), name);
+  assert(/image: slideImage\(photographed\("gerbera-rose-ribbon-car-decoration"/.test(index));
+  assert(/<source type="image\/avif"/.test(hero) && /<source type="image\/webp"/.test(hero));
+  // Shortcuts: campaign print crops for the two categories; Subscriptions the jasmine plan's own approved photograph.
+  assert(/label: "Wedding Garlands", image: campaignPrint\("hero-garlands"\)/.test(index) && /label: "Pooja Flowers", image: campaignPrint\("hero-pooja"\)/.test(index) && /"Subscriptions", photographed\("jasmine-malli-subscription"\)/.test(index));
 
   // Photo navigation: eight circles in order, each only while its page lists products.
   const nav = ['"Bouquets"', '"Birthday"', '"Anniversary"', '"Wedding Garlands"', '"Pooja Flowers"', '"Car Decoration"', '"Corporate Gifting"', '"Subscriptions"'];

@@ -95,3 +95,23 @@ test('on-site car decoration: the product quick quote asks for the decoration da
   assert(/const quoteBrief = hasQuoteBrief\(product\.category\) \|\| onSiteBrief;/.test(options));
   assert(/onSite: quickQuote\.dataset\.quickQuote === "on-site"/.test(options));
 });
+
+test('on-site designs: one fitting enquiry, no basket; ready-to-tie designs keep the basket', () => {
+  const fitting = load('src/utils/fittingEnquiry.ts');
+  const onSite = Object.entries(load('src/data/carDecoration.ts').CAR_DECORATION_FACTS).filter(([, f]) => f.fulfilment === 'on-site').map(([slug]) => slug);
+  assert(onSite.length > 0 && onSite.every((slug) => fitting.isOnSiteFitting(slug)));
+  assert(!fitting.isOnSiteFitting('new-car-rose-gajamala') && !fitting.isOnSiteFitting('rose-promise') && !fitting.isOnSiteFitting(undefined));
+  const lines = [...fitting.fittingEnquiryLines({ name: 'X', url: 'https://example.test/products/x' })];
+  assert.deepEqual(lines, ["Hi Fresh Petals, I'd like X fitted to my vehicle on site.", 'Link: https://example.test/products/x', 'Decoration date: ', 'Locality or venue: ', 'Vehicle (model and colour): ', '', 'Please confirm whether your team can come on that date, and the price.']);
+  // The basket page's copy of the draft says the same.
+  const cart = readFileSync('src/scripts/inline/cart.js', 'utf8');
+  for (const line of lines.filter((l) => l && !l.startsWith('Hi ') && !l.startsWith('Link: '))) assert(cart.includes(JSON.stringify(line)), line);
+  assert(/fitted to my vehicle on site\./.test(cart) && /items = allItems\.filter\(\(item\) => !isOnSiteItem\(item\)\)/.test(cart) && /data-cart-fitting/.test(cart), 'basket: listed with a fitting enquiry, left out of the delivery order');
+  assert(/if \(isOnSiteFitting\(item\.slug\)\) return getCartItems\(\);/.test(readFileSync('src/utils/cart.ts', 'utf8')), 'never added to the basket');
+  const card = readFileSync('src/components/ProductCard.astro', 'utf8');
+  assert(/\{!onSite && <button\s+type="button"\s+data-add-to-cart/.test(card) && /onSite \? FITTING_ENQUIRY_LABEL/.test(card));
+  const options = readFileSync('src/components/ProductOptions.astro', 'utf8');
+  assert(/\{!onSiteBrief && \(<Fragment>/.test(options) && /data-fitting-enquiry=\{onSiteBrief \? "" : undefined\}/.test(options) && /fittingEnquiryLines\(/.test(options));
+  assert(/onSiteFittings/.test(readFileSync('src/pages/cart.astro', 'utf8')));
+  assert(/if \(isOnSiteFitting\(slug\)\) return fittingEnquiryLines/.test(readFileSync('src/utils/cityEnquiry.ts', 'utf8')));
+});
