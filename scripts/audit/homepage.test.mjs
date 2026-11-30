@@ -217,7 +217,7 @@ test('homepage rose petals: two moments, decorative, once per tab session, still
   const hero = read('src/components/home/HomeCarousel.astro');
   assert(/\{index === 0 && \(\s*<div class="hero__petals" aria-hidden="true" hidden data-hero-petals>/.test(hero), 'slide 1 only; hidden layer in the markup (still hero without scripts)');
   assert(/data-src="\/images\/petals\/petal-blush\.svg"/.test(hero) && !/<img class="hero__petal"[^>]* src=/.test(hero), 'artwork fetched only when the scene starts');
-  assert(/const HERO_KEY = "fp-petals-hero";/.test(hero) && /prefers-reduced-motion: no-preference/.test(hero) && /document\.addEventListener\("fp:petals-landing", clearPetals\)/.test(hero));
+  assert(/const HERO_KEY = "fp-petals-hero";/.test(hero) && /prefers-reduced-motion: no-preference/.test(hero) && /document\.addEventListener\("fp:petals-landing", \(\) => \{\s*landingBegun = true;\s*clearPetals\(\);/.test(hero));
   assert(/current = target;\s*clearPetals\(\);/.test(hero), 'a slide change clears the scene');
   assert(/pointer-events: none;/.test(hero) && /\.hero__petals \{\s*position: absolute;/.test(hero));
   const bouquets = read('src/components/home/RangeBouquets.astro');

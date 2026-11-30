@@ -181,7 +181,13 @@ const { slides } = Astro.props;
       }
     };
     const motionAllowed = () => window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
-    document.addEventListener("fp:petals-landing", clearPetals);
+    // Once the featured landing has begun, the hero scene does not start in
+    // this page view (it is not marked played, so a later visit can show it).
+    let landingBegun = false;
+    document.addEventListener("fp:petals-landing", () => {
+      landingBegun = true;
+      clearPetals();
+    });
 
     const box = (el: Element | null, origin: DOMRect) => {
       if (!el) return null;
@@ -254,7 +260,7 @@ const { slides } = Astro.props;
     }
 
     async function startPetals() {
-      if (!petalLayer || current !== 0 || petalAnimations.length || sessionFlag(HERO_KEY) || !motionAllowed() || document.visibilityState !== "visible") return;
+      if (!petalLayer || landingBegun || current !== 0 || petalAnimations.length || sessionFlag(HERO_KEY) || !motionAllowed() || document.visibilityState !== "visible") return;
       const paths = petalPaths();
       if (!paths) return;
       sessionFlag(HERO_KEY, true);
@@ -266,7 +272,7 @@ const { slides } = Astro.props;
         return Promise.race([img.decode().catch(() => undefined), new Promise((resolve) => window.setTimeout(resolve, 600))]);
       }));
       // Cleared while the artwork decoded (slide change, out of view, landing).
-      if (run !== petalRun || current !== 0 || !heroInView) return clearPetals();
+      if (run !== petalRun || landingBegun || current !== 0 || !heroInView) return clearPetals();
       petalLayer.style.setProperty("--petal-size", `${paths.size}px`);
       petalLayer.hidden = false;
       const [blush, cream] = petals;

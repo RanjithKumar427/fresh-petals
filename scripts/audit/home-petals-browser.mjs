@@ -151,7 +151,7 @@ try {
     const during = await page.waitForFunction(() => document.querySelector('[data-bq-petal]')?.dataset.state, null, { timeout: 4000 }).then((h) => h.jsonValue(), () => 'none');
     await page.waitForTimeout(1200);
     const state = await page.evaluate(() => ({ heroShown: !document.querySelector('[data-hero-petals]').hidden, landing: document.querySelector('[data-bq-petal]').dataset.state }));
-    check('scrolling straight past the hero: the landing still plays and settles; no hero petals', during === 'landing' && state.landing === 'settled' && !state.heroShown, `${during} → ${JSON.stringify(state)}`);
+    check('scrolling straight past the hero: the landing still plays and settles; the hero scene does not start after it', during === 'landing' && state.landing === 'settled' && !state.heroShown, `${during} → ${JSON.stringify(state)}`);
     await ctx.close();
   }
   {
