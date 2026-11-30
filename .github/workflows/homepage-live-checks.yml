@@ -1,0 +1,46 @@
+# One-off: the released homepage's browser checks against production
+# (read-only: isolated Playwright contexts; WhatsApp, analytics and the
+# basket's enquiry log are intercepted in the browser). Not merged.
+name: Homepage live checks
+
+on:
+  push:
+    branches: [audit/homepage-live-checks]
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm install --no-save --no-package-lock playwright-core@1.56.1
+      - name: Live checks
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/shots"
+          { echo '== state'; curl -fsS https://onlyfreshpetals.in/_publish/state.json; echo;
+            echo '== home-journeys-browser'; node scripts/audit/home-journeys-browser.mjs https://onlyfreshpetals.in --decoration unpublished; a=$?;
+            echo '== sitewide-browser'; node scripts/audit/sitewide-browser.mjs https://onlyfreshpetals.in; b=$?;
+            echo '== home-layout-browser'; node scripts/audit/home-layout-browser.mjs https://onlyfreshpetals.in --shots "$RUNNER_TEMP/shots" --json "$RUNNER_TEMP/shots/layout.json"; c=$?; } > "$RUNNER_TEMP/out.txt" 2>&1
+          code=$(( a > b ? a : b )); code=$(( code > c ? code : c ))
+          set -e
+          cat "$RUNNER_TEMP/out.txt"
+          conclusion=$([ $code -eq 0 ] && echo success || echo failure)
+          jq -n --arg sha "$GITHUB_SHA" --arg c "$conclusion" --arg t "$(tail -c 60000 "$RUNNER_TEMP/out.txt")" \
+            '{name:"Homepage live checks", head_sha:$sha, status:"completed", conclusion:$c, output:{title:"home-journeys + sitewide + layout on onlyfreshpetals.in", summary:($t|split("\n")|map(select(test("passed")))|join(" / ")), text:("```\n"+$t+"\n```")}}' \
+            | gh api "repos/$GITHUB_REPOSITORY/check-runs" --input - > /dev/null
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: homepage-live-screenshots
+          path: ${{ runner.temp }}/shots
