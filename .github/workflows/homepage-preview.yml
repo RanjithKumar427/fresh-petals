@@ -1,0 +1,103 @@
+# Homepage redesign preview (temporary; remove before merge). Builds the
+# Cloudflare PREVIEW Worker from a throwaway Postgres 17 database: the audit
+# fixture, plus a few garland designs made public with generated, labelled
+# stand-in photos (scripts/audit/fixture-garlands.mjs) so the garland grid can
+# be checked. No production or staging data is read or written.
+# Results: check runs "Cloudflare preview evidence", "Homepage preview checks"
+# and "Homepage preview log"; screenshots as the "homepage-screenshots" artifact.
+name: Homepage preview
+
+on:
+  push:
+    branches: [preview/petal-motion]
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency: { group: cloudflare-preview, cancel-in-progress: false }
+    services:
+      clone:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: local-audit-only, POSTGRES_DB: freshpetals_audit }
+        ports: ["55437:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      HYPERDRIVE_ORIGIN_URL: ${{ secrets.HYPERDRIVE_ORIGIN_URL }}
+      SITE_URL: https://onlyfreshpetals.in
+      GITHUB_TOKEN: ${{ github.token }}
+      WRANGLER_SEND_METRICS: "false"
+      DATABASE_URL: postgresql://postgres:local-audit-only@127.0.0.1:55437/freshpetals_audit
+      FIXTURE: data/focused-audit-2026-10-07/workspace
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm install --no-save --no-package-lock playwright-core@1.56.1
+      - name: Audit suite
+        run: |
+          exec > >(tee -a "$RUNNER_TEMP/steps.log") 2>&1
+          echo '== audit suite'
+          set +e
+          node --test scripts/audit/*.test.mjs > "$RUNNER_TEMP/suite.txt" 2>&1
+          code=$?
+          set -e
+          grep -E "^# (pass|fail|skip)" "$RUNNER_TEMP/suite.txt" || true
+          awk '/^not ok/{p=1} p&&/^ok /{p=0} p' "$RUNNER_TEMP/suite.txt" | grep -vE "^\s+at " | head -80
+          exit $code
+      - name: Fixture database and isolated build copy
+        run: |
+          exec > >(tee -a "$RUNNER_TEMP/steps.log") 2>&1
+          echo '== fixture'
+          node scripts/audit/local-fixture.mjs prepare
+          echo '== fixture garlands (stand-in photos, fixture only)'
+          node scripts/audit/fixture-garlands.mjs public "$FIXTURE/public"
+      - name: Cloudflare preview (build from the fixture database, deploy, checks)
+        run: |
+          exec > >(tee -a "$RUNNER_TEMP/steps.log") 2>&1
+          echo '== preview pipeline'
+          cd "$FIXTURE" && node scripts/cloudflare/preview-pipeline.mjs
+      - name: Homepage checks on the preview
+        if: always()
+        run: |
+          sub=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | jq -r .result.subdomain)
+          url="https://fresh-petals-preview.$sub.workers.dev"
+          set +e
+          echo '== layout (320, 360, 390, 768, 1440)' > "$RUNNER_TEMP/home.txt"
+          node scripts/audit/home-layout-browser.mjs "$url" --shots "$RUNNER_TEMP/shots" --json "$RUNNER_TEMP/shots/layout.json" >> "$RUNNER_TEMP/home.txt" 2>&1
+          layout=$?
+          echo '== journeys' >> "$RUNNER_TEMP/home.txt"
+          node scripts/audit/home-journeys-browser.mjs "$url" --decoration unpublished >> "$RUNNER_TEMP/home.txt" 2>&1
+          journeys=$?
+          echo '== sitewide browser' >> "$RUNNER_TEMP/home.txt"
+          node scripts/audit/sitewide-browser.mjs "$url" >> "$RUNNER_TEMP/home.txt" 2>&1
+          sitewide=$?
+          echo '== petals' >> "$RUNNER_TEMP/home.txt"
+          node scripts/audit/home-petals-browser.mjs "$url" >> "$RUNNER_TEMP/home.txt" 2>&1
+          petals=$?
+          set -e
+          cat "$RUNNER_TEMP/home.txt"
+          conclusion=$([ $layout -eq 0 ] && [ $journeys -eq 0 ] && [ $sitewide -eq 0 ] && [ $petals -eq 0 ] && echo success || echo failure)
+          jq -n --arg sha "$GITHUB_SHA" --arg c "$conclusion" --arg t "$(tail -c 60000 "$RUNNER_TEMP/home.txt")" \
+            '{name:"Homepage preview checks", head_sha:$sha, status:"completed", conclusion:$c, output:{title:"Homepage on the preview Worker (fixture data)", summary:($t|split("\n")|map(select(test("passed")))|join(" / ")), text:("```\n"+$t+"\n```")}}' \
+            | gh api "repos/$GITHUB_REPOSITORY/check-runs" --input - > /dev/null
+          [ "$conclusion" = success ]
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: homepage-screenshots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+      - name: Step log as a check run
+        if: always()
+        run: |
+          sed -E 's#postgres(ql)?://[^ ]+#[redacted]#g' "$RUNNER_TEMP/steps.log" | tail -c 60000 > "$RUNNER_TEMP/out.txt" || true
+          jq -n --arg sha "$GITHUB_SHA" --rawfile t "$RUNNER_TEMP/out.txt" '{name:"Homepage preview log", head_sha:$sha, status:"completed", conclusion:"neutral", output:{title:"Step log", summary:"Audit suite, fixture, seed and preview pipeline output (tail).", text:("```\n"+$t+"\n```")}}' | gh api "repos/$GITHUB_REPOSITORY/check-runs" --input - > /dev/null
