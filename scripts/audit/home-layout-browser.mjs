@@ -37,7 +37,19 @@ try {
     const m = await page.evaluate(() => {
       const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
       const first = (selector, test = () => true) => [...document.querySelectorAll(selector)].find((el) => visible(el) && test(el));
-      const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top + scrollY), bottom: Math.round(r.bottom + scrollY), left: Math.round(r.left), height: Math.round(r.height), width: Math.round(r.width) }; };
+      // Horizontal clipping counts: a tile cut off by its scrolling row or by
+      // the viewport is not "visible" just because its top is above the fold.
+      const shown = (el) => {
+        const r = el.getBoundingClientRect();
+        let left = Math.max(r.left, 0), right = Math.min(r.right, innerWidth);
+        for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+          if (getComputedStyle(a).overflowX === 'visible') continue;
+          const c = a.getBoundingClientRect();
+          left = Math.max(left, c.left); right = Math.min(right, c.right);
+        }
+        return r.width > 0 ? Math.max(0, right - left) / r.width : 0;
+      };
+      const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top + scrollY), bottom: Math.round(r.bottom + scrollY), left: Math.round(r.left), height: Math.round(r.height), width: Math.round(r.width), shownX: +shown(el).toFixed(2) }; };
       const main = document.querySelector('main') ?? document.body;
       const link = (href) => first(`main a[href="${href}"]`);
       return {
@@ -50,6 +62,8 @@ try {
         pooja: box(link('/categories/pooja-flowers')),
         heroImage: box(first('main [data-home-hero-image]')),
         firstFeatured: box(first('main [data-featured-bouquet] img')),
+        photoLinks: [...document.querySelectorAll('[data-home-photo-link]')].map((a) => ({ label: a.textContent.trim(), shownX: +shown(a).toFixed(2) })),
+        coverage: box(first('[data-home-coverage]')),
         highPriority: document.querySelectorAll('img[fetchpriority="high"]').length,
         eagerBelow: [...main.querySelectorAll('img')].filter((img) => img.getAttribute('loading') !== 'lazy' && img.getBoundingClientRect().top + scrollY > innerHeight * 1.2).length,
         sections: [...main.querySelectorAll(':scope > section, :scope > div > section')].map((section) => section.querySelector('h1, h2')?.textContent?.trim().replace(/\s+/g, ' ')).filter(Boolean),
@@ -57,10 +71,12 @@ try {
       };
     });
     const fold = vp.height;
-    m.withinFirstScreen = Object.fromEntries(['search', 'bouquets', 'garlands', 'pooja'].map((key) => [key, Boolean(m[key] && m[key].bottom <= fold)]));
+    // Within the first screen: above the fold and at least 90% visible horizontally.
+    m.withinFirstScreen = Object.fromEntries(['search', 'bouquets', 'garlands', 'pooja'].map((key) => [key, Boolean(m[key] && m[key].bottom <= fold && m[key].shownX >= 0.9)]));
+    m.photoLinksFullyShown = m.photoLinks.filter((link) => link.shownX >= 0.99).length;
     m.firstFeaturedScreens = m.firstFeatured ? +(m.firstFeatured.top / fold).toFixed(2) : null;
     report[vp.name] = m;
-    console.log(`${vp.name}: overflow ${m.scrollWidth > vp.width ? `YES (${m.scrollWidth})` : 'no'}; search ${m.search?.top ?? '—'}; bouquets ${m.bouquets?.top ?? '—'}; garlands ${m.garlands?.top ?? '—'}; pooja ${m.pooja?.top ?? '—'}; hero ${m.heroImage?.top ?? '—'}; first featured ${m.firstFeatured?.top ?? '—'} (${m.firstFeaturedScreens ?? '—'} screens); high-priority ${m.highPriority}; first screen ${JSON.stringify(m.withinFirstScreen)}`);
+    console.log(`${vp.name}: overflow ${m.scrollWidth > vp.width ? `YES (${m.scrollWidth})` : 'no'}; search ${m.search?.top ?? '—'}; bouquets ${m.bouquets?.top ?? '—'}; garlands ${m.garlands?.top ?? '—'}; pooja ${m.pooja?.top ?? '—'}; hero ${m.heroImage?.top ?? '—'}; first featured ${m.firstFeatured?.top ?? '—'} (${m.firstFeaturedScreens ?? '—'} screens); high-priority ${m.highPriority}; photo links fully shown ${m.photoLinksFullyShown}/${m.photoLinks.length}; coverage ${m.coverage?.top ?? '—'}; first screen ${JSON.stringify(m.withinFirstScreen)}`);
     if (shots && ['320', '360', '390', '768', '1440'].includes(vp.name)) {
       await page.screenshot({ path: `${shots}/home-${vp.name}-first-screen.png` });
       await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } scrollTo(0, 0); });

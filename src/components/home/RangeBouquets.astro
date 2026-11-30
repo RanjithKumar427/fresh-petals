@@ -26,10 +26,8 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
     <div class="chapter__inner">
       <header class="chapter__head">
         <h2 id="bouquets-title" class="chapter__title">Featured flower bouquets</h2>
-        <p class="chapter__lede">
-          Browse roses, lilies and mixed flowers. Open a design to see what it includes and request a quote.
-        </p>
-        <a href="/categories/bouquets" class="chapter__cta" data-all-bouquets-link>{`View all ${totalCount} ${totalCount === 1 ? "bouquet" : "bouquets"}`} <span aria-hidden="true">→</span></a>
+        <p class="chapter__lede">Roses, lilies and mixed flowers, each quoted on WhatsApp.</p>
+        <a href="/categories/bouquets" class="chapter__cta" data-all-bouquets-link>{`View all ${totalCount}`}<span class="chapter__cta-noun">{totalCount === 1 ? " bouquet" : " bouquets"}</span> <span aria-hidden="true">→</span></a>
       </header>
 
       <ul class="bq__grid">

@@ -8,7 +8,7 @@ import { siteNav, CUSTOM_ORDERS_HREF, OCCASIONS_HREF } from "../../data/navigati
 import { COLLECTIONS_LINK } from "../../data/collectionNavigation";
 import DestinationCity from "../DestinationCity.astro";
 import { menuOccasions } from "../../data/occasionJourneys";
-import { LOCATIONS_PATH, serviceCityCount } from "../../data/serviceCities";
+import { LOCATIONS_PATH } from "../../data/serviceCities";
 import { loadMenuMembership, loadPublicCatalogue } from "../../server/services/PublicCatalogue";
 import { productCatalog } from "../../data/productCatalog";
 
@@ -102,7 +102,7 @@ const isCurrent = (href: string) => path === href || (href !== "/" && path.start
 {home && (
         <a href={LOCATIONS_PATH} class="site-city site-city--bar" data-header-city aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></svg>
-          <span class="sr-only">Delivery city: </span><span data-header-city-label>Choose city</span>
+          <span class="site-city__key">Recipient city</span><span class="sr-only">:</span> <span class="site-city__value" data-header-city-label>Choose city</span>
         </a>
       )}
       <a href="/search" class="site-icon" aria-label="Search flowers">
@@ -131,14 +131,14 @@ const isCurrent = (href: string) => path === href || (href !== "/" && path.start
   <div class="site-city-row">
     <a href={LOCATIONS_PATH} class="site-city" data-header-city aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></svg>
-      <span data-header-city-chosen hidden>Delivering to</span> <strong data-header-city-label>Choose city</strong>
+      <span class="site-city__key">Recipient city:</span> <strong data-header-city-label>Choose city</strong>
       <span class="site-city__change" aria-hidden="true" data-header-city-chosen hidden>Change</span>
     </a>
   </div>
   <dialog class="city-picker" aria-labelledby="city-picker-title" data-city-picker>
     <form method="dialog" class="city-picker__body">
       <h2 id="city-picker-title" class="city-picker__title">Delivery city</h2>
-      <p class="city-picker__text">Where are the flowers going? We deliver across {serviceCityCount()} cities and confirm availability for yours on WhatsApp.</p>
+      <p class="city-picker__text">Where are the flowers going? The same city is used for every enquiry and for your basket.</p>
       <DestinationCity label="Recipient city" />
       <div class="city-picker__actions">
         <button type="submit" class="city-picker__done" value="done">Done</button>
@@ -362,9 +362,33 @@ const isCurrent = (href: string) => path === href || (href !== "/" && path.start
     max-width: 14rem;
     margin-right: 0.25rem;
   }
+  .site-city--bar {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    line-height: 1.15;
+    padding-left: 2rem;
+    position: relative;
+  }
+  .site-city--bar svg {
+    position: absolute;
+    left: 0.6rem;
+    top: 50%;
+    translate: 0 -50%;
+  }
+  .site-city__key {
+    color: var(--color-moss);
+  }
+  .site-city--bar .site-city__key {
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+  }
   .site-city--bar [data-header-city-label] {
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
+    font-weight: 600;
   }
   .site-city-row {
     background: var(--color-ivory);

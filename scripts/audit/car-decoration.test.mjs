@@ -85,3 +85,13 @@ test('car decoration: category page, sections, safety and the city-gated enquiry
   const nav = load('src/data/navigation.ts');
   assert(nav.siteNav([]).find((item) => item.label === 'Shop Flowers').links.some((l) => l.href === car.CAR_DECORATION_PATH));
 });
+
+test('on-site car decoration: the product quick quote asks for the decoration date and locality or venue', () => {
+  const brief = load('src/utils/quoteBrief.ts');
+  assert.deepEqual([...brief.quoteBriefLines({ onSite: true })], ['Decoration date: ', 'Locality or venue: ']);
+  assert.deepEqual([...brief.quoteBriefLines({ date: '2026-12-05', area: 'Indiranagar', onSite: true })], ['Decoration date: Sat 5 Dec 2026', 'Locality or venue: Indiranagar']);
+  const options = readFileSync('src/components/ProductOptions.astro', 'utf8');
+  assert(/const onSiteBrief = carDecorationFacts\(product\.slug\)\?\.fulfilment === "on-site";/.test(options));
+  assert(/const quoteBrief = hasQuoteBrief\(product\.category\) \|\| onSiteBrief;/.test(options));
+  assert(/onSite: quickQuote\.dataset\.quickQuote === "on-site"/.test(options));
+});

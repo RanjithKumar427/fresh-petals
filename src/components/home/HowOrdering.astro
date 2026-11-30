@@ -1,18 +1,22 @@
 ---
 // Ordering and help, the homepage's one explanation of the process: choose a
-// design, share the city and timing, confirm the quote on WhatsApp. The
-// delivery facts and payment wording appear once here (coverage from the
-// owner-confirmed city list, src/data/serviceCities.ts; nothing is paid on
-// this website), with the delivery, FAQ, refunds and contact links and the
+// design, add the recipient city (required) and, if known, a preferred date
+// and locality or pincode — the fields of the product page's quick quote
+// (src/components/ProductOptions.astro, src/utils/quoteBrief.ts) — then
+// confirm the quote on WhatsApp. Coverage is stated once, under the hero
+// (HomeCoverage.astro); this section carries the payment wording (nothing is
+// paid on this website), the delivery, FAQ, refunds and contact links and the
 // focused questions (src/data/seoLanding.ts HOME_FAQS, plain <details>, so
 // they work without JavaScript). No delivery speed, fee, rating or
 // testimonial is stated: none is verified.
 import { HOME_FAQS, HOME_LANDING } from "../../data/seoLanding";
 import { LOCATIONS_PATH } from "../../data/serviceCities";
+import { QUOTE_BRIEF_AREA_LABEL, QUOTE_BRIEF_DATE_LABEL } from "../../utils/quoteBrief";
+import { COLLECTIONS_LINK } from "../../data/collectionNavigation";
 
 const steps = [
   { title: "Choose a design", text: "Open a bouquet, note a garland’s design code, or pick pooja flowers. Several items can go in your basket." },
-  { title: "Share the city and timing", text: "Send it on WhatsApp from the product page or your basket, with the recipient city, date and address. This is an enquiry, not an order." },
+  { title: "Add the recipient city", text: `Choose the recipient city (required). Add a ${QUOTE_BRIEF_DATE_LABEL.toLowerCase()} and ${QUOTE_BRIEF_AREA_LABEL.toLowerCase()} if you have them, then send the enquiry on WhatsApp from the product page or your basket. No name, phone number or full address is needed yet. This is an enquiry, not an order.` },
   { title: "Confirm the quote on WhatsApp", text: "We confirm availability, any change to the flowers and the full price including delivery. When you accept, we share the payment details." },
 ];
 ---
@@ -48,7 +52,7 @@ const steps = [
 
     <aside class="ordering__facts" aria-label="Delivery and help">
       <h3 class="ordering__facts-title">Delivery</h3>
-      <p data-home-coverage>{HOME_LANDING.intro[0]}</p>
+      <p>{HOME_LANDING.intro[1]}</p>
       <ul class="ordering__links">
         <li><a href={LOCATIONS_PATH}>Delivery cities</a></li>
         <li><a href="/shipping">Delivery and charges</a></li>
@@ -56,7 +60,7 @@ const steps = [
         <li><a href="/refunds">Refunds and changes</a></li>
         <li><a href="/contact">Contact us</a></li>
       </ul>
-      <a class="ordering__basket" href="/cart" data-journey-basket>Go to your basket</a>
+      <a class="ordering__basket" href={COLLECTIONS_LINK.href} data-browse-href={COLLECTIONS_LINK.href} data-journey-basket>Browse collections</a>
     </aside>
   </div>
 </section>
@@ -66,7 +70,10 @@ const steps = [
   const link = document.querySelector<HTMLAnchorElement>("[data-journey-basket]");
   const update = () => {
     const count = getCartCount();
-    if (link) link.textContent = count > 0 ? `Review your basket (${count})` : "Go to your basket";
+    if (!link) return;
+    // Empty basket: a browse action. Items in it: review them.
+    link.textContent = count > 0 ? `Review your basket (${count})` : "Browse collections";
+    link.href = count > 0 ? "/cart" : link.dataset.browseHref ?? "/collections";
   };
   update();
   window.addEventListener("fresh-petals-cart-updated", update);

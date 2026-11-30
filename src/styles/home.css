@@ -128,8 +128,41 @@
   .chapter__cta { grid-area: cta; }
 }
 
-/* 01 bouquets: the ivory page. */
+/* 01 bouquets: the ivory page. The first range after the hero, so its
+   header is compact on phones and tablets: title and "View all" on one row,
+   one short line under them, so the first design appears sooner. */
 .chapter--bouquets { background: var(--color-ivory); }
+@media (max-width: 899px) {
+  .chapter--bouquets { padding-top: 1.6rem; }
+  .chapter--bouquets .chapter__head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title cta" "lede lede";
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .chapter--bouquets .chapter__title { grid-area: title; font-size: clamp(1.5rem, 1.2rem + 1.6vw, 2.2rem); }
+  .chapter--bouquets .chapter__lede { grid-area: lede; font-size: 0.875rem; line-height: 1.5; }
+  .chapter--bouquets .chapter__cta {
+    grid-area: cta;
+    justify-self: end;
+    min-height: 44px;
+    padding: 0 0.95rem;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+}
+/* Very narrow phones: "View all 30 →" (the noun stays for screen readers). */
+@media (max-width: 419px) {
+  .chapter--bouquets .chapter__cta-noun {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 
 /* 02 garlands: the deep green of a mandap backdrop, so the white and red
    garland photographs stand out. */

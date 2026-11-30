@@ -6,10 +6,12 @@
 // and their photographs load lazily, so without scripts the page opens on
 // slide 1 and nothing else.
 //
-// The catalogue has no wide-format photography (the originals are square or
-// portrait, at most 1254 px), so on wider screens the photograph sits to the
-// right and fades into a backdrop sampled from its own edge; on phones it
-// fills the slide below the text.
+// Every photograph covers the slide edge to edge, cropped per slide for wide
+// screens and phones (`focus`, `focusMobile`). The text sits over it; where
+// a photograph needs it, a scrim in the slide's own backdrop colour (sampled
+// from the photograph) keeps the text legible, at a strength set per slide.
+// The approved originals are square or portrait and at most 1254 px wide, so
+// on wide screens they are enlarged to fill the width.
 //
 // Controls: previous / next, four labelled slide selectors and touch swipe.
 // Inactive slides are `hidden`, so their links leave the tab order and the
@@ -30,6 +32,9 @@ export type HeroSlide = {
   backdrop: string;
   /** Text colour: ink on light photographs, ivory on dark ones. */
   tone: "light" | "dark";
+  /** Scrim strength behind the text, 0 (none) to 1, on wide screens / phones. */
+  scrim?: number;
+  scrimMobile?: number;
 };
 
 interface Props {
@@ -48,7 +53,7 @@ const { slides } = Astro.props;
           role="group"
           aria-roledescription="slide"
           aria-label={`${index + 1} of ${slides.length}: ${slide.label}`}
-          style={`--backdrop: ${slide.backdrop}; --focus: ${slide.focus ?? "center"}; --focus-m: ${slide.focusMobile ?? slide.focus ?? "center"}`}
+          style={`--backdrop: ${slide.backdrop}; --focus: ${slide.focus ?? "center"}; --focus-m: ${slide.focusMobile ?? slide.focus ?? "center"}; --scrim: ${Math.round((slide.scrim ?? 0.7) * 100)}%; --scrim-m: ${Math.round((slide.scrimMobile ?? slide.scrim ?? 0.7) * 100)}%`}
           hidden={index > 0}
           data-hero-slide={slide.id}
         >
@@ -57,7 +62,7 @@ const { slides } = Astro.props;
               class="hero__img"
               src={slide.image.src}
               srcset={slide.image.srcset}
-              sizes="(min-width: 760px) 62vw, 100vw"
+              sizes="100vw"
               width={slide.image.width}
               height={slide.image.height}
               alt={slide.image.alt}
@@ -67,6 +72,7 @@ const { slides } = Astro.props;
               data-home-hero-image={index === 0 ? "" : undefined}
             />
           )}
+          <div class="hero__scrim" aria-hidden="true"></div>
           <div class="hero__copy">
             <Heading class="hero__title fp-serif">{slide.headline}</Heading>
             <a href={slide.href} class="hero__action" data-home-shop={index === 0 ? "" : undefined} data-hero-action>
@@ -182,9 +188,7 @@ const { slides } = Astro.props;
     position: relative;
     overflow: hidden;
     /* One height for every slide, so changing slide never moves the page. */
-    display: flex;
-    flex-direction: column;
-    height: clamp(460px, 130vw, 580px);
+    height: clamp(420px, 118vw, 540px);
     background: var(--backdrop);
     color: #1f3b31;
   }
@@ -208,28 +212,35 @@ const { slides } = Astro.props;
     }
   }
 
-  /* Phones: the text on the backdrop at the top; the photograph fills the
-     rest of the slide, its top edge fading in under the last line of text. */
+  /* The photograph, edge to edge. */
   .hero__img {
-    order: 2;
-    flex: 1 1 auto;
-    min-height: 0;
+    position: absolute;
+    inset: 0;
     width: 100%;
-    margin-top: -40px;
+    height: 100%;
     object-fit: cover;
     object-position: var(--focus-m);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 64px);
-    mask-image: linear-gradient(to bottom, transparent 0, #000 64px);
+  }
+  /* Phones: text at the top, over a scrim that fades down into the photo. */
+  .hero__scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--backdrop) var(--scrim-m), transparent) 0,
+      color-mix(in srgb, var(--backdrop) calc(var(--scrim-m) * 0.82), transparent) 40%,
+      transparent 66%
+    );
+    pointer-events: none;
   }
   .hero__copy {
-    order: 1;
-    z-index: 1;
     position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.9rem;
-    padding: 1.25rem 16px 0.25rem;
+    gap: 0.85rem;
+    padding: 1.2rem 16px 0;
   }
   .hero__title {
     margin: 0;
@@ -272,11 +283,18 @@ const { slides } = Astro.props;
   .hero__slide--light .hero__action:focus-visible {
     outline-color: #1f3b31;
   }
+  /* The 2-hour link sits lowest, over the photograph on phones: its own
+     panel in the slide's backdrop keeps it legible on any crop. */
   .hero__express {
     display: flex;
     flex-direction: column;
-    margin: 0;
-    font-size: 0.875rem;
+    margin: -0.2rem 0 0;
+    padding: 0 0.75rem 0.5rem;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--backdrop) 88%, transparent);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    font-size: 0.8125rem;
     line-height: 1.35;
   }
   .hero__express a {
@@ -285,11 +303,9 @@ const { slides } = Astro.props;
     min-height: 44px;
     color: inherit;
     font-size: 0.95rem;
+    font-weight: 500;
     text-decoration: underline;
     text-underline-offset: 0.22em;
-  }
-  .hero__express span {
-    opacity: 0.85;
   }
 
   /* Controls: one pill over the bottom of the slide, legible on any photograph. */
@@ -302,7 +318,7 @@ const { slides } = Astro.props;
     display: none;
     align-items: center;
     border-radius: 999px;
-    background: rgb(251 248 241 / 0.9);
+    background: rgb(251 248 241 / 0.92);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     box-shadow: 0 6px 20px -10px rgb(20 30 25 / 0.45);
@@ -365,23 +381,21 @@ const { slides } = Astro.props;
     }
   }
 
-  /* Wider screens: text on the left over the extended backdrop, the
-     photograph on the right, fading in from its left edge. */
+  /* Wider screens: text on the left, the scrim fading to the right. */
   @media (min-width: 760px) {
     .hero__slide {
-      display: block;
-      height: clamp(440px, 40vw, 580px);
+      height: clamp(440px, 38vw, 560px);
     }
     .hero__img {
-      position: absolute;
-      top: 0;
-      right: 0;
-      height: 100%;
-      margin: 0;
-      width: 56%;
       object-position: var(--focus);
-      -webkit-mask-image: linear-gradient(to right, transparent 0, rgb(0 0 0 / 0.6) 14%, #000 30%);
-      mask-image: linear-gradient(to right, transparent 0, rgb(0 0 0 / 0.6) 14%, #000 30%);
+    }
+    .hero__scrim {
+      background: linear-gradient(
+        to right,
+        color-mix(in srgb, var(--backdrop) var(--scrim), transparent) 0,
+        color-mix(in srgb, var(--backdrop) calc(var(--scrim) * 0.85), transparent) 36%,
+        transparent 64%
+      );
     }
     .hero__copy {
       justify-content: center;
@@ -395,15 +409,15 @@ const { slides } = Astro.props;
       max-width: 12ch;
       font-size: clamp(2.6rem, 5.2vw, 4.6rem);
     }
-  }
-  @media (min-width: 1000px) {
-    .hero__img {
-      width: min(64%, 900px);
-    }
     .hero__express {
       position: absolute;
       left: clamp(32px, 6vw, 96px);
       bottom: 1.1rem;
+      margin: 0;
+      padding: 0;
+      background: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
     .hero__controls {
       left: auto;

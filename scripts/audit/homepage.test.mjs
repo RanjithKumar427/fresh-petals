@@ -48,10 +48,28 @@ test('homepage hero carousel and photo navigation', () => {
   assert(/FIRST_OCCASIONS = \["\/occasions\/birthday", "\/occasions\/anniversary", "\/occasions\/wedding", "\/occasions\/housewarming"\]/.test(index));
 });
 
+test('homepage coverage, more services, FAQ and footer routes', () => {
+  const coverage = read('src/components/home/HomeCoverage.astro');
+  assert(/service cities across India/.test(coverage) && /confirmed on WhatsApp/.test(coverage) && /on-site work/.test(coverage) && !/2-hour|two-hour/i.test(coverage.slice(coverage.indexOf('---', 3))), 'national coverage, stated once, kept apart from the Bengaluru 2-hour offer');
+  const ordering = read('src/components/home/HowOrdering.astro');
+  assert(!/data-home-coverage/.test(ordering), 'coverage is not repeated in the ordering section');
+  const index = read('src/pages/index.astro');
+  assert(index.indexOf('<HomeCoverage') > index.indexOf('<HomeCarousel') && index.indexOf('<HomeCoverage') < index.indexOf('<RangeBouquets'));
+  assert(index.indexOf('<HomeMoreServices') > index.indexOf('<RangeGarlands') && index.indexOf('<HomeMoreServices') < index.indexOf('<HowOrdering'));
+  for (const title of ['"Pooja Flowers"', '"Car Decoration"', '"Corporate Gifting"', '"Flower Subscriptions"', '"Fresh Flower Decoration"']) assert(index.includes(`title: ${title}`), title);
+  assert(/\.\.\.\(decorationPublished \? \[\{ href: "\/categories\/events", title: "Fresh Flower Decoration"/.test(index), 'décor only while published');
+  const landing = load('src/data/seoLanding.ts');
+  const today = landing.HOME_FAQS.find((faq) => /today/.test(faq.question));
+  assert.equal(today.link.href, '/locations/bengaluru#two-hour-delivery');
+  assert(/eligible/i.test(today.link.label) && /confirmed on WhatsApp/.test(today.answer));
+  const footer = read('src/components/atelier/SiteFooter.astro');
+  assert(/\{ label: "Browse flower designs", href: ALL_FLOWERS_LINK\.href \},\s*\{ label: "Browse collections", href: COLLECTIONS_LINK\.href \}/.test(footer));
+});
+
 test('homepage masthead: three links, city selector reflecting the stored choice, search, saved and basket', () => {
   const header = read('src/components/atelier/SiteHeader.astro');
   assert(/\{ label: "All collections", href: COLLECTIONS_LINK\.href \},\s*\{ label: "Occasions", href: OCCASIONS_HREF \},\s*\{ label: "Custom orders", href: CUSTOM_ORDERS_HREF \}/.test(header));
-  assert(/data-header-city/.test(header) && /cityName\(getDestination\(\)\)/.test(header) && /DESTINATION_UPDATED_EVENT, applyDestination/.test(header));
+  assert(/Recipient city/.test(header) && /data-header-city/.test(header) && /cityName\(getDestination\(\)\)/.test(header) && /DESTINATION_UPDATED_EVENT, applyDestination/.test(header));
   assert(/<DestinationCity label="Recipient city" \/>/.test(header) && /href=\{LOCATIONS_PATH\} class="site-city/.test(header), 'the same selector; a link to the city list without scripts');
   assert(/href="\/saved"/.test(header) && /data-mobile-menu-open/.test(header));
 });
@@ -64,7 +82,11 @@ test('homepage cards: one View bouquet action per bouquet, garland photos and co
   assert(/gl__grid/.test(garlands) && !/overflow-x: auto/.test(garlands), 'a grid, not a scrolling row');
   assert(/data-garland-code>\{design\.code\}/.test(garlands) && /loading="lazy"/.test(garlands));
   const ordering = read('src/components/home/HowOrdering.astro');
-  for (const step of ['Choose a design', 'Share the city and timing', 'Confirm the quote on WhatsApp']) assert(ordering.includes(step), step);
+  for (const step of ['Choose a design', 'Add the recipient city', 'Confirm the quote on WhatsApp']) assert(ordering.includes(step), step);
+  // The steps name the quick quote's own fields: recipient city (required), preferred date, locality or pincode; no address yet.
+  assert(/Choose the recipient city \(required\)\. Add a \$\{QUOTE_BRIEF_DATE_LABEL\.toLowerCase\(\)\} and \$\{QUOTE_BRIEF_AREA_LABEL\.toLowerCase\(\)\}/.test(ordering) && /No name, phone number or full address is needed yet/.test(ordering));
+  // Basket action: browse when empty, review when it holds items.
+  assert(/count > 0 \? `Review your basket \(\$\{count\}\)` : "Browse collections"/.test(ordering) && /link\.href = count > 0 \? "\/cart"/.test(ordering));
   for (const href of ['/shipping', '/faqs', '/refunds', '/contact']) assert(ordering.includes(`href="${href}"`), href);
   const markup = ordering.slice(ordering.indexOf('---', 3));
   assert(!/testimonial|\brated\b|★/i.test(markup), 'no testimonial or rating: none is verified');

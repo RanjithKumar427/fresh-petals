@@ -4,7 +4,11 @@
 // Read-only. Every WhatsApp and Google Analytics request is intercepted and
 // answered locally, so no message and no analytics event leaves the browser;
 // the enquiry event the page would send is read from window.fpTrack instead.
-// Covers: the photo links, hero slides and primary links with JavaScript off;
+// Covers: the photo links, hero slides, recipient-city control, coverage
+// line, specialist links, FAQ and footer routes with JavaScript off;
+// garland codes and counts; the basket action (browse / review); the
+// on-site car enquiry (decoration date, locality or venue); the last photo
+// tile by touch and keyboard;
 // home → bouquet → quick quote (blocked without a city, then the unsent draft
 // after choosing one); home → garland; search; basket; home → Bengaluru
 // 2-hour details; keyboard focus, carousel controls, tab order and stable
@@ -64,10 +68,24 @@ try {
     const h1 = await page.$$eval('main h1', (els) => els.map((el) => el.textContent.trim()));
     check('one H1, on slide 1', h1.length === 1 && h1[0] === 'Fresh flowers, beautifully wrapped.', h1.join(' | '));
     const city = await page.locator('[data-header-city]:visible').first().getAttribute('href');
-    check('no JS: the city control is a link to the city list', city === '/locations', city ?? '');
+    const cityText = (await page.locator('[data-header-city]:visible').first().innerText()).replace(/\s+/g, ' ').trim();
+    check('no JS: "Recipient city" control is a link to the city list', city === '/locations' && /^Recipient city:? Choose city/.test(cityText), `${city} | ${cityText}`);
+    const coverage = await page.$$eval('[data-home-coverage]', (els) => els.map((el) => el.textContent.replace(/\s+/g, ' ').trim()));
+    const coverageAll = await page.evaluate(() => (document.querySelector('main').textContent.match(/service cities/g) ?? []).length);
+    check('no JS: coverage stated once under the hero, apart from the 2-hour offer', coverage.length === 1 && /\d+ service cities across India/.test(coverage[0]) && /confirmed on WhatsApp/.test(coverage[0]) && !/2-hour/.test(coverage[0]) && coverageAll === 1, coverage[0]);
+    const more = await page.$$eval('[data-home-more-link]', (as) => as.map((a) => [a.querySelector('.more__name').textContent.replace(/→/, '').trim(), a.getAttribute('href')]));
+    const moreCodes = await Promise.all(more.map(async ([, href]) => (await ctx.request.get(`${base}${href}`)).status()));
+    const moreExpected = ['Pooja Flowers', 'Car Decoration', 'Corporate Gifting', 'Flower Subscriptions'];
+    check('no JS: "More from Fresh Petals" explains the specialist pages, each 200', moreExpected.every((title) => more.some(([t]) => t === title)) && moreCodes.every((code) => code === 200), more.map((m) => m.join(' → ')).join(' | '));
+    const faq = await page.$eval('#ordering details:has(summary:text-matches("today", "i")) a', (a) => [a.getAttribute('href'), a.textContent.trim()]).catch(() => null);
+    check('FAQ "today" links to the qualified Bengaluru 2-hour offer', faq?.[0] === '/locations/bengaluru#two-hour-delivery' && /eligible/i.test(faq?.[1] ?? ''), JSON.stringify(faq));
+    const footer = await page.$$eval('footer a', (as) => as.map((a) => [a.textContent.trim(), a.getAttribute('href')]));
+    check('footer: "Browse flower designs" and "Browse collections"', footer.some(([t, h]) => t === 'Browse flower designs' && h === '/categories/all-flowers') && footer.some(([t, h]) => t === 'Browse collections' && h === '/collections'));
+    const basketAction = await page.$eval('[data-journey-basket]', (a) => [a.textContent.trim(), a.getAttribute('href')]);
+    check('no JS: ordering section offers a browse action', basketAction[0] === 'Browse collections' && basketAction[1] === '/collections', basketAction.join(' → '));
     if (decorationArg) {
-      const decor = await page.$$eval('a[href="/categories/events"]', (as) => as.length);
-      check(`no JS: no Fresh Flower Decoration shortcut on the homepage (décor ${decorationArg}); it stays in All collections`, decor === 0, String(decor));
+      const decor = await page.$$eval('main a[href="/categories/events"]', (as) => as.map((a) => a.hasAttribute('data-home-more-link')));
+      check(`no JS: Fresh Flower Decoration ${decorationArg === 'published' ? 'listed once, under More from Fresh Petals' : 'not linked'} (décor ${decorationArg})`, decorationArg === 'published' ? decor.length === 1 && decor[0] : decor.length === 0, JSON.stringify(decor));
     }
     const header = await page.$$eval('header a[href="/search"], header a[href="/cart"], header [data-mobile-menu-open]', (els) => els.map((el) => el.getAttribute('href') ?? 'menu'));
     check('no JS: header search, basket and menu present', ['/search', '/cart', 'menu'].every((x) => header.includes(x)), header.join(' | '));
@@ -106,6 +124,18 @@ try {
     await page.waitForTimeout(1500);
     const draft = log.drafts.at(-1) ?? '';
     check('quick quote, Bengaluru: unsent draft names the product, link, city and date', new RegExp(`/products/${slug}`).test(draft) && /Recipient city: Bengaluru/.test(draft) && /Preferred delivery date: \S/.test(draft) && (await enquiries(page)).length === 1, draft.replace(/\n/g, ' | ').slice(0, 300));
+    // On-site car decoration: the same gate, with the decoration date and the locality or venue.
+    const car = 'gerbera-rose-ribbon-car-decoration';
+    if ((await ctx.request.get(`${base}/products/${car}`)).status() === 200) {
+      await page.goto(`${base}/products/${car}`, { waitUntil: 'networkidle' });
+      const labels = await page.$$eval('[data-quick-quote] label', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()));
+      await page.locator('[data-quote-brief-date]').fill(DATE);
+      await page.locator('[data-quote-brief-area]').fill('Indiranagar');
+      await page.locator('[data-simple-whatsapp]').tap();
+      await page.waitForTimeout(1500);
+      const carDraft = log.drafts.at(-1) ?? '';
+      check('on-site car enquiry: draft carries the city, decoration date and locality', /Gerbera & Rose Ribbon Car Decoration/.test(carDraft) && /Recipient city: Bengaluru/.test(carDraft) && /Decoration date: \w{3} \d+ \w{3} \d{4}/.test(carDraft) && /Locality or venue: Indiranagar/.test(carDraft), `${labels.join(' | ')} || ${carDraft.replace(/\n/g, ' | ').slice(0, 300)}`);
+    }
     await ctx.close();
   }
 
@@ -121,6 +151,16 @@ try {
       const size = await garland.locator('[data-garland-code]').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
       const distinct = await page.$$eval('[data-featured-garland]', (els) => new Set(els.map((el) => el.querySelector('img')?.getAttribute('src'))).size === els.length);
       check('home: garland cards show readable codes and distinct photos', /^FP-G\d+$/.test(code) && size >= 12 && distinct, `${code} at ${size}px`);
+      const cards = await page.$$eval('[data-featured-garland]', (els) => els.map((el) => [el.getAttribute('data-featured-garland'), el.querySelector('[data-garland-code]').textContent.trim()]));
+      const pages = await Promise.all(cards.map(async ([slug]) => (await ctx.request.get(`${base}/products/${slug}`)).text()));
+      const codesMatch = cards.every(([, cardCode], i) => new RegExp(`>${cardCode}<`).test(pages[i]));
+      const seeAll = (await page.locator('[data-all-garlands-link]').innerText()).match(/\d+/)?.[0];
+      // The garland sitemap lists every public design (the garland page also links a generic event-garlands enquiry).
+      const sitemap = await (await ctx.request.get(`${base}/sitemap-garlands.xml`)).text();
+      const listed = new Set([...sitemap.matchAll(/\/products\/([^<"#?]+)/g)].map((m) => m[1])).size;
+      const listing = await (await ctx.request.get(`${base}/categories/garlands`)).text();
+      const onList = cards.every(([slug]) => listing.includes(`/products/${slug}`));
+      check('home: garland codes match their design pages; cards are on the garland list; "See all" count matches the public designs', codesMatch && onList && Number(seeAll) === listed, `${cards.map((c) => c[1]).join(' ')} | see all ${seeAll}, public designs ${listed}`);
       await garland.locator('img').scrollIntoViewIfNeeded();
       await garland.locator("img").tap({ force: true });
       await page.waitForURL(new RegExp(`/products/${slug}/?$`));
@@ -135,6 +175,14 @@ try {
     await page.waitForURL(/\/search\/?$/);
     check('home → search: the search page opens with a search field', (await page.locator('input[type="search"], input[name="q"]').count()) > 0);
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    const featuredSlug = await page.locator('[data-featured-bouquet]').first().getAttribute('data-featured-bouquet');
+    const browse = await page.$eval('[data-journey-basket]', (a) => [a.textContent.trim(), a.getAttribute('href')]);
+    await page.goto(`${base}/products/${featuredSlug}`, { waitUntil: 'networkidle' });
+    await page.locator('[data-simple-add-to-cart]').tap();
+    await page.waitForTimeout(500);
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    const review = await page.$eval('[data-journey-basket]', (a) => [a.textContent.trim(), a.getAttribute('href')]);
+    check('ordering section: browse with an empty basket, review once it holds a design', browse[0] === 'Browse collections' && browse[1] === '/collections' && /^Review your basket \(1\)$/.test(review[0]) && review[1] === '/cart', `${browse.join(' → ')} | ${review.join(' → ')}`);
     await page.locator('header a[href="/cart"]').tap();
     await page.waitForURL(/\/cart\/?$/);
     check('home → basket: the basket page opens', (await page.locator('main').count()) === 1);
@@ -216,6 +264,22 @@ try {
     const partial = await page.$$eval('[data-home-photo-link]', (as) => as.some((a) => { const r = a.getBoundingClientRect(); return r.left < window.innerWidth && r.right > window.innerWidth; }));
     const labels = await page.$$eval('.pnav__label', (els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
     check('photo row: a partial next tile as a scroll cue; labels at least 12px', partial && labels.every((size) => size >= 12), `${labels.join(',')}`);
+    // The last tile: reachable by touch (swipe the row to its end, then tap) and by keyboard.
+    const lastHref = await page.locator('[data-home-photo-link]').last().getAttribute('href');
+    await page.$eval('[data-home-photo-nav] ul', (ul) => ul.scrollTo({ left: ul.scrollWidth, behavior: 'instant' }));
+    const lastBox = await page.locator('[data-home-photo-link]').last().boundingBox();
+    const lastShown = lastBox && lastBox.x >= 0 && lastBox.x + lastBox.width <= 320;
+    await page.touchscreen.tap(lastBox.x + lastBox.width / 2, lastBox.y + lastBox.height / 2);
+    await page.waitForURL(new RegExp(`${lastHref}/?$`));
+    check('photo row: the last tile scrolls fully into view and opens by touch', lastShown, `${lastHref} at x ${Math.round(lastBox.x)}–${Math.round(lastBox.x + lastBox.width)}`);
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    await page.locator('[data-home-photo-link]').nth(-2).focus();
+    await page.keyboard.press('Tab');
+    const keyed = await page.evaluate(() => { const a = document.activeElement; const r = a.getBoundingClientRect(); return { href: a.getAttribute('href'), left: Math.round(r.left), right: Math.round(r.right) }; });
+    check('photo row: Tab reaches the last tile and scrolls it into view', keyed.href === lastHref && keyed.left >= 0 && keyed.right <= 320, JSON.stringify(keyed));
+    await page.keyboard.press('Enter');
+    await page.waitForURL(new RegExp(`${lastHref}/?$`));
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     const label = page.locator('[data-header-city]:visible [data-header-city-label]').first();
     const before = (await label.innerText()).trim();
     await page.locator('[data-header-city]:visible').first().tap();

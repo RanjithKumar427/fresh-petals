@@ -5,6 +5,8 @@ import HomePhotoNav, { type PhotoNavItem } from "../components/home/HomePhotoNav
 import RangeBouquets from "../components/home/RangeBouquets.astro";
 import RangeGarlands from "../components/home/RangeGarlands.astro";
 import HowOrdering from "../components/home/HowOrdering.astro";
+import HomeCoverage from "../components/home/HomeCoverage.astro";
+import HomeMoreServices, { type ServiceLink } from "../components/home/HomeMoreServices.astro";
 import "../styles/home.css";
 import { indexableCategorySlugs } from "../data/collectionNavigation";
 import { HOME_LANDING } from "../data/seoLanding";
@@ -85,7 +87,7 @@ const circle = (href: string, label: string, product: Product | undefined, focus
 };
 const photoNav: PhotoNavItem[] = [
   ...(bouquetCount ? [circle("/categories/bouquets", "Bouquets", photographed("pink-lily-wish", "rose-promise"), "center 40%")] : []),
-  ...(hasOccasion("/occasions/birthday") ? [circle("/occasions/birthday", "Birthday", occasionPhoto("birthday", "dear-sunshine", "colour-pop-love"), "center 35%")] : []),
+  ...(hasOccasion("/occasions/birthday") ? [circle("/occasions/birthday", "Birthday", occasionPhoto("birthday", "colour-pop-love", "dear-sunshine"), "center 35%")] : []),
   ...(hasOccasion("/occasions/anniversary") ? [circle("/occasions/anniversary", "Anniversary", occasionPhoto("anniversary", "red-affair", "timeless-hug"), "center 35%")] : []),
   ...(publicGarlands.length ? [{
     href: "/categories/garlands", label: "Wedding Garlands",
@@ -94,7 +96,9 @@ const photoNav: PhotoNavItem[] = [
   }] : []),
   ...(categories.has("pooja-flowers") ? [circle(POOJA_FLOWERS_LINK.href, "Pooja Flowers", photographed("jasmine-malli"))] : []),
   ...(categories.has("car-decoration") ? [circle(CAR_DECORATION_LINK.href, "Car Decoration", photographed("gerbera-rose-ribbon-car-decoration", "new-car-rose-gajamala"), "center 42%")] : []),
-  circle(CORPORATE_FLORAL_GIFTING_LINK.href, "Corporate Gifting", photographed("fragrance-festive-giftbox"), "center 40%"),
+  // A design the corporate page features, chosen so it does not repeat the
+  // Subscriptions flowerbox (both were pink lily boxes).
+  circle(CORPORATE_FLORAL_GIFTING_LINK.href, "Corporate Gifting", photographed("daisy-morning", "sunshine-story", "fragrance-festive-giftbox"), "center 40%"),
   ...(categories.has("subscriptions") ? [circle("/categories/subscriptions", "Subscriptions", photographed("pink-serenity-flowerbox", "jasmine-malli-subscription"), "center 40%")] : []),
 ];
 
@@ -112,27 +116,39 @@ const slides: HeroSlide[] = [
   {
     id: "bouquets", label: "Bouquets", headline: "Fresh flowers, beautifully wrapped.", action: "Shop bouquets", href: "/categories/bouquets",
     image: slideImage(photographed("peach-petal-promise", "pink-lily-wish") ?? featuredProducts.find(isProductPhotograph), "Peach and cream roses with daisies, wrapped in white paper"),
-    focus: "center 45%", focusMobile: "center 62%", backdrop: "#e4d7cc", tone: "light",
+    focus: "center 46%", focusMobile: "center 60%", backdrop: "#efe5db", tone: "light", scrim: 0.92, scrimMobile: 0.92,
   },
   {
     id: "garlands", label: "Wedding garlands", headline: "Garlands for the wedding day.", action: "Explore wedding garlands", href: "/categories/garlands",
     image: garlandPhoto ? { src: garlandPhoto.path, srcset: garlandPhotoSrcset(garlandPhoto), width: garlandPhoto.width, height: garlandPhoto.height, alt: `${garlandDesign?.name ?? "Wedding garland"}, a pair` } : undefined,
-    focus: "center 40%", focusMobile: "center 30%", backdrop: "#26401f", tone: "dark",
+    focus: "center 38%", focusMobile: "center 30%", backdrop: "#1f3a1c", tone: "dark", scrim: 0.72, scrimMobile: 0.8,
   },
   {
     id: "pooja", label: "Pooja flowers", headline: "Fresh flowers for your pooja.", action: "Shop pooja flowers", href: POOJA_FLOWERS_LINK.href,
     image: slideImage(photographed("jasmine-malli"), "Fresh jasmine buds"),
-    focus: "center 50%", focusMobile: "center 60%", backdrop: "#dfe5cf", tone: "light",
+    focus: "center 50%", focusMobile: "center 60%", backdrop: "#eef0e4", tone: "light", scrim: 0.9, scrimMobile: 0.94,
   },
   {
     id: "car", label: "Car decoration", headline: "Flowers for your new car.", action: "Explore car decoration", href: CAR_DECORATION_LINK.href,
     image: slideImage(photographed("gerbera-rose-ribbon-car-decoration", "new-car-rose-gajamala"), "Yellow gerberas and red roses arranged on the bonnet of a maroon car"),
-    focus: "center 38%", focusMobile: "center 40%", backdrop: "#3b3434", tone: "dark",
+    focus: "center 44%", focusMobile: "center 46%", backdrop: "#2b2222", tone: "dark", scrim: 0.8, scrimMobile: 0.86,
   },
 ].filter((slide, index) => index === 0
   || (slide.id === "garlands" && publicGarlands.length > 0)
   || (slide.id === "pooja" && categories.has("pooja-flowers"))
   || (slide.id === "car" && categories.has("car-decoration"))) as HeroSlide[];
+
+// Compact links under the featured ranges: what each specialist page offers,
+// from that page's own copy; each while its page is public. Fresh Flower
+// Decoration (/categories/events) only while a décor design is published.
+const decorationPublished = publicCatalogue.some((product) => product.category === "Flower Decoration");
+const moreServices: ServiceLink[] = [
+  ...(categories.has("pooja-flowers") ? [{ href: POOJA_FLOWERS_LINK.href, title: "Pooja Flowers", text: "Flowers and jasmine for daily pooja, festivals and temple offerings, priced on the day’s flower market." }] : []),
+  ...(categories.has("car-decoration") ? [{ href: CAR_DECORATION_LINK.href, title: "Car Decoration", text: "Gajamala for a new car or bike, vehicle pooja and wedding cars: delivered ready to tie, or fitted on site where we can reach." }] : []),
+  { href: CORPORATE_FLORAL_GIFTING_LINK.href, title: "Corporate Gifting", text: "Flowers for employee recognition, client gifts and company celebrations, quoted for your date and quantity." },
+  ...(categories.has("subscriptions") ? [{ href: "/categories/subscriptions", title: "Flower Subscriptions", text: "Regular fresh flowers for homes; delivery days, your city and the price are confirmed on WhatsApp." }] : []),
+  ...(decorationPublished ? [{ href: "/categories/events", title: "Fresh Flower Decoration", text: "Doorways, entrance frames, pooja frames and tables, set up by our team in Bengaluru." }] : []),
+];
 
 // Gifts by occasion, after the featured bouquets: four occasions with public products, then all occasions.
 const FIRST_OCCASIONS = ["/occasions/birthday", "/occasions/anniversary", "/occasions/wedding", "/occasions/housewarming"];
@@ -159,6 +175,7 @@ const homeJsonLd = [organizationNode(Astro.site), websiteNode(Astro.site)];
   <main class="home">
     <HomePhotoNav items={photoNav} />
     <HomeCarousel slides={slides} />
+    <HomeCoverage />
     <RangeBouquets products={featuredProducts} totalCount={bouquetCount} browse={getBouquetBrowse()} budget={budget} />
     {occasions.length > 0 && (
       <section class="home-occasions" aria-labelledby="home-occasion-title">
@@ -176,6 +193,7 @@ const homeJsonLd = [organizationNode(Astro.site), websiteNode(Astro.site)];
       </section>
     )}
     {publicGarlands.length > 0 && <RangeGarlands designs={garlandShowcase} totalCount={publicGarlands.length} collections={garlandLinks} />}
+    <HomeMoreServices links={moreServices} />
     <HowOrdering />
   </main>
 </BaseLayout>
