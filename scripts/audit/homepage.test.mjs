@@ -219,9 +219,13 @@ test('homepage rose petals: two moments, decorative, once per tab session, still
   assert(/data-src="\/images\/petals\/petal-blush\.svg"/.test(hero) && !/<img class="hero__petal"[^>]* src=/.test(hero), 'artwork fetched only when the scene starts');
   assert(/const HERO_KEY = "fp-petals-hero";/.test(hero) && /prefers-reduced-motion: no-preference/.test(hero) && /document\.addEventListener\("fp:petals-landing", \(\) => \{\s*landingBegun = true;\s*clearPetals\(\);/.test(hero));
   assert(/current = target;\s*clearPetals\(\);/.test(hero), 'a slide change clears the scene');
+  const start = hero.slice(hero.indexOf('async function startPetals()'), hero.indexOf('const heroImage ='));
+  assert(/if \(!petalLayer \|\| petalPending \|\|/.test(start) && /petalPending = true;/.test(start) && /finally \{\s*petalPending = false;/.test(start), 'one run in flight while the artwork decodes');
+  assert(start.indexOf('sessionFlag(HERO_KEY, true)') > start.indexOf('await Promise.all') && start.indexOf('sessionFlag(HERO_KEY, true)') < start.indexOf('.animate('), 'marked played only as playback begins, after decoding');
   assert(/pointer-events: none;/.test(hero) && /\.hero__petals \{\s*position: absolute;/.test(hero));
   const bouquets = read('src/components/home/RangeBouquets.astro');
   assert(/<span class="bq-petal" aria-hidden="true" data-bq-petal>/.test(bouquets) && /src="\/images\/petals\/petal-blush\.svg" alt=""/.test(bouquets));
+  assert(/const CLEAR = 12;/.test(bouquets) && /overlaps\(p, l, CLEAR\)/.test(bouquets) && /\.bq-petal__shadow/.test(bouquets), 'settled petal: turned artwork and shadow measured, 12px clear of View all, else not shown');
   assert(/const LANDING_KEY = "fp-petals-landing";/.test(bouquets) && /new CustomEvent\("fp:petals-landing"\)/.test(bouquets) && /duration: 900/.test(bouquets));
   const css = read('src/styles/home.css');
   assert(/html\.motion \.bq-petal:not\(\[data-state="landing"\]\):not\(\[data-state="settled"\]\)/.test(css), 'hidden from first paint only while a landing is still due');

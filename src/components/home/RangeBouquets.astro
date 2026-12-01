@@ -19,7 +19,8 @@ interface Props {
 const { products, totalCount, browse = [], budget = null } = Astro.props;
 const imageSizes = "(min-width: 1440px) 300px, (min-width: 1024px) 22vw, 46vw";
 // The settled petal beside "View all" (desktop: the cream space to its
-// right; phones: the padding just above the heading and link). Rendered at
+// right; phones and tablets: the cream padding above the heading row, left of
+// the link and clear of it). Rendered at
 // rest, so JavaScript-off, reduced-motion and repeat views show it as a still
 // detail; on a first visit with motion allowed it is hidden from first paint
 // (html.motion) and glides in once when the heading is first approached.
@@ -119,17 +120,26 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
       return set;
     }
   };
+  // Room for the settled petal, measured on the turned artwork and its
+  // contact shadow: at least 12px clear of "View all" on every side, clear of
+  // the heading and the line under it, and inside the section's padding box.
+  // Where it does not fit, the decoration is not shown at that width.
+  const CLEAR = 12;
   const roomy = () => {
     const link = document.querySelector("[data-all-bouquets-link]");
     const head = petal?.parentElement;
-    if (!petal || !link || !head) return false;
-    const p = petal.getBoundingClientRect();
+    const img = petal?.querySelector(".bq-petal__img");
+    const shade = petal?.querySelector(".bq-petal__shadow");
+    if (!petal || !link || !head || !img || !shade) return false;
+    const a = img.getBoundingClientRect();
+    const s = shade.getBoundingClientRect();
+    const p = { left: Math.min(a.left, s.left), right: Math.max(a.right, s.right), top: Math.min(a.top, s.top), bottom: Math.max(a.bottom, s.bottom) };
     const l = link.getBoundingClientRect();
     const section = head.closest("section")!.getBoundingClientRect();
-    const title = heading!.getBoundingClientRect();
-    // Clear of the link and the heading, and inside the section.
-    const overlaps = (a: DOMRect, b: DOMRect) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-    return p.width > 0 && !overlaps(p, l) && !overlaps(p, title) && p.top >= section.top + 2 && p.right <= section.right - 4;
+    const blocks = [heading!, head.querySelector(".chapter__lede")].filter(Boolean).map((el) => el!.getBoundingClientRect());
+    type Box = { left: number; right: number; top: number; bottom: number };
+    const overlaps = (x: Box, y: Box, gap = 0) => x.left < y.right + gap && x.right > y.left - gap && x.top < y.bottom + gap && x.bottom > y.top - gap;
+    return a.width > 0 && !overlaps(p, l, CLEAR) && !blocks.some((b) => overlaps(p, b)) && p.top >= section.top + 2 && p.left >= section.left + 4 && p.right <= section.right - 4;
   };
   if (petal && heading) {
     const motion = window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
@@ -158,11 +168,18 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
         const img = petal.querySelector<HTMLElement>(".bq-petal__img")!;
         const shadow = petal.querySelector<HTMLElement>(".bq-petal__shadow")!;
         const rest = getComputedStyle(img).transform;
+        // Glides in from the side away from "View all" (from the upper right on
+        // desktop; along the padding from the left on phones), never across it.
+        const link = document.querySelector("[data-all-bouquets-link]")!.getBoundingClientRect();
+        const box = petal.getBoundingClientRect();
+        const fromLeft = box.right <= link.left;
+        const turn = fromLeft ? -84 : -64;
+        const path = fromLeft ? [[-58, -9], [-42, -8], [6, -3], [-1, -1]] : [[46, -58], [30, -40], [-7, -12], [2, -2]];
         const glide = img.animate([
-          { offset: 0, opacity: 0, transform: `translate(46px, -58px) rotate(-150deg) scale(1.08)` },
-          { offset: 0.2, opacity: 1, transform: `translate(30px, -40px) rotate(-120deg) scale(1.06)`, easing: "cubic-bezier(.4,0,.6,1)" },
-          { offset: 0.55, transform: `translate(-7px, -12px) rotate(-82deg) scale(1.02)`, easing: "cubic-bezier(.35,0,.4,1)" },
-          { offset: 0.82, transform: `translate(2px, -2px) rotate(-66deg) scale(1)`, easing: "cubic-bezier(.3,0,.3,1)" },
+          { offset: 0, opacity: 0, transform: `translate(${path[0][0]}px, ${path[0][1]}px) rotate(${turn - 86}deg) scale(1.08)` },
+          { offset: 0.2, opacity: 1, transform: `translate(${path[1][0]}px, ${path[1][1]}px) rotate(${turn - 56}deg) scale(1.06)`, easing: "cubic-bezier(.4,0,.6,1)" },
+          { offset: 0.55, transform: `translate(${path[2][0]}px, ${path[2][1]}px) rotate(${turn - 18}deg) scale(1.02)`, easing: "cubic-bezier(.35,0,.4,1)" },
+          { offset: 0.82, transform: `translate(${path[3][0]}px, ${path[3][1]}px) rotate(${turn - 2}deg) scale(1)`, easing: "cubic-bezier(.3,0,.3,1)" },
           { offset: 1, opacity: 1, transform: rest },
         ], { duration: 900, fill: "backwards" });
         shadow.animate([
