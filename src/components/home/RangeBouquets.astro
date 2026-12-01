@@ -18,6 +18,12 @@ interface Props {
 }
 const { products, totalCount, browse = [], budget = null } = Astro.props;
 const imageSizes = "(min-width: 1440px) 300px, (min-width: 1024px) 22vw, 46vw";
+// The settled petal beside "View all" (desktop: the cream space to its
+// right; phones and tablets: the cream padding above the heading row, left of
+// the link and clear of it). Rendered at
+// rest, so JavaScript-off, reduced-motion and repeat views show it as a still
+// detail; on a first visit with motion allowed it is hidden from first paint
+// (html.motion) and glides in once when the heading is first approached.
 const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0, 3).map((type) => type.toLowerCase()).join(" · ");
 ---
 
@@ -28,6 +34,10 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
         <h2 id="bouquets-title" class="chapter__title">Featured flower bouquets</h2>
         <p class="chapter__lede">Roses, lilies and mixed flowers, each quoted on WhatsApp.</p>
         <a href="/categories/bouquets" class="chapter__cta" data-all-bouquets-link>{`View all ${totalCount}`}<span class="chapter__cta-noun">{totalCount === 1 ? " bouquet" : " bouquets"}</span> <span aria-hidden="true">→</span></a>
+        <span class="bq-petal" aria-hidden="true" data-bq-petal>
+          <span class="bq-petal__shadow"></span>
+          <img class="bq-petal__img" src="/images/petals/petal-blush.svg" alt="" width="100" height="112" loading="lazy" decoding="async" />
+        </span>
       </header>
 
       <ul class="bq__grid">
@@ -91,3 +101,113 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
     .bq__view { align-self: flex-start; }
   }
 </style>
+
+<script>
+  // Featured landing (once per tab session): on the first approach to the
+  // heading, a small petal glides to its resting place over about 0.9 s and
+  // a faint contact shadow appears as it settles. Marked played when it
+  // starts; it also clears the hero petals. Works however the shopper got
+  // here (including scrolling straight past the hero). Where the anchor has
+  // too little clear space, the petal is not shown at that width.
+  const LANDING_KEY = "fp-petals-landing";
+  const petal = document.querySelector<HTMLElement>("[data-bq-petal]");
+  const heading = document.getElementById("bouquets-title");
+  const played = (set = false) => {
+    try {
+      if (set) sessionStorage.setItem(LANDING_KEY, "1");
+      return sessionStorage.getItem(LANDING_KEY) === "1";
+    } catch {
+      return set;
+    }
+  };
+  // Room for the settled petal, measured on the turned artwork and its
+  // contact shadow: at least 12px clear of "View all" on every side, clear of
+  // the heading and the line under it, and inside the section's padding box.
+  // Where it does not fit, the decoration is not shown at that width.
+  const CLEAR = 12;
+  const roomy = () => {
+    const link = document.querySelector("[data-all-bouquets-link]");
+    const head = petal?.parentElement;
+    const img = petal?.querySelector(".bq-petal__img");
+    const shade = petal?.querySelector(".bq-petal__shadow");
+    if (!petal || !link || !head || !img || !shade) return false;
+    const a = img.getBoundingClientRect();
+    const s = shade.getBoundingClientRect();
+    const p = { left: Math.min(a.left, s.left), right: Math.max(a.right, s.right), top: Math.min(a.top, s.top), bottom: Math.max(a.bottom, s.bottom) };
+    const l = link.getBoundingClientRect();
+    const section = head.closest("section")!.getBoundingClientRect();
+    const blocks = [heading!, head.querySelector(".chapter__lede")].filter(Boolean).map((el) => el!.getBoundingClientRect());
+    type Box = { left: number; right: number; top: number; bottom: number };
+    const overlaps = (x: Box, y: Box, gap = 0) => x.left < y.right + gap && x.right > y.left - gap && x.top < y.bottom + gap && x.bottom > y.top - gap;
+    return a.width > 0 && !overlaps(p, l, CLEAR) && !blocks.some((b) => overlaps(p, b)) && p.top >= section.top + 2 && p.left >= section.left + 4 && p.right <= section.right - 4;
+  };
+  if (petal && heading) {
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+    if (!roomy()) petal.dataset.state = "none";
+    else if (!motion || played() || !("IntersectionObserver" in window) || !("animate" in Element.prototype)) petal.dataset.state = "settled";
+    else {
+      const observer = new IntersectionObserver((entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry.isIntersecting) {
+          // Already scrolled past (a jump or a fast scroll): settle in place.
+          if (entry.boundingClientRect.top < 0) {
+            observer.disconnect();
+            petal.dataset.state = "settled";
+          }
+          return;
+        }
+        observer.disconnect();
+        window.removeEventListener("scroll", onScroll);
+        if (played()) {
+          petal.dataset.state = "settled";
+          return;
+        }
+        played(true);
+        document.dispatchEvent(new CustomEvent("fp:petals-landing"));
+        petal.dataset.state = "landing";
+        const img = petal.querySelector<HTMLElement>(".bq-petal__img")!;
+        const shadow = petal.querySelector<HTMLElement>(".bq-petal__shadow")!;
+        const rest = getComputedStyle(img).transform;
+        // Glides in from the side away from "View all" (from the upper right on
+        // desktop; along the padding from the left on phones), never across it.
+        const link = document.querySelector("[data-all-bouquets-link]")!.getBoundingClientRect();
+        const box = petal.getBoundingClientRect();
+        const fromLeft = box.right <= link.left;
+        const turn = fromLeft ? -84 : -64;
+        const path = fromLeft ? [[-58, -9], [-42, -8], [6, -3], [-1, -1]] : [[46, -58], [30, -40], [-7, -12], [2, -2]];
+        const glide = img.animate([
+          { offset: 0, opacity: 0, transform: `translate(${path[0][0]}px, ${path[0][1]}px) rotate(${turn - 86}deg) scale(1.08)` },
+          { offset: 0.2, opacity: 1, transform: `translate(${path[1][0]}px, ${path[1][1]}px) rotate(${turn - 56}deg) scale(1.06)`, easing: "cubic-bezier(.4,0,.6,1)" },
+          { offset: 0.55, transform: `translate(${path[2][0]}px, ${path[2][1]}px) rotate(${turn - 18}deg) scale(1.02)`, easing: "cubic-bezier(.35,0,.4,1)" },
+          { offset: 0.82, transform: `translate(${path[3][0]}px, ${path[3][1]}px) rotate(${turn - 2}deg) scale(1)`, easing: "cubic-bezier(.3,0,.3,1)" },
+          { offset: 1, opacity: 1, transform: rest },
+        ], { duration: 900, fill: "backwards" });
+        shadow.animate([
+          { offset: 0, opacity: 0, transform: "scale(.45)" },
+          { offset: 0.6, opacity: 0.2, transform: "scale(.7)" },
+          { offset: 1, opacity: 1, transform: "scale(1)" },
+        ], { duration: 900, easing: "cubic-bezier(.3,0,.3,1)", fill: "backwards" });
+        glide.finished.then(() => (petal.dataset.state = "settled"), () => (petal.dataset.state = "settled"));
+      }, { rootMargin: "0px 0px -12% 0px" });
+      observer.observe(heading);
+      // A jump from above the heading to below it never intersects it, so
+      // the observer is silent: settle in place instead.
+      const passed = () => {
+        if (petal.dataset.state || heading.getBoundingClientRect().bottom >= 0) return;
+        observer.disconnect();
+        petal.dataset.state = "settled";
+        window.removeEventListener("scroll", onScroll);
+      };
+      let pending = false;
+      const onScroll = () => {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(() => {
+          pending = false;
+          passed();
+        });
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+    }
+  }
+</script>
