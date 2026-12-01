@@ -39,20 +39,44 @@ const sceneState = (page) => page.evaluate(() => {
   const f = document.querySelector('[data-hero-scene-front]');
   const haze = document.querySelector('[data-hero-haze]');
   const cs = getComputedStyle(haze);
-  return { state: h.dataset.state ?? 'idle', reason: h.dataset.reason ?? null, shown: !h.hidden || !f.hidden, behind: Number(h.dataset.behind ?? -1), front: Number(h.dataset.front ?? -1), haze: cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.02, played: sessionStorage.getItem('fp-hero-entrance'), slide: [...document.querySelectorAll('[data-hero-slide]')].findIndex((s) => !s.hidden) };
+  // Visible on screen (not inside a hidden slide, not faded out).
+  const hazeShown = haze.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && Number(cs.opacity) > 0.02;
+  return { state: h.dataset.state ?? 'idle', reason: h.dataset.reason ?? null, shown: !h.hidden || !f.hidden, behind: Number(h.dataset.behind ?? -1), front: Number(h.dataset.front ?? -1), haze: hazeShown, played: sessionStorage.getItem('fp-hero-entrance'), slide: [...document.querySelectorAll('[data-hero-slide]')].findIndex((s) => !s.hidden) };
 });
+// A fresh context and page with the entrance playing. A slow load can skip the
+// entrance (the static hero, by design); then one retry in a new context.
+async function playing(viewport) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const ctx = await context(viewport);
+    const page = await ctx.newPage();
+    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+    if (await waitScene(page)) return { ctx, page, attempt };
+    console.log(`  (entrance skipped on a slow load at ${viewport.width}; retrying)`);
+    await ctx.close();
+  }
+  throw new Error('the entrance did not start in three fresh loads');
+}
 const waitScene = (page, timeout = 8000) => page.waitForFunction(() => document.querySelector('[data-hero-scene]')?.dataset.state === 'playing', null, { timeout, polling: 16 }).then(() => true, () => false);
 const waitEnded = (page, timeout = 8000) => page.waitForFunction(() => document.querySelector('[data-hero-scene]')?.dataset.state === 'ended', null, { timeout, polling: 30 }).then(() => true, () => false);
 
 try {
   // 1. The whole entrance at each width.
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 640 }]) {
-    const ctx = await context(viewport);
-    const page = await ctx.newPage();
-    // First paint: the haze is set before any script of the page runs.
-    await page.goto(`${base}/`, { waitUntil: 'commit' });
-    const firstPaint = await page.waitForFunction(() => document.querySelector('[data-hero-haze]'), null, { timeout: 8000, polling: 'raf' }).then(() => page.evaluate(() => ({ intro: document.documentElement.classList.contains('hero-intro'), haze: getComputedStyle(document.querySelector('[data-hero-haze]')).display })));
-    const started = await waitScene(page);
+    let ctx;
+    let page;
+    let firstPaint;
+    let started = false;
+    // A slow load can skip the entrance (static hero, by design): up to three fresh loads.
+    for (let attempt = 0; attempt < 3 && !started; attempt++) {
+      if (ctx) await ctx.close();
+      ctx = await context(viewport);
+      page = await ctx.newPage();
+      // First paint: the haze is set before any script of the page runs.
+      await page.goto(`${base}/`, { waitUntil: 'commit' });
+      firstPaint = await page.waitForFunction(() => document.querySelector('[data-hero-haze]'), null, { timeout: 8000, polling: 'raf' }).then(() => page.evaluate(() => ({ intro: document.documentElement.classList.contains('hero-intro'), haze: getComputedStyle(document.querySelector('[data-hero-haze]')).display })));
+      started = await waitScene(page);
+      if (!started) console.log(`  (entrance skipped on a slow load at ${viewport.width}; retrying)`);
+    }
     const t0 = Date.now();
     const playing = await sceneState(page);
     const ended = await waitEnded(page, 7000);
@@ -70,10 +94,7 @@ try {
   // 2. During playback: the links, the controls, keyboard and swipe all work.
   for (const [name, selector, target] of [['Shop bouquets', '[data-home-shop]', /\/categories\/bouquets\/?$/], ['Bengaluru 2-hour link', '[data-home-bengaluru]', /\/locations\/bengaluru\/?$/]]) {
     for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
-      const ctx = await context(viewport);
-      const page = await ctx.newPage();
-      await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-      await waitScene(page);
+      const { ctx, page } = await playing(viewport);
       await page.waitForTimeout(500);
       const onTop = await page.$eval(selector, (el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
       await Promise.all([page.waitForURL((u) => target.test(u.pathname), { timeout: 8000 }).catch(() => {}), page.click(selector)]);
@@ -82,10 +103,7 @@ try {
     }
   }
   {
-    const ctx = await context({ width: 1440, height: 900 });
-    const page = await ctx.newPage();
-    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await waitScene(page);
+    const { ctx, page } = await playing({ width: 1440, height: 900 });
     await page.waitForTimeout(600);
     await page.click('[data-hero-next]');
     await page.waitForTimeout(400);
@@ -94,10 +112,7 @@ try {
     await ctx.close();
   }
   {
-    const ctx = await context({ width: 1440, height: 900 });
-    const page = await ctx.newPage();
-    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await waitScene(page);
+    const { ctx, page } = await playing({ width: 1440, height: 900 });
     const focus = [];
     for (let i = 0; i < 40 && focus.length < 3; i++) {
       await page.keyboard.press('Tab');
@@ -111,10 +126,7 @@ try {
     await ctx.close();
   }
   {
-    const ctx = await context({ width: 390, height: 844 });
-    const page = await ctx.newPage();
-    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await waitScene(page);
+    const { ctx, page } = await playing({ width: 390, height: 844 });
     await page.waitForTimeout(500);
     const cdp = await ctx.newCDPSession(page);
     const y = await page.$eval('[data-hero-slide]', (el) => { const r = el.getBoundingClientRect(); return r.top + r.height * 0.72; });
@@ -129,10 +141,7 @@ try {
 
   // 3. A quick scroll and a hidden tab end it cleanly; it does not restart.
   {
-    const ctx = await context({ width: 390, height: 844 });
-    const page = await ctx.newPage();
-    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await waitScene(page);
+    const { ctx, page } = await playing({ width: 390, height: 844 });
     await page.waitForTimeout(700);
     await page.mouse.wheel(0, 900);
     await page.waitForTimeout(450);
@@ -144,10 +153,7 @@ try {
     await ctx.close();
   }
   {
-    const ctx = await context({ width: 1440, height: 900 });
-    const page = await ctx.newPage();
-    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await waitScene(page);
+    const { ctx, page } = await playing({ width: 1440, height: 900 });
     await page.waitForTimeout(500);
     await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
     await page.waitForTimeout(400);
@@ -185,10 +191,7 @@ try {
 
   // 3. Leaving view clears the scene; the featured landing glides in once and settles.
   {
-    const ctx = await context({ width: 390, height: 844 });
-    const page = await ctx.newPage();
-    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await waitScene(page);
+    const { ctx, page } = await playing({ width: 390, height: 844 });
     await page.waitForTimeout(400);
     const hiddenBefore = await page.$eval('[data-bq-petal]', (e) => getComputedStyle(e).visibility);
     await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; const y = document.getElementById('bouquets').getBoundingClientRect().top + scrollY - innerHeight * 0.55; scrollTo({ top: y, behavior: 'instant' }); });
@@ -220,10 +223,7 @@ try {
     await ctx.close();
   }
   {
-    const ctx = await context({ width: 1440, height: 900 });
-    const page = await ctx.newPage();
-    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await waitScene(page);
+    const { ctx, page } = await playing({ width: 1440, height: 900 });
     await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); });
     await page.waitForTimeout(400);
     const state = await page.evaluate(() => ({ hero: !document.querySelector('[data-hero-scene]').hidden, reason: document.querySelector('[data-hero-scene]').dataset.reason, landing: document.querySelector('[data-bq-petal]').dataset.state }));

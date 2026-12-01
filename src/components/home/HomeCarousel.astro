@@ -213,9 +213,10 @@ const { slides } = Astro.props;
 
     async function startScene() {
       if (scene || scenePending || !sceneHost || !sceneCanvas || !frontHost || !frontCanvas || !heroImage || !eligible()) return;
-      // The haze is at full strength for its first ~2.4 s (CSS); the renderer
-      // must take over before then, or the hero simply clears and stays still.
-      const deadline = 2200;
+      // The haze is at full strength for its first ~3.2 s (CSS); the renderer
+      // must take over before then (by 3 s from navigation), or the hero
+      // simply clears and stays still.
+      const deadline = 3000;
       scenePending = true;
       try {
         // Clear of the headline's lines (not its whole box), both links and the controls.
@@ -494,7 +495,7 @@ const { slides } = Astro.props;
   }
   :global(html.hero-intro) .hero__haze {
     display: block;
-    animation: hero-haze-clear 0.9s ease 2.4s forwards;
+    animation: hero-haze-clear 0.9s ease 3.2s forwards;
   }
   :global(html.hero-intro.hero-intro-done) .hero__haze {
     animation: hero-haze-clear 0.35s ease forwards;
