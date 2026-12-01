@@ -78,11 +78,16 @@ const { slides } = Astro.props;
             />
             </picture>
           )}
+          {index === 0 && (
+            <div class="hero__scene" aria-hidden="true" hidden data-hero-scene>
+              <canvas class="hero__canvas"></canvas>
+            </div>
+          )}
+          {index === 0 && <div class="hero__haze" aria-hidden="true" data-hero-haze></div>}
           <div class="hero__scrim" aria-hidden="true"></div>
           {index === 0 && (
-            <div class="hero__petals" aria-hidden="true" hidden data-hero-petals>
-              <img class="hero__petal" alt="" width="100" height="112" decoding="async" data-src="/images/petals/petal-blush.svg" data-petal="blush" />
-              <img class="hero__petal" alt="" width="100" height="112" decoding="async" data-src="/images/petals/petal-cream.svg" data-petal="cream" />
+            <div class="hero__scene hero__scene--front" aria-hidden="true" hidden data-hero-scene-front>
+              <canvas class="hero__canvas"></canvas>
             </div>
           )}
           <div class="hero__copy">
@@ -144,36 +149,35 @@ const { slides } = Astro.props;
       window.setTimeout(() => slides[target].classList.remove("is-entering"), 500);
       dots.forEach((dot, index) => (index === target ? dot.setAttribute("aria-current", "true") : dot.removeAttribute("aria-current")));
       current = target;
-      clearPetals();
+      endScene("slide");
     };
 
-    // Rose-petal drift (slide 1 only, once per tab session): a blush petal
-    // drifts in from the right, turns nearly edge-on, falls and arcs back out
-    // above the controls; on wide screens a smaller cream petal follows a
-    // shallower path. Starts once the bouquet photograph has loaded and the
-    // slide is mostly in view, and is marked played only when playback
-    // begins; cleared on a slide change, when the hero leaves view, or when
-    // the featured landing begins (a run cleared while its artwork was still
-    // decoding has not played, so it can start on the next eligible view). The path is built
-    // from the measured headline, actions and controls, so it never crosses
-    // them; where a width leaves too little room, the hero stays still.
-    // Transforms and opacity only, on a layer outside layout and the
-    // accessibility tree (no pointer events). Reduced motion: no petals.
-    const HERO_KEY = "fp-petals-hero";
-    const petalLayer = slides[0].querySelector<HTMLElement>("[data-hero-petals]");
-    let petalAnimations: Animation[] = [];
-    let petalTimer = 0;
-    let petalRun = 0;
-    let heroInView = false;
-    let petalObserver: IntersectionObserver | null = null;
-    function clearPetals() {
-      petalRun += 1;
-      window.clearTimeout(petalTimer);
-      if (sessionFlag(HERO_KEY)) petalObserver?.disconnect();
-      petalAnimations.forEach((animation) => animation.cancel());
-      petalAnimations = [];
-      if (petalLayer) petalLayer.hidden = true;
-    }
+    // Entrance (slide 1 only, once per tab session): the bouquet through a
+    // light warm haze with petals already in the air, a diagonal breeze that
+    // clears it, settling into the still hero by about 4.5 s (renderer in
+    // src/scripts/heroEntrance.ts, loaded only when it is going to play).
+    // The first-paint haze is CSS (html.hero-intro, set before paint by
+    // src/scripts/inline/page-flags.js), so the arrival needs no script; the
+    // renderer takes it over on its first frame, and if the renderer cannot
+    // start in time the haze clears on its own and the hero stays still.
+    // Never with reduced motion or without JavaScript. Ends (with a short
+    // fade) on a slide change, a scroll away from the hero, the tab being
+    // hidden, the featured landing beginning or a resize; marked played when
+    // its first frame is drawn. The headline and both links sit above it and
+    // work throughout; the scene has no pointer events.
+    const SCENE_KEY = "fp-hero-entrance";
+    const html = document.documentElement;
+    const sceneHost = slides[0].querySelector<HTMLElement>("[data-hero-scene]");
+    const sceneCanvas = sceneHost?.querySelector("canvas") ?? null;
+    // In-front petals on a second canvas above the scrim (still under the copy
+    // and the controls), so they keep their colour where the scrim is strong.
+    const frontHost = slides[0].querySelector<HTMLElement>("[data-hero-scene-front]");
+    const frontCanvas = frontHost?.querySelector("canvas") ?? null;
+    const heroImage = slides[0].querySelector<HTMLImageElement>("img");
+    type SceneHandle = { end(reason: "slide" | "scroll" | "hidden" | "landing" | "resize"): void };
+    let scene: SceneHandle | null = null;
+    let scenePending = false;
+    let sceneDone = false;
     const sessionFlag = (key: string, set = false) => {
       try {
         if (set) sessionStorage.setItem(key, "1");
@@ -183,237 +187,107 @@ const { slides } = Astro.props;
       }
     };
     const motionAllowed = () => window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
-    // Once the featured landing has begun, the hero scene does not start in
-    // this page view (it is not marked played, so a later visit can show it).
+    // The first-paint haze goes (fading) once the scene will not play or has ended.
+    const clearHaze = () => {
+      html.classList.add("hero-intro-done");
+    };
+    const endScene = (reason: "slide" | "scroll" | "hidden" | "landing" | "resize") => {
+      sceneDone = true;
+      scene?.end(reason);
+      scene = null;
+      clearHaze();
+    };
+    // Once the featured landing has begun, the hero scene ends (or never starts).
     let landingBegun = false;
     document.addEventListener("fp:petals-landing", () => {
       landingBegun = true;
-      clearPetals();
+      endScene("landing");
     });
-
-    const box = (el: Element | null, origin: DOMRect) => {
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      return { left: r.left - origin.left, right: r.right - origin.left, top: r.top - origin.top, bottom: r.bottom - origin.top };
+    const heroBox = () => slides[0].getBoundingClientRect();
+    const inView = () => {
+      const r = heroBox();
+      return r.top > -r.height * 0.25 && r.bottom > 0 && r.top < window.innerHeight;
     };
-    // Where a point of the bouquet photograph lands on screen: the slide's
-    // image is object-fit: cover with a per-breakpoint object-position, so the
-    // path is described in photo coordinates (0–1) and follows the bouquet at
-    // any width. Returns slide coordinates of the petal's centre.
-    function photoMap(slide: DOMRect) {
-      const img = slides[0].querySelector<HTMLImageElement>("[data-home-hero-image]");
-      const r = img?.getBoundingClientRect();
-      const nw = img?.naturalWidth || 16;
-      const nh = img?.naturalHeight || 9;
-      if (!img || !r || !r.width) return (u: number, v: number) => [slide.width * u, slide.height * v];
-      const k = Math.max(r.width / nw, r.height / nh);
-      const [px, py] = getComputedStyle(img).objectPosition.split(" ").map((part) => (/%$/.test(part) ? parseFloat(part) / 100 : 0.5));
-      const ox = r.left - slide.left + (r.width - nw * k) * (Number.isFinite(px) ? px : 0.5);
-      const oy = r.top - slide.top + (r.height - nh * k) * (Number.isFinite(py) ? py : 0.5);
-      return (u: number, v: number) => [ox + u * nw * k, oy + v * nh * k];
-    }
-    // A smooth path through timed key poses: each channel is a monotone cubic
-    // in time (no overshoot, so the edge-on turn peaks where it is placed),
-    // sampled every ~65 ms with linear easing between samples, so speed is
-    // continuous and the petal never pauses at a key pose.
-    type Pose = { at: number; x: number; y: number; rz: number; ry: number; rx: number; s: number; o: number };
-    function smoothKeyframes(poses: Pose[], steps: number): Keyframe[] {
-      const channels = ["x", "y", "rz", "ry", "rx", "s"] as const;
-      const ts = poses.map((p) => p.at);
-      const slopes = channels.map((c) => {
-        const ys = poses.map((p) => p[c]);
-        const d = ys.slice(1).map((y, i) => (y - ys[i]) / (ts[i + 1] - ts[i]));
-        return ys.map((_, i) => {
-          if (i === 0) return d[0];
-          if (i === ys.length - 1) return d[d.length - 1];
-          if (d[i - 1] * d[i] <= 0) return 0;
-          const w1 = 2 * (ts[i + 1] - ts[i]) + (ts[i] - ts[i - 1]);
-          const w2 = (ts[i + 1] - ts[i]) + 2 * (ts[i] - ts[i - 1]);
-          return (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
-        });
-      });
-      const frames: Keyframe[] = [];
-      for (let n = 0; n <= steps; n++) {
-        const t = n / steps;
-        let i = 0;
-        while (i < poses.length - 2 && t > ts[i + 1]) i++;
-        const h = ts[i + 1] - ts[i];
-        const q = (t - ts[i]) / h;
-        const q2 = q * q;
-        const q3 = q2 * q;
-        const v = channels.map((c, ci) => {
-          const y0 = poses[i][c];
-          const y1 = poses[i + 1][c];
-          return (2 * q3 - 3 * q2 + 1) * y0 + (q3 - 2 * q2 + q) * h * slopes[ci][i] + (-2 * q3 + 3 * q2) * y1 + (q3 - q2) * h * slopes[ci][i + 1];
-        });
-        const o = poses[i].o + (poses[i + 1].o - poses[i].o) * q;
-        frames.push({ offset: t, opacity: Math.round(o * 100) / 100, transform: `translate3d(${v[0].toFixed(1)}px, ${v[1].toFixed(1)}px, 0) rotate(${v[2].toFixed(1)}deg) rotateY(${v[3].toFixed(1)}deg) rotateX(${v[4].toFixed(1)}deg) scale(${v[5].toFixed(3)})` });
-      }
-      return frames;
-    }
-    function petalPaths() {
-      const slide = slides[0].getBoundingClientRect();
-      const W = slide.width;
-      const H = slide.height;
-      const wide = W >= 760;
-      const copy = [".hero__title", "[data-hero-action]", ".hero__express"].map((selector) => box(slides[0].querySelector(selector), slide)).filter(Boolean) as { right: number; bottom: number; top: number }[];
-      const controls = box(root.querySelector("[data-hero-controls]"), slide);
-      // The headline's real right edge (its glyphs, not its 12ch box).
-      const title = slides[0].querySelector(".hero__title");
-      const range = document.createRange();
-      if (title) range.selectNodeContents(title);
-      const titleRight = Math.max(0, ...[...range.getClientRects()].map((r) => r.right - slide.left));
-      const textRight = Math.max(titleRight, ...copy.slice(1).map((r) => r.right));
-      const size = wide ? Math.round(Math.min(84, Math.max(58, W * 0.055))) : W < 340 ? 26 : Math.round(Math.min(40, Math.max(30, W * 0.098)));
-      const t = (px: number, py: number, rz: number, ry: number, rx = 0, s = 1) => `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) rotate(${rz}deg) rotateY(${ry}deg) rotateX(${rx}deg) scale(${s})`;
-      const photo = photoMap(slide);
-      const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-      // A key pose at a point of the photograph (u, v), as the petal's top-left
-      // inside the safe box; `off` places it just outside the right edge.
-      type Spot = [at: number, u: number, v: number, rz: number, ry: number, rx: number, s: number, o: number, off?: boolean];
-      const poses = (spots: Spot[], place: (cx: number, cy: number, off: boolean) => [number, number]) =>
-        spots.map(([at, u, v, rz, ry, rx, s, o, off]) => {
-          const [cx, cy] = photo(u, v);
-          const [x, y] = place(cx - size / 2, cy - size / 2, Boolean(off));
-          return { at, x, y, rz, ry, rx, s, o };
-        });
-      if (!wide) {
-        // Phones: in through the strip beside the text (when it is wide
-        // enough), turning nearly edge-on over the greenery right of the
-        // wrapping, then a falling-leaf swing back to the right over the dark
-        // stems, out before the controls. Kept in the band between the copy
-        // and the controls (or the strip beside the text).
-        const copyBottom = Math.max(...copy.map((r) => r.bottom));
-        const top = copyBottom + 8;
-        const bottom = (controls ? controls.top : H) - size * 1.15 - 8;
-        const band = bottom - top;
-        if (band < size * 1.4) return null;
-        const strip = W - textRight - 8 >= size + 14;
-        const stripLeft = textRight + 8;
-        const place = (x: number, y: number, off: boolean): [number, number] => {
-          if (off) return [W + 8, clamp(y, strip ? top - 118 : top, bottom)];
-          const px = clamp(x, 6, W - size - 6);
-          // Above the band only inside the strip beside the text, with room
-          // for the turning petal's outline (it is wider than its box when
-          // tilted), pushed right where needed.
-          if (strip && y < top) return [Math.max(px, Math.min(W - size - 6, stripLeft + size * 0.3)), Math.max(y, top - 118)];
-          return [px, clamp(y, top, bottom)];
-        };
-        const blush = smoothKeyframes(poses([
-          [0, 0.85, 0.3, -30, -16, 8, 1, 0, true],
-          [0.14, 0.82, 0.483, -16, 6, 12, 1, 1],
-          [0.3, 0.782, 0.587, 14, 40, 18, 0.98, 1],
-          [0.44, 0.728, 0.633, 46, 78, 24, 0.97, 1],
-          [0.58, 0.754, 0.69, 80, 30, 28, 0.96, 1],
-          [0.72, 0.778, 0.757, 108, -4, 26, 0.95, 1],
-          [0.86, 0.815, 0.8, 136, -18, 20, 0.94, 1],
-          [1, 0.86, 0.81, 168, -36, 12, 0.92, 0, true],
-        ], place), 40);
-        return { size, blush, cream: null };
-      }
-      const xMin = Math.max(textRight + 48, W * 0.64);
-      const yMin = H * 0.06;
-      const yMax = (controls ? controls.top : H) - size * 1.15 - 18;
-      if (W - xMin < size * 2.2 || yMax - yMin < size * 3) return null;
-      const x = (u: number) => xMin + (W - xMin - size) * u;
-      const y = (v: number) => yMin + (yMax - yMin) * v;
-      // Desktop: in from the right over the soft background, then down the
-      // eucalyptus and baby's-breath column right of the pink carnations,
-      // where the edge-on turn happens and the petal opens back up (about
-      // 1.2–1.7 s), curling left over the lower foliage and out to the right
-      // above the controls.
-      const place = (px: number, py: number, off: boolean): [number, number] => [off ? W + 8 : clamp(px, xMin, W - size), clamp(py, yMin, yMax)];
-      const blush = smoothKeyframes(poses([
-        [0, 0.97, 0.21, -34, -18, 8, 1, 0, true],
-        [0.12, 0.917, 0.261, -22, 4, 12, 1, 1],
-        [0.3, 0.896, 0.334, 10, 30, 16, 1, 1],
-        [0.46, 0.867, 0.399, 44, 78, 22, 0.97, 1],
-        [0.55, 0.86, 0.438, 64, 40, 26, 0.96, 1],
-        [0.64, 0.849, 0.482, 84, 12, 28, 0.96, 1],
-        [0.72, 0.828, 0.522, 98, -2, 26, 0.95, 1],
-        [0.8, 0.807, 0.556, 120, -12, 24, 0.95, 1],
-        [0.9, 0.854, 0.605, 150, -26, 18, 0.94, 1],
-        [1, 0.97, 0.63, 176, -40, 14, 0.92, 0, true],
-      ], place), 40);
-      const cs = Math.round(size * 0.62);
-      const cream: Keyframe[] = [
-        { offset: 0, opacity: 0, transform: t(W + 4, y(0), 40, 10, 0, cs / size) },
-        { offset: 0.16, opacity: 0.95, transform: t(x(0.86), y(0.06), 22, 30, 10, cs / size), easing: "cubic-bezier(.35,0,.5,1)" },
-        { offset: 0.48, transform: t(x(0.6), y(0.2), -8, 72, 18, cs / size), easing: "cubic-bezier(.45,0,.55,1)" },
-        { offset: 0.78, opacity: 0.95, transform: t(x(0.78), y(0.36), -36, 20, 12, cs / size), easing: "cubic-bezier(.3,0,.6,1)" },
-        { offset: 1, opacity: 0, transform: t(W + 6, y(0.46), -58, -30, 6, cs / size) },
-      ];
-      return { size, blush, cream };
-    }
+    const eligible = () =>
+      !sceneDone && !landingBegun && current === 0 && motionAllowed() && document.visibilityState === "visible" && inView() && !sessionFlag(SCENE_KEY) && html.classList.contains("hero-intro");
 
-    // In flight while the artwork decodes: a second trigger (the observer and
-    // the photograph's load event can both fire) does not start a second run.
-    let petalPending = false;
-    async function startPetals() {
-      if (!petalLayer || petalPending || landingBegun || current !== 0 || petalAnimations.length || sessionFlag(HERO_KEY) || !motionAllowed() || document.visibilityState !== "visible") return;
-      // Too little room at this width: the hero stays still, no artwork requested.
-      const planned = petalPaths();
-      if (!planned) return;
-      const run = ++petalRun;
-      petalPending = true;
-      const petals = [...petalLayer.querySelectorAll<HTMLImageElement>("[data-petal]")];
-      const [blush, cream] = petals;
-      // Ready only if the artwork decodes successfully within the bounded
-      // wait; a timeout or a failed decode is "not ready" (a broken image drops
-      // its src, so a later attempt requests it again).
-      const ready = (img: HTMLImageElement) => {
-        if (!img.getAttribute("src")) img.src = img.dataset.src ?? "";
-        return Promise.race([
-          img.decode().then(() => true, () => {
-            if (img.complete && !img.naturalWidth) img.removeAttribute("src");
-            return false;
-          }),
-          new Promise<boolean>((resolve) => window.setTimeout(() => resolve(false), 600)),
-        ]);
-      };
-      let blushReady = false;
-      let creamReady = false;
+    async function startScene() {
+      if (scene || scenePending || !sceneHost || !sceneCanvas || !frontHost || !frontCanvas || !heroImage || !eligible()) return;
+      // The haze is at full strength for its first ~2.4 s (CSS); the renderer
+      // must take over before then, or the hero simply clears and stays still.
+      const deadline = 2200;
+      scenePending = true;
       try {
-        [blushReady, creamReady] = await Promise.all([ready(blush), planned.cream ? ready(cream) : Promise.resolve(false)]);
+        // Clear of the headline's lines (not its whole box), both links and the controls.
+        const o = heroBox();
+        const title = slides[0].querySelector(".hero__title");
+        const lines = title ? (() => { const range = document.createRange(); range.selectNodeContents(title); return [...range.getClientRects()]; })() : [];
+        const avoid = [...lines, ...[...slides[0].querySelectorAll("[data-home-shop], .hero__express"), root.querySelector("[data-hero-controls]")]
+          .filter((el): el is Element => Boolean(el))
+          .map((el) => el.getBoundingClientRect())]
+          .map((r) => new DOMRect(r.left - o.left, r.top - o.top, r.width, r.height));
+        const { prepareScene } = await import("../../scripts/heroEntrance");
+        if (!eligible() || performance.now() > deadline) return clearHaze();
+        const prepared = await prepareScene({
+          slide: slides[0],
+          image: heroImage,
+          host: sceneHost,
+          canvas: sceneCanvas,
+          frontHost,
+          frontCanvas,
+          avoid,
+          maskSrc: "/images/hero/hero-bouquets-mask-836w.webp",
+          petalSrcs: { blush: "/images/petals/petal-blush.svg", cream: "/images/petals/petal-cream.svg" },
+          onBegin: () => {
+            // Playback has begun: marked played, the CSS haze handed over.
+            sessionFlag(SCENE_KEY, true);
+            html.classList.add("hero-live");
+            sceneHost.dataset.state = "playing";
+          },
+          onEnd: (reason) => {
+            sceneHost.dataset.state = "ended";
+            sceneHost.dataset.reason = reason;
+            scene = null;
+            sceneDone = true;
+            clearHaze();
+          },
+        });
+        // Renderer failure, artwork not ready in time, or no longer eligible:
+        // the static hero (the haze clears on its own).
+        if (!prepared || !eligible() || performance.now() > deadline + 300) return clearHaze();
+        scene = prepared;
+        prepared.start();
+      } catch {
+        clearHaze();
       } finally {
-        petalPending = false;
+        scenePending = false;
       }
-      // Not ready, or no longer eligible (slide change, out of view, landing
-      // begun, tab hidden, reduced motion turned on): nothing plays, the layer
-      // stays hidden and the scene is not marked played, so a later eligible
-      // view (slide 1 back in view, or the next page view) can show it.
-      if (!blushReady || run !== petalRun || landingBegun || current !== 0 || !heroInView || sessionFlag(HERO_KEY) || !motionAllowed() || document.visibilityState !== "visible") return;
-      // Measured after decoding, against the layout as it is now.
-      const paths = petalPaths();
-      if (!paths) return;
-      petalLayer.style.setProperty("--petal-size", `${paths.size}px`);
-      petalLayer.hidden = false;
-      petalAnimations.push(blush.animate(paths.blush, { duration: 2600, easing: "linear", fill: "both" }));
-      // Marked played as the eligible blush animation starts.
-      sessionFlag(HERO_KEY, true);
-      // Desktop: the cream petal joins only if its artwork decoded in time.
-      if (paths.cream && creamReady) {
-        cream.hidden = false;
-        petalAnimations.push(cream.animate(paths.cream, { duration: 2150, delay: 480, easing: "linear", fill: "both" }));
-      } else cream.hidden = true;
-      petalTimer = window.setTimeout(clearPetals, 2750);
     }
 
-    const heroImage = slides[0].querySelector<HTMLImageElement>("img");
-    if (petalLayer && heroImage && !sessionFlag(HERO_KEY) && motionAllowed() && "IntersectionObserver" in window && "animate" in Element.prototype) {
+    if (sceneHost && heroImage && html.classList.contains("hero-intro") && motionAllowed() && !sessionFlag(SCENE_KEY)) {
       const loaded = () => heroImage.complete && heroImage.naturalWidth > 0;
       const tryStart = () => {
-        if (heroInView && loaded()) void startPetals();
+        if (loaded()) void startScene();
       };
-      petalObserver = new IntersectionObserver((entries) => {
-        const entry = entries[entries.length - 1];
-        heroInView = entry.isIntersecting && entry.intersectionRatio >= 0.6;
-        if (!entry.isIntersecting) return clearPetals();
-        tryStart();
-      }, { threshold: [0, 0.6] });
-      petalObserver.observe(slides[0]);
-      if (!loaded()) heroImage.addEventListener("load", tryStart, { once: true });
-    }
+      if (loaded()) tryStart();
+      else heroImage.addEventListener("load", tryStart, { once: true });
+      heroImage.addEventListener("error", clearHaze, { once: true });
+      // A scroll away from the hero (even a quick one) ends the scene cleanly.
+      const onScroll = () => {
+        if (!scene) return;
+        const r = heroBox();
+        if (r.top < -r.height * 0.2 || !inView()) endScene("scroll");
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState !== "visible") endScene("hidden");
+      });
+      let width = window.innerWidth;
+      window.addEventListener("resize", () => {
+        if (window.innerWidth !== width && scene) endScene("resize");
+        width = window.innerWidth;
+      });
+    } else clearHaze();
 
     root.querySelector("[data-hero-prev]")?.addEventListener("click", () => show(current - 1));
     root.querySelector("[data-hero-next]")?.addEventListener("click", () => show(current + 1));
@@ -589,30 +463,56 @@ const { slides } = Astro.props;
     text-underline-offset: 0.22em;
   }
 
-  /* Rose petals (slide 1): a decorative layer above the photograph and below
-     the text and controls, out of layout, with no pointer events. */
-  .hero__petals {
+  /* Entrance (slide 1): the canvas sits over the photograph and under the
+     scrim, the copy and the controls; out of layout, no pointer events. */
+  .hero__scene {
     position: absolute;
     inset: 0;
-    z-index: 1;
-    overflow: hidden;
     pointer-events: none;
-    perspective: 700px;
+    transition: opacity 0.25s ease;
   }
-  .hero__petals[hidden] {
+  .hero__scene[hidden] {
     display: none;
   }
-  .hero__petal {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: var(--petal-size, 56px);
-    height: auto;
+  .hero__scene.is-ending {
     opacity: 0;
-    transform-origin: 50% 45%;
-    backface-visibility: visible;
-    will-change: transform, opacity;
-    filter: drop-shadow(0 1px 1px rgb(110 50 50 / 0.22)) drop-shadow(0 10px 10px rgb(90 45 40 / 0.22));
+  }
+  .hero__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  /* First-paint haze: only while the entrance is due (html.hero-intro, set
+     before paint). The renderer takes it over on its first frame
+     (html.hero-live); if it cannot, the haze clears by itself. */
+  .hero__haze {
+    position: absolute;
+    inset: 0;
+    display: none;
+    background: rgb(250 238 228 / 0.42);
+    pointer-events: none;
+  }
+  :global(html.hero-intro) .hero__haze {
+    display: block;
+    animation: hero-haze-clear 0.9s ease 2.4s forwards;
+  }
+  :global(html.hero-intro.hero-intro-done) .hero__haze {
+    animation: hero-haze-clear 0.35s ease forwards;
+  }
+  :global(html.hero-intro.hero-live) .hero__haze {
+    display: none;
+  }
+  @keyframes hero-haze-clear {
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero__haze,
+    .hero__scene {
+      display: none !important;
+    }
   }
 
   /* Controls: one pill over the bottom of the slide, legible on any photograph. */

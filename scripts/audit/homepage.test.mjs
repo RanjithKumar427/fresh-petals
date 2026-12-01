@@ -213,21 +213,30 @@ test('preview validation: old filter links are checked as static pages plus real
   assert(/npm install --no-save --no-package-lock playwright-core@/.test(preview) && !/playwright/.test(production));
 });
 
-test('homepage rose petals: two moments, decorative, once per tab session, still for reduced motion and JavaScript off', () => {
+test('homepage entrance and featured petal: decorative, once per tab session, still for reduced motion and JavaScript off', () => {
   const hero = read('src/components/home/HomeCarousel.astro');
-  assert(/\{index === 0 && \(\s*<div class="hero__petals" aria-hidden="true" hidden data-hero-petals>/.test(hero), 'slide 1 only; hidden layer in the markup (still hero without scripts)');
-  assert(/data-src="\/images\/petals\/petal-blush\.svg"/.test(hero) && !/<img class="hero__petal"[^>]* src=/.test(hero), 'artwork fetched only when the scene starts');
-  assert(/const HERO_KEY = "fp-petals-hero";/.test(hero) && /prefers-reduced-motion: no-preference/.test(hero) && /document\.addEventListener\("fp:petals-landing", \(\) => \{\s*landingBegun = true;\s*clearPetals\(\);/.test(hero));
-  assert(/current = target;\s*clearPetals\(\);/.test(hero), 'a slide change clears the scene');
-  const start = hero.slice(hero.indexOf('async function startPetals()'), hero.indexOf('const heroImage ='));
-  assert(/if \(!petalLayer \|\| petalPending \|\|/.test(start) && /petalPending = true;/.test(start) && /finally \{\s*petalPending = false;/.test(start), 'one run in flight while the artwork decodes');
-  assert(/img\.decode\(\)\.then\(\(\) => true, \(\) => \{/.test(start) && /setTimeout\(\(\) => resolve\(false\), 600\)/.test(start), 'bounded wait: ready only on a successful decode, a timeout or a failed decode is not ready');
-  assert(/if \(!blushReady \|\| run !== petalRun \|\| landingBegun \|\| current !== 0 \|\| !heroInView \|\| sessionFlag\(HERO_KEY\) \|\| !motionAllowed\(\) \|\| document\.visibilityState !== "visible"\) return;/.test(start), 'blush ready and still eligible before anything shows');
-  const flag = start.indexOf('sessionFlag(HERO_KEY, true)');
-  assert(flag > start.indexOf('blush.animate(') && flag > start.indexOf('if (!blushReady') && flag < start.indexOf('cream.animate('), 'marked played as the eligible blush animation starts');
-  assert(start.indexOf('petalLayer.hidden = false') > start.indexOf('if (!blushReady'), 'layer revealed only once the blush petal is ready');
-  assert(/paths\.cream && creamReady/.test(start), 'cream petal only if it decoded in time');
-  assert(/pointer-events: none;/.test(hero) && /\.hero__petals \{\s*position: absolute;/.test(hero));
+  const flags = read('src/scripts/inline/page-flags.js');
+  const scene = read('src/scripts/heroEntrance.ts');
+  // Slide 1 only; hidden scene hosts in the markup, the back one under the scrim,
+  // the front one above it, both under the copy (static hero without scripts).
+  assert(/\{index === 0 && \(\s*<div class="hero__scene" aria-hidden="true" hidden data-hero-scene>/.test(hero), 'slide 1 only; hidden back scene');
+  assert(hero.indexOf('data-hero-scene>') < hero.indexOf('<div class="hero__scrim"') && hero.indexOf('data-hero-scene-front>') > hero.indexOf('<div class="hero__scrim"') && hero.indexOf('data-hero-scene-front>') < hero.indexOf('<div class="hero__copy">'), 'back scene under the scrim, front scene above it, both under the copy');
+  assert(/\.hero__scene \{\s*position: absolute;\s*inset: 0;\s*pointer-events: none;/.test(hero), 'no pointer events, out of layout');
+  // First-paint haze only when the entrance is due (pre-paint flag), never with reduced motion.
+  assert(/if \(!window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\) \{[\s\S]*sessionStorage\.getItem\("fp-hero-entrance"\) !== "1"\) root\.classList\.add\("hero-intro"\)/.test(flags), 'haze flag set before paint, motion allowed and not yet played');
+  assert(/:global\(html\.hero-intro\) \.hero__haze \{\s*display: block;\s*animation: hero-haze-clear 0\.9s ease 2\.4s forwards;/.test(hero), 'the haze clears on its own if the renderer never takes over');
+  assert(/@media \(prefers-reduced-motion: reduce\) \{\s*\.hero__haze,\s*\.hero__scene \{\s*display: none !important;/.test(hero));
+  // Loaded only when it will play; ends on slide change, scroll, hidden tab, landing, resize.
+  assert(/await import\("\.\.\/\.\.\/scripts\/heroEntrance"\)/.test(hero), 'renderer loaded lazily');
+  assert(/current = target;\s*endScene\("slide"\);/.test(hero), 'a slide change ends the scene');
+  assert(/endScene\("scroll"\)/.test(hero) && /endScene\("hidden"\)/.test(hero) && /endScene\("landing"\)/.test(hero) && /endScene\("resize"\)/.test(hero));
+  assert(/onBegin: \(\) => \{\s*\/\/[^\n]*\n\s*sessionFlag\(SCENE_KEY, true\);/.test(hero), 'marked played when the first frame is drawn');
+  assert(/if \(!prepared \|\| !eligible\(\) \|\| performance\.now\(\) > deadline \+ 300\) return clearHaze\(\);/.test(hero), 'renderer failure or late start: static hero');
+  // Renderer: bounded artwork wait, cutout occlusion aligned to the crop, 4.5 s.
+  assert(/const DURATION = 4\.5;/.test(scene) && /img\.decode\(\)\.then\(\(\) => img, \(\) => null\)/.test(scene) && /resolve\(null\), ms/.test(scene));
+  assert(/getComputedStyle\(image\)\.objectPosition/.test(scene) && /globalCompositeOperation = "source-in"/.test(scene), 'bouquet cutout from the photograph and its mask, mapped through object-position');
+  assert(/HAZE_ALPHA = 0\.42/.test(scene) && /rgb\(250 238 228 \/ 0\.42\)/.test(hero), 'canvas haze starts exactly where the CSS haze is');
+  assert(readFileSync('public/images/hero/hero-bouquets-mask-836w.webp').length < 12000, 'mask stays small');
   const bouquets = read('src/components/home/RangeBouquets.astro');
   assert(/<span class="bq-petal" aria-hidden="true" data-bq-petal>/.test(bouquets) && /src="\/images\/petals\/petal-blush\.svg" alt=""/.test(bouquets));
   assert(/const CLEAR = 12;/.test(bouquets) && /overlaps\(p, l, CLEAR\)/.test(bouquets) && /\.bq-petal__shadow/.test(bouquets), 'settled petal: turned artwork and shadow measured, 12px clear of View all, else not shown');

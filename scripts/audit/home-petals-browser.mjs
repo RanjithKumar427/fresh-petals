@@ -1,19 +1,19 @@
-// Rose-petal motion on the homepage (HomeCarousel.astro, RangeBouquets.astro):
-// browser checks in fresh, isolated contexts (WhatsApp and analytics are
-// intercepted).
+// Homepage motion (HomeCarousel.astro + src/scripts/heroEntrance.ts, and
+// RangeBouquets.astro): browser checks in fresh, isolated contexts. WhatsApp,
+// analytics and enquiry writes (POST /api/inquiries) are intercepted.
 //   node scripts/audit/home-petals-browser.mjs <base-url>
-// Covers: the hero scene starts after the bouquet photograph loads, keeps
-// clear of the headline, actions, the 2-hour panel and the controls, and is
-// gone by about 2.7 s (1440, 390, 320); actions and keyboard focus work in the
-// first second; a slide change, leaving view or the featured landing clears
-// it; a slide change while the artwork decodes leaves it unplayed (one run in
-// flight, marked played only when playback begins); a slow or failed blush
-// decode never plays or marks the scene, and a later eligible view with ready
-// artwork plays it exactly once; the settled petal rests
-// at least 12px clear of "View all"; the landing glides in once and settles; fast scrolling settles it in
-// place; repeat views, reduced motion and JavaScript off show the still hero
-// and the settled petal; no horizontal overflow, no layout shift from the
-// decorative layers, which are hidden from assistive technology.
+// Entrance: the first-paint haze is there before scripts run; the scene
+// starts after the bouquet photograph loads, keeps the same petal field from
+// arrival to settle, shows petals passing behind and in front of the bouquet,
+// ends by ~4.5 s into the static hero with no layout shift (1440, 390, 320,
+// no overflow at 320); the headline, Shop bouquets, the 2-hour link, the
+// controls, keyboard and swipe work during playback; a slide change, a quick
+// scroll or a hidden tab ends it cleanly; renderer artwork or module failure
+// leaves the static hero (haze cleared, not marked played); once per tab
+// session; reduced motion and JavaScript off show the static hero, and at
+// 360 px with JavaScript off both links are above the fold and work.
+// Featured landing: glides in once and settles, settles in place on a fast
+// scroll, rests at least 12px clear of "View all".
 import { chromium } from 'playwright-core';
 
 const base = (process.argv[2] ?? '').replace(/\/$/, '');
@@ -23,188 +23,163 @@ const check = (name, ok, detail = '') => {
   results.push({ name, ok: Boolean(ok) });
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`);
 };
-const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL ?? 'chrome' });
+const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL ?? 'chrome', args: ['--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'] });
 async function context(viewport, options = {}) {
   const ctx = await browser.newContext({ viewport, isMobile: viewport.width < 760, hasTouch: viewport.width < 760, ...options });
   await ctx.route(/^https:\/\/([a-z0-9-]+\.)?(wa\.me|whatsapp\.com|google-analytics\.com|googletagmanager\.com|analytics\.google\.com)\//, (route) => route.fulfill({ status: 204, body: '' }));
+  await ctx.route((url) => url.pathname === '/api/inquiries', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
   await ctx.addInitScript(() => {
     window.__cls = 0;
     new PerformanceObserver((list) => { for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__cls += entry.value; }).observe({ type: 'layout-shift', buffered: true });
   });
   return ctx;
 }
-const heroVisible = (page) => page.evaluate(() => { const l = document.querySelector('[data-hero-petals]'); return Boolean(l && !l.hidden); });
-const waitHero = (page, timeout = 8000) => page.waitForFunction(() => { const l = document.querySelector('[data-hero-petals]'); return l && !l.hidden; }, null, { timeout }).then(() => true, () => false);
-
-// Samples every petal's box against the copy (headline glyphs, action,
-// 2-hour panel) and the controls, for the length of the scene.
-async function samplePaths(page) {
-  return page.evaluate(() => new Promise((resolve) => {
-    const slide = document.querySelector('[data-hero-slide]');
-    const rects = [];
-    const title = document.querySelector('.hero__title');
-    const range = document.createRange();
-    range.selectNodeContents(title);
-    rects.push(...[...range.getClientRects()].map((r) => ['headline', r]));
-    for (const [name, q] of [['Shop bouquets', '[data-home-shop]'], ['2-hour panel', '.hero__express'], ['controls', '[data-hero-controls]']]) rects.push([name, document.querySelector(q).getBoundingClientRect()]);
-    const hits = new Set();
-    let maxEnd = 0;
-    const start = performance.now();
-    const overlap = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
-    const tick = () => {
-      const layer = document.querySelector('[data-hero-petals]');
-      if (layer && !layer.hidden) {
-        maxEnd = performance.now() - start;
-        for (const petal of layer.querySelectorAll('[data-petal]')) {
-          if (Number(getComputedStyle(petal).opacity) < 0.05) continue;
-          const p = petal.getBoundingClientRect();
-          const s = slide.getBoundingClientRect();
-          const visible = { left: Math.max(p.left, s.left), right: Math.min(p.right, s.right), top: Math.max(p.top, s.top), bottom: Math.min(p.bottom, s.bottom) };
-          if (visible.right <= visible.left || visible.bottom <= visible.top) continue;
-          for (const [name, r] of rects) if (overlap(visible, r)) hits.add(name);
-        }
-      }
-      if (performance.now() - start < 3600) requestAnimationFrame(tick);
-      else resolve({ hits: [...hits], lastVisible: Math.round(maxEnd) });
-    };
-    requestAnimationFrame(tick);
-  }));
-}
+const sceneState = (page) => page.evaluate(() => {
+  const h = document.querySelector('[data-hero-scene]');
+  const f = document.querySelector('[data-hero-scene-front]');
+  const haze = document.querySelector('[data-hero-haze]');
+  const cs = getComputedStyle(haze);
+  return { state: h.dataset.state ?? 'idle', reason: h.dataset.reason ?? null, shown: !h.hidden || !f.hidden, behind: Number(h.dataset.behind ?? -1), front: Number(h.dataset.front ?? -1), haze: cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.02, played: sessionStorage.getItem('fp-hero-entrance'), slide: [...document.querySelectorAll('[data-hero-slide]')].findIndex((s) => !s.hidden) };
+});
+const waitScene = (page, timeout = 8000) => page.waitForFunction(() => document.querySelector('[data-hero-scene]')?.dataset.state === 'playing', null, { timeout, polling: 16 }).then(() => true, () => false);
+const waitEnded = (page, timeout = 8000) => page.waitForFunction(() => document.querySelector('[data-hero-scene]')?.dataset.state === 'ended', null, { timeout, polling: 30 }).then(() => true, () => false);
 
 try {
-  // 1. The hero scene at each width: clear of the copy and controls, gone by ~2.7 s.
+  // 1. The whole entrance at each width.
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 640 }]) {
     const ctx = await context(viewport);
     const page = await ctx.newPage();
-    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    const started = await waitHero(page);
-    const perPetal = await page.$$eval('[data-petal]', (els) => els.filter((e) => e.getAttribute('src')).map((e) => e.getAnimations().length));
-    const loadedFirst = await page.evaluate(() => { const img = document.querySelector('[data-home-hero-image]'); return img.complete && img.naturalWidth > 0; });
-    const paths = started ? await samplePaths(page) : { hits: ['not started'], lastVisible: 0 };
-    const petals = await page.$$eval('[data-petal]', (els) => els.filter((e) => e.getAttribute('src')).length);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    check(`hero ${viewport.width}: starts after the photograph loads, ${viewport.width >= 760 ? 'two petals' : 'one petal'}, clear of headline, actions, 2-hour panel and controls; gone by 2.8 s; no overflow`,
-      started && loadedFirst && perPetal.every((n) => n === 1) && paths.hits.length === 0 && paths.lastVisible <= 2800 && (await heroVisible(page)) === false && overflow === 0 && petals === (viewport.width >= 760 ? 2 : 1),
-      `animations per petal ${JSON.stringify(perPetal)}; hits ${JSON.stringify(paths.hits)}; visible until ${paths.lastVisible} ms; overflow ${overflow}`);
-    const a11y = await page.$$eval('[data-hero-petals], [data-bq-petal]', (els) => els.map((e) => [e.getAttribute('aria-hidden'), getComputedStyle(e).pointerEvents, getComputedStyle(e).position]));
-    check(`hero ${viewport.width}: decorative layers hidden from assistive technology, no pointer events, out of layout`, a11y.length === 2 && a11y.every(([hidden, pe, pos]) => hidden === 'true' && pe === 'none' && pos === 'absolute'), JSON.stringify(a11y));
+    // First paint: the haze is set before any script of the page runs.
+    await page.goto(`${base}/`, { waitUntil: 'commit' });
+    const firstPaint = await page.waitForFunction(() => document.querySelector('[data-hero-haze]'), null, { timeout: 8000, polling: 'raf' }).then(() => page.evaluate(() => ({ intro: document.documentElement.classList.contains('hero-intro'), haze: getComputedStyle(document.querySelector('[data-hero-haze]')).display })));
+    const started = await waitScene(page);
+    const t0 = Date.now();
+    const playing = await sceneState(page);
+    const ended = await waitEnded(page, 7000);
+    const duration = (Date.now() - t0) / 1000;
+    await page.waitForTimeout(500);
+    const after = await sceneState(page);
+    const extra = await page.evaluate(() => ({ cls: window.__cls, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
+    check(`entrance ${viewport.width}: haze at first paint, plays, petals pass behind and in front of the bouquet, settles by ~4.5 s into the static hero`,
+      firstPaint.intro && firstPaint.haze === 'block' && started && playing.played === '1' && !playing.haze && ended && after.reason === 'done' && duration < 5.4 && after.behind >= 2 && after.front >= 2 && !after.shown && !after.haze,
+      `${JSON.stringify(firstPaint)} → ${duration.toFixed(2)} s → ${JSON.stringify(after)}`);
+    check(`entrance ${viewport.width}: no layout shift, no horizontal overflow`, extra.cls === 0 && extra.overflow <= 0, JSON.stringify(extra));
     await ctx.close();
   }
 
-  // 1b. A slide change while the petal artwork is still decoding: nothing has
-  // played, so the scene is not marked played and does not start on that
-  // slide; it plays once, with one animation per petal, the next time slide 1
-  // comes back into view.
+  // 2. During playback: the links, the controls, keyboard and swipe all work.
+  for (const [name, selector, target] of [['Shop bouquets', '[data-home-shop]', /\/categories\/bouquets\/?$/], ['Bengaluru 2-hour link', '[data-home-bengaluru]', /\/locations\/bengaluru\/?$/]]) {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      const ctx = await context(viewport);
+      const page = await ctx.newPage();
+      await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+      await waitScene(page);
+      await page.waitForTimeout(500);
+      const onTop = await page.$eval(selector, (el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
+      await Promise.all([page.waitForURL((u) => target.test(u.pathname), { timeout: 8000 }).catch(() => {}), page.click(selector)]);
+      check(`during playback ${viewport.width}: ${name} is on top and opens its page`, onTop && target.test(new URL(page.url()).pathname), page.url());
+      await ctx.close();
+    }
+  }
   {
     const ctx = await context({ width: 1440, height: 900 });
     const page = await ctx.newPage();
-    // Hold the artwork so the run is still decoding when the slide changes.
-    await page.route(/\/images\/petals\/petal-(blush|cream)\.svg$/, async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue().catch(() => {}); });
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    const requested = await page.waitForFunction(() => { const l = document.querySelector('[data-hero-petals]'); return l.hidden && document.querySelector('[data-petal="blush"]').getAttribute('src'); }, null, { timeout: 8000, polling: 16 }).then(() => true, () => false);
-    await page.locator('[data-hero-next]').click();
-    await page.waitForTimeout(1200);
-    const during = await page.evaluate(() => ({ slide: [...document.querySelectorAll('[data-hero-slide]')].findIndex((s) => !s.hidden), shown: !document.querySelector('[data-hero-petals]').hidden, anims: [...document.querySelectorAll('[data-petal]')].reduce((n, e) => n + e.getAnimations().length, 0), played: sessionStorage.getItem('fp-petals-hero') }));
-    check('slide change while the artwork decodes: no scene on that slide, not marked played', requested && during.slide === 1 && !during.shown && during.anims === 0 && during.played === null, JSON.stringify(during));
-    await page.unroute(/\/images\/petals\/petal-(blush|cream)\.svg$/);
-    // Back to slide 1, out of view and back: the scene plays once, now marked.
-    await page.locator('[data-hero-prev]').click();
-    await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo({ top: innerHeight * 1.6, behavior: 'instant' }); });
-    await page.waitForTimeout(250);
-    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-    const replayed = await waitHero(page, 5000);
-    const after = await page.evaluate(() => ({ perPetal: [...document.querySelectorAll('[data-petal]')].map((e) => e.getAnimations().length), played: sessionStorage.getItem('fp-petals-hero') }));
-    check('after an interrupted decode: plays once when slide 1 is back in view, one animation per petal, then marked played', replayed && after.played === '1' && after.perPetal.every((n) => n === 1), JSON.stringify(after));
+    await waitScene(page);
+    await page.waitForTimeout(600);
+    await page.click('[data-hero-next]');
+    await page.waitForTimeout(400);
+    const state = await sceneState(page);
+    check('during playback: the next control changes slide and ends the entrance cleanly', state.slide === 1 && state.reason === 'slide' && !state.shown && !state.haze, JSON.stringify(state));
     await ctx.close();
   }
-
-  // 1c. Artwork readiness. A blush petal that is slow (past the bounded wait)
-  // or fails to decode never plays: the layer stays hidden and the scene is
-  // not marked played. A later eligible view with ready artwork plays it
-  // exactly once (one animation per petal), and then not again.
-  const heroState = (page) => page.evaluate(() => ({ shown: !document.querySelector('[data-hero-petals]').hidden, anims: [...document.querySelectorAll('[data-petal]')].map((e) => e.getAnimations().length), played: sessionStorage.getItem('fp-petals-hero') }));
-  const awayAndBack = async (page) => {
-    await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo({ top: innerHeight * 1.6, behavior: 'instant' }); });
-    await page.waitForTimeout(250);
-    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-  };
-  const blushArt = /\/images\/petals\/petal-blush\.svg$/;
-  const requestedBlush = (page) => page.waitForFunction(() => document.querySelector('[data-petal="blush"]').getAttribute('src'), null, { timeout: 8000, polling: 16 }).then(() => true, () => false);
   {
     const ctx = await context({ width: 1440, height: 900 });
     const page = await ctx.newPage();
-    await page.route(blushArt, async (route) => { await new Promise((r) => setTimeout(r, 1800)); await route.continue().catch(() => {}); });
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    const requested = await requestedBlush(page);
-    await page.waitForTimeout(1200);
-    const slow = await heroState(page);
-    check('slow blush decode (past the 600 ms wait): layer stays hidden, not marked played', requested && !slow.shown && slow.anims.every((n) => n === 0) && slow.played === null, JSON.stringify(slow));
-    // The artwork arrives; the next eligible view (slide 1 back in view) plays once.
-    await page.waitForFunction(() => { const i = document.querySelector('[data-petal="blush"]'); return i.complete && i.naturalWidth > 0; }, null, { timeout: 8000 });
-    await awayAndBack(page);
-    const played = await waitHero(page, 5000);
-    const first = await heroState(page);
-    await page.waitForTimeout(3000);
-    await awayAndBack(page);
-    await page.waitForTimeout(1200);
-    const again = await heroState(page);
-    check('later eligible view with ready artwork (desktop): plays once with both petals, marked played, not again', played && first.played === '1' && first.anims.join() === '1,1' && !again.shown && again.anims.every((n) => n === 0), `${JSON.stringify(first)} → ${JSON.stringify(again)}`);
+    await waitScene(page);
+    const focus = [];
+    for (let i = 0; i < 40 && focus.length < 3; i++) {
+      await page.keyboard.press('Tab');
+      const f = await page.evaluate(() => { const a = document.activeElement; if (!a.closest('[data-home-carousel]')) return null; const o = getComputedStyle(a).outlineStyle; return `${a.getAttribute('href') ?? a.getAttribute('aria-label')}:${o}`; });
+      if (f) focus.push(f);
+    }
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(300);
+    const state = await sceneState(page);
+    check('during playback: keyboard reaches Shop bouquets, the 2-hour link and the controls with a visible ring; ArrowRight changes slide', /^\/categories\/bouquets:/.test(focus[0]) && /^\/locations\/bengaluru#two-hour-delivery:/.test(focus[1]) && /^Previous slide:/.test(focus[2]) && focus.every((f) => !f.endsWith(':none')) && state.slide === 1 && state.reason === 'slide', `${focus.join(' | ')} → slide ${state.slide}`);
     await ctx.close();
   }
   {
     const ctx = await context({ width: 390, height: 844 });
     const page = await ctx.newPage();
-    let requested = false;
-    await page.route(blushArt, (route) => { requested = true; return route.abort(); });
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    // (The broken image drops its src, so the request is observed at the route.)
-    await page.waitForFunction(() => document.querySelector('[data-home-hero-image]').complete, null, { timeout: 8000 });
-    await page.waitForTimeout(1500);
-    const failed = await heroState(page);
-    check('failed blush decode: layer stays hidden, not marked played', requested && !failed.shown && failed.anims.every((n) => n === 0) && failed.played === null, JSON.stringify(failed));
-    // Next page view in the same tab session, artwork available: plays exactly once.
-    await page.unroute(blushArt);
-    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    const played = await waitHero(page, 8000);
-    const first = await heroState(page);
-    await page.waitForTimeout(3000);
-    await page.reload({ waitUntil: 'load' });
-    await page.waitForTimeout(1500);
-    const repeat = await heroState(page);
-    check('later page view after a failed decode (phone): plays once with the blush petal, marked played, not on the next view', played && first.played === '1' && first.anims[0] === 1 && !repeat.shown && repeat.anims.every((n) => n === 0), `${JSON.stringify(first)} → ${JSON.stringify(repeat)}`);
+    await waitScene(page);
+    await page.waitForTimeout(500);
+    const cdp = await ctx.newCDPSession(page);
+    const y = await page.$eval('[data-hero-slide]', (el) => { const r = el.getBoundingClientRect(); return r.top + r.height * 0.72; });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y }] });
+    for (const x of [270, 230, 190, 150]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + 2 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(400);
+    const state = await sceneState(page);
+    check('during playback (390): a swipe changes slide and ends the entrance cleanly', state.slide === 1 && state.reason === 'slide' && !state.shown, JSON.stringify(state));
     await ctx.close();
   }
 
-  // 2. First second: the three actions and keyboard focus are unaffected.
-  for (const [name, selector, target] of [['Shop bouquets', '[data-home-shop]', /\/categories\/bouquets\/?$/], ['Bengaluru 2-hour link', '[data-home-bengaluru]', /\/locations\/bengaluru\/?$/], ['next slide control', '[data-hero-next]', null]]) {
-    const ctx = await context({ width: 1440, height: 900 });
+  // 3. A quick scroll and a hidden tab end it cleanly; it does not restart.
+  {
+    const ctx = await context({ width: 390, height: 844 });
     const page = await ctx.newPage();
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await waitHero(page);
-    await page.waitForTimeout(600);
-    const onTop = await page.$eval(selector, (el) => { const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return el.contains(hit); });
-    await page.locator(selector).click();
-    if (target) {
-      await page.waitForURL(target, { timeout: 8000 }).catch(() => {});
-      check(`first second: ${name} works during the scene`, onTop && target.test(new URL(page.url()).pathname), page.url());
-    } else {
-      const state = await page.evaluate(() => ({ slide: [...document.querySelectorAll('[data-hero-slide]')].findIndex((s) => !s.hidden), petals: !document.querySelector('[data-hero-petals]').hidden }));
-      check('first second: the next control works, and a slide change clears the petals', onTop && state.slide === 1 && !state.petals, JSON.stringify(state));
-    }
+    await waitScene(page);
+    await page.waitForTimeout(700);
+    await page.mouse.wheel(0, 900);
+    await page.waitForTimeout(450);
+    const ended = await sceneState(page);
+    await page.mouse.wheel(0, -2000);
+    await page.waitForTimeout(800);
+    const back = await sceneState(page);
+    check('quick scroll during playback: the entrance ends cleanly (faded out) and does not restart', ended.reason === 'scroll' && !ended.shown && !ended.haze && back.state === 'ended' && !back.shown, `${JSON.stringify(ended)} → ${JSON.stringify(back)}`);
     await ctx.close();
   }
   {
     const ctx = await context({ width: 1440, height: 900 });
     const page = await ctx.newPage();
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await waitHero(page);
-    await page.locator('[data-home-photo-link]').last().focus();
-    const focus = [];
-    for (let i = 0; i < 3; i++) {
-      await page.keyboard.press('Tab');
-      focus.push(await page.evaluate(() => { const a = document.activeElement; return `${a.getAttribute('href') ?? a.getAttribute('aria-label')}:${getComputedStyle(a).outlineStyle}`; }));
-    }
-    check('first second: keyboard focus reaches Shop bouquets, the 2-hour link and the controls with a visible ring', /^\/categories\/bouquets:/.test(focus[0]) && /^\/locations\/bengaluru#two-hour-delivery:/.test(focus[1]) && /^Previous slide:/.test(focus[2]) && focus.every((f) => !f.endsWith(':none')), focus.join(' | '));
+    await waitScene(page);
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+    await page.waitForTimeout(400);
+    const state = await sceneState(page);
+    check('tab hidden during playback: rendering stops and the entrance ends', state.reason === 'hidden' && !state.shown, JSON.stringify(state));
+    await ctx.close();
+  }
+
+  // 4. Renderer failure: the static hero, haze cleared, not marked played.
+  for (const [name, pattern] of [['mask artwork fails', /hero-bouquets-mask-836w\.webp$/], ['renderer module fails', /\/_astro\/heroEntrance[^/]*\.js$/]]) {
+    const ctx = await context({ width: 1440, height: 900 });
+    const page = await ctx.newPage();
+    await page.route(pattern, (route) => route.abort());
+    await page.goto(`${base}/`, { waitUntil: 'load' });
+    await page.waitForTimeout(1600);
+    const state = await sceneState(page);
+    check(`${name}: static hero, the haze clears, not marked played`, !state.shown && !state.haze && state.played === null && state.state !== 'playing', JSON.stringify(state));
+    await ctx.close();
+  }
+
+  // 5. JavaScript off at 360: both links above the fold and working; no haze.
+  {
+    const ctx = await context({ width: 360, height: 640 }, { javaScriptEnabled: false });
+    const page = await ctx.newPage();
+    await page.goto(`${base}/`, { waitUntil: 'load' });
+    const fold = await page.evaluate(() => ({ h: innerHeight, links: ['[data-home-shop]', '[data-home-bengaluru]'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { q, bottom: Math.round(r.bottom), visible: r.width > 0 && r.bottom <= innerHeight }; }), haze: getComputedStyle(document.querySelector('[data-hero-haze]')).display, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
+    await Promise.all([page.waitForURL(/\/categories\/bouquets\/?$/, { timeout: 8000 }).catch(() => {}), page.click('[data-home-shop]')]);
+    const shopOk = /\/categories\/bouquets\/?$/.test(new URL(page.url()).pathname);
+    await page.goto(`${base}/`, { waitUntil: 'load' });
+    await Promise.all([page.waitForURL(/\/locations\/bengaluru/, { timeout: 8000 }).catch(() => {}), page.click('[data-home-bengaluru]')]);
+    const bengaluruOk = /\/locations\/bengaluru\/?$/.test(new URL(page.url()).pathname) && new URL(page.url()).hash === '#two-hour-delivery';
+    check('JavaScript off at 360: Shop bouquets and the 2-hour link are above the fold and work; static hero, no overflow', fold.links.every((l) => l.visible) && fold.haze === 'none' && fold.overflow <= 0 && shopOk && bengaluruOk, JSON.stringify(fold));
     await ctx.close();
   }
 
@@ -213,20 +188,21 @@ try {
     const ctx = await context({ width: 390, height: 844 });
     const page = await ctx.newPage();
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await waitHero(page);
+    await waitScene(page);
     await page.waitForTimeout(400);
     const hiddenBefore = await page.$eval('[data-bq-petal]', (e) => getComputedStyle(e).visibility);
     await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; const y = document.getElementById('bouquets').getBoundingClientRect().top + scrollY - innerHeight * 0.55; scrollTo({ top: y, behavior: 'instant' }); });
     await page.waitForTimeout(150);
-    const during = await page.evaluate(() => ({ hero: !document.querySelector('[data-hero-petals]').hidden, state: document.querySelector('[data-bq-petal]').dataset.state }));
+    // (The entrance fades out over ~0.26 s when it is interrupted.)
+    const during = await page.evaluate(() => ({ hero: document.querySelector('[data-hero-scene]').dataset.state, state: document.querySelector('[data-bq-petal]').dataset.state }));
     await page.waitForTimeout(1000);
-    const after = await page.$eval('[data-bq-petal]', (e) => ({ state: e.dataset.state, visibility: getComputedStyle(e).visibility, played: sessionStorage.getItem('fp-petals-landing') }));
-    check('leaving the hero clears it; the landing (hidden until then) glides in and settles in about 0.9 s', hiddenBefore === 'hidden' && !during.hero && during.state === 'landing' && after.state === 'settled' && after.visibility === 'visible' && after.played === '1', `${hiddenBefore} → ${JSON.stringify(during)} → ${JSON.stringify(after)}`);
+    const after = await page.$eval('[data-bq-petal]', (e) => ({ state: e.dataset.state, visibility: getComputedStyle(e).visibility, played: sessionStorage.getItem('fp-petals-landing'), heroShown: !document.querySelector('[data-hero-scene]').hidden }));
+    check('leaving the hero ends the entrance; the landing (hidden until then) glides in and settles in about 0.9 s', hiddenBefore === 'hidden' && during.hero === 'ended' && during.state === 'landing' && after.state === 'settled' && after.visibility === 'visible' && after.played === '1' && !after.heroShown, `${hiddenBefore} → ${JSON.stringify(during)} → ${JSON.stringify(after)}`);
     // Repeat view in the same tab session: still hero, settled petal from the start.
     await page.goto(`${base}/`, { waitUntil: 'load' });
     await page.waitForTimeout(1500);
-    const repeat = await page.evaluate(() => ({ hero: !document.querySelector('[data-hero-petals]').hidden, src: document.querySelector('[data-petal]').getAttribute('src'), state: document.querySelector('[data-bq-petal]').dataset.state }));
-    check('repeat view: still hero (petal artwork not even requested) and the settled petal', !repeat.hero && !repeat.src && repeat.state === 'settled', JSON.stringify(repeat));
+    const repeat = await page.evaluate(() => ({ hero: !document.querySelector('[data-hero-scene]').hidden, haze: document.documentElement.classList.contains('hero-intro'), mask: performance.getEntriesByType('resource').some((e) => /hero-bouquets-mask/.test(e.name)), state: document.querySelector('[data-bq-petal]').dataset.state }));
+    check('repeat view: still hero (no haze, renderer artwork not requested) and the settled petal', !repeat.hero && !repeat.haze && !repeat.mask && repeat.state === 'settled', JSON.stringify(repeat));
     await ctx.close();
   }
   // 4. Straight past the hero (scrolled down before it can play), and a fast scroll past the heading.
@@ -239,19 +215,19 @@ try {
     // The page may still be loading its scripts on a remote preview: wait for the landing to begin.
     const during = await page.waitForFunction(() => document.querySelector('[data-bq-petal]')?.dataset.state, null, { timeout: 4000 }).then((h) => h.jsonValue(), () => 'none');
     await page.waitForTimeout(1200);
-    const state = await page.evaluate(() => ({ heroShown: !document.querySelector('[data-hero-petals]').hidden, landing: document.querySelector('[data-bq-petal]').dataset.state }));
-    check('scrolling straight past the hero: the landing still plays and settles; the hero scene does not start after it', during === 'landing' && state.landing === 'settled' && !state.heroShown, `${during} → ${JSON.stringify(state)}`);
+    const state = await page.evaluate(() => ({ heroShown: !document.querySelector('[data-hero-scene]').hidden, landing: document.querySelector('[data-bq-petal]').dataset.state }));
+    check('scrolling straight past the hero: the landing still plays and settles; the entrance does not start after it', during === 'landing' && state.landing === 'settled' && !state.heroShown, `${during} → ${JSON.stringify(state)}`);
     await ctx.close();
   }
   {
     const ctx = await context({ width: 1440, height: 900 });
     const page = await ctx.newPage();
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await waitHero(page);
+    await waitScene(page);
     await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); });
     await page.waitForTimeout(400);
-    const state = await page.evaluate(() => ({ hero: !document.querySelector('[data-hero-petals]').hidden, landing: document.querySelector('[data-bq-petal]').dataset.state }));
-    check('fast scroll to the end: the hero clears and the petal settles in place', !state.hero && state.landing === 'settled', JSON.stringify(state));
+    const state = await page.evaluate(() => ({ hero: !document.querySelector('[data-hero-scene]').hidden, reason: document.querySelector('[data-hero-scene]').dataset.reason, landing: document.querySelector('[data-bq-petal]').dataset.state }));
+    check('fast scroll to the end during the entrance: it ends cleanly and the petal settles in place', !state.hero && state.reason === 'scroll' && state.landing === 'settled', JSON.stringify(state));
     await ctx.close();
   }
 
@@ -283,16 +259,16 @@ try {
     const page = await ctx.newPage();
     await page.goto(`${base}/`, { waitUntil: 'load' });
     await page.waitForTimeout(2000);
-    const state = await page.evaluate(() => ({ hero: !document.querySelector('[data-hero-petals]').hidden, landing: document.querySelector('[data-bq-petal]').dataset.state, visibility: getComputedStyle(document.querySelector('[data-bq-petal]')).visibility }));
-    check('reduced motion: still hero and the settled petal', !state.hero && state.landing === 'settled' && state.visibility === 'visible', JSON.stringify(state));
+    const state = await page.evaluate(() => ({ hero: !document.querySelector('[data-hero-scene]').hidden, haze: getComputedStyle(document.querySelector('[data-hero-haze]')).display, intro: document.documentElement.classList.contains('hero-intro'), requested: performance.getEntriesByType('resource').filter((e) => /hero-bouquets-mask|heroEntrance|petal-cream/.test(e.name)).length, landing: document.querySelector('[data-bq-petal]').dataset.state, visibility: getComputedStyle(document.querySelector('[data-bq-petal]')).visibility }));
+    check('reduced motion: static hero (no haze, renderer not loaded) and the settled petal', !state.hero && state.haze === 'none' && !state.intro && state.requested === 0 && state.landing === 'settled' && state.visibility === 'visible', JSON.stringify(state));
     await ctx.close();
   }
   {
     const ctx = await context({ width: 390, height: 844 }, { javaScriptEnabled: false });
     const page = await ctx.newPage();
     await page.goto(`${base}/`, { waitUntil: 'load' });
-    const state = await page.evaluate(() => ({ layerHidden: document.querySelector('[data-hero-petals]').hasAttribute('hidden'), visibility: getComputedStyle(document.querySelector('[data-bq-petal]')).visibility, img: document.querySelector('[data-bq-petal] img').getAttribute('src') }));
-    check('JavaScript off: still hero and the settled petal', state.layerHidden && state.visibility === 'visible' && /petal-blush\.svg$/.test(state.img), JSON.stringify(state));
+    const state = await page.evaluate(() => ({ layerHidden: document.querySelector('[data-hero-scene]').hasAttribute('hidden'), haze: getComputedStyle(document.querySelector('[data-hero-haze]')).display, visibility: getComputedStyle(document.querySelector('[data-bq-petal]')).visibility, img: document.querySelector('[data-bq-petal] img').getAttribute('src') }));
+    check('JavaScript off: static hero (no haze) and the settled petal', state.layerHidden && state.haze === 'none' && state.visibility === 'visible' && /petal-blush\.svg$/.test(state.img), JSON.stringify(state));
     await ctx.close();
   }
 
@@ -301,12 +277,12 @@ try {
     const ctx = await context(viewport);
     const page = await ctx.newPage();
     await page.goto(`${base}/`, { waitUntil: 'load' });
-    await waitHero(page);
-    await page.waitForTimeout(2900);
+    await waitScene(page);
+    await page.waitForTimeout(4800);
     await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo({ top: document.getElementById('bouquets').getBoundingClientRect().top + scrollY - innerHeight * 0.55, behavior: 'instant' }); });
     await page.waitForTimeout(1200);
     const cls = await page.evaluate(() => window.__cls);
-    check(`layout shift ${viewport.width}: none through the hero scene and the landing`, cls === 0, `CLS ${cls}`);
+    check(`layout shift ${viewport.width}: none through the entrance and the landing`, cls === 0, `CLS ${cls}`);
     await ctx.close();
   }
 } finally {
