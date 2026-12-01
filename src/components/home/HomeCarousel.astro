@@ -357,31 +357,45 @@ const { slides } = Astro.props;
       const run = ++petalRun;
       petalPending = true;
       const petals = [...petalLayer.querySelectorAll<HTMLImageElement>("[data-petal]")];
-      const used = planned.cream ? petals : petals.slice(0, 1);
+      const [blush, cream] = petals;
+      // Ready only if the artwork decodes successfully within the bounded
+      // wait; a timeout or a failed decode is "not ready" (a broken image drops
+      // its src, so a later attempt requests it again).
+      const ready = (img: HTMLImageElement) => {
+        if (!img.getAttribute("src")) img.src = img.dataset.src ?? "";
+        return Promise.race([
+          img.decode().then(() => true, () => {
+            if (img.complete && !img.naturalWidth) img.removeAttribute("src");
+            return false;
+          }),
+          new Promise<boolean>((resolve) => window.setTimeout(() => resolve(false), 600)),
+        ]);
+      };
+      let blushReady = false;
+      let creamReady = false;
       try {
-        await Promise.all(used.map((img) => {
-          if (!img.getAttribute("src")) img.src = img.dataset.src ?? "";
-          return Promise.race([img.decode().catch(() => undefined), new Promise((resolve) => window.setTimeout(resolve, 600))]);
-        }));
+        [blushReady, creamReady] = await Promise.all([ready(blush), planned.cream ? ready(cream) : Promise.resolve(false)]);
       } finally {
         petalPending = false;
       }
-      // Cleared while the artwork decoded (slide change, out of view, landing):
-      // nothing played, so the scene is not marked and a later eligible view
-      // (the hero back in view on slide 1, or the next page view) can show it.
-      if (run !== petalRun || landingBegun || current !== 0 || !heroInView || sessionFlag(HERO_KEY) || document.visibilityState !== "visible") return;
+      // Not ready, or no longer eligible (slide change, out of view, landing
+      // begun, tab hidden, reduced motion turned on): nothing plays, the layer
+      // stays hidden and the scene is not marked played, so a later eligible
+      // view (slide 1 back in view, or the next page view) can show it.
+      if (!blushReady || run !== petalRun || landingBegun || current !== 0 || !heroInView || sessionFlag(HERO_KEY) || !motionAllowed() || document.visibilityState !== "visible") return;
       // Measured after decoding, against the layout as it is now.
       const paths = petalPaths();
       if (!paths) return;
-      // Marked played only now, as playback begins.
-      sessionFlag(HERO_KEY, true);
       petalLayer.style.setProperty("--petal-size", `${paths.size}px`);
       petalLayer.hidden = false;
-      const [blush, cream] = petals;
       petalAnimations.push(blush.animate(paths.blush, { duration: 2600, easing: "linear", fill: "both" }));
-      // (The cream petal only if its artwork was requested for this run.)
-      if (paths.cream && cream.getAttribute("src")) petalAnimations.push(cream.animate(paths.cream, { duration: 2150, delay: 480, easing: "linear", fill: "both" }));
-      else cream.hidden = true;
+      // Marked played as the eligible blush animation starts.
+      sessionFlag(HERO_KEY, true);
+      // Desktop: the cream petal joins only if its artwork decoded in time.
+      if (paths.cream && creamReady) {
+        cream.hidden = false;
+        petalAnimations.push(cream.animate(paths.cream, { duration: 2150, delay: 480, easing: "linear", fill: "both" }));
+      } else cream.hidden = true;
       petalTimer = window.setTimeout(clearPetals, 2750);
     }
 

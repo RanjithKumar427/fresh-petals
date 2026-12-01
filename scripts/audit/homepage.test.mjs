@@ -221,7 +221,12 @@ test('homepage rose petals: two moments, decorative, once per tab session, still
   assert(/current = target;\s*clearPetals\(\);/.test(hero), 'a slide change clears the scene');
   const start = hero.slice(hero.indexOf('async function startPetals()'), hero.indexOf('const heroImage ='));
   assert(/if \(!petalLayer \|\| petalPending \|\|/.test(start) && /petalPending = true;/.test(start) && /finally \{\s*petalPending = false;/.test(start), 'one run in flight while the artwork decodes');
-  assert(start.indexOf('sessionFlag(HERO_KEY, true)') > start.indexOf('await Promise.all') && start.indexOf('sessionFlag(HERO_KEY, true)') < start.indexOf('.animate('), 'marked played only as playback begins, after decoding');
+  assert(/img\.decode\(\)\.then\(\(\) => true, \(\) => \{/.test(start) && /setTimeout\(\(\) => resolve\(false\), 600\)/.test(start), 'bounded wait: ready only on a successful decode, a timeout or a failed decode is not ready');
+  assert(/if \(!blushReady \|\| run !== petalRun \|\| landingBegun \|\| current !== 0 \|\| !heroInView \|\| sessionFlag\(HERO_KEY\) \|\| !motionAllowed\(\) \|\| document\.visibilityState !== "visible"\) return;/.test(start), 'blush ready and still eligible before anything shows');
+  const flag = start.indexOf('sessionFlag(HERO_KEY, true)');
+  assert(flag > start.indexOf('blush.animate(') && flag > start.indexOf('if (!blushReady') && flag < start.indexOf('cream.animate('), 'marked played as the eligible blush animation starts');
+  assert(start.indexOf('petalLayer.hidden = false') > start.indexOf('if (!blushReady'), 'layer revealed only once the blush petal is ready');
+  assert(/paths\.cream && creamReady/.test(start), 'cream petal only if it decoded in time');
   assert(/pointer-events: none;/.test(hero) && /\.hero__petals \{\s*position: absolute;/.test(hero));
   const bouquets = read('src/components/home/RangeBouquets.astro');
   assert(/<span class="bq-petal" aria-hidden="true" data-bq-petal>/.test(bouquets) && /src="\/images\/petals\/petal-blush\.svg" alt=""/.test(bouquets));
