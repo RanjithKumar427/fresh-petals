@@ -6,7 +6,9 @@
 // clear of the headline, actions, the 2-hour panel and the controls, and is
 // gone by about 2.7 s (1440, 390, 320); actions and keyboard focus work in the
 // first second; a slide change, leaving view or the featured landing clears
-// it; the landing glides in once and settles; fast scrolling settles it in
+// it; a slide change while the artwork decodes leaves it unplayed (one run in
+// flight, marked played only when playback begins); the settled petal rests
+// at least 12px clear of "View all"; the landing glides in once and settles; fast scrolling settles it in
 // place; repeat views, reduced motion and JavaScript off show the still hero
 // and the settled petal; no horizontal overflow, no layout shift from the
 // decorative layers, which are hidden from assistive technology.
@@ -74,15 +76,43 @@ try {
     const page = await ctx.newPage();
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
     const started = await waitHero(page);
+    const perPetal = await page.$$eval('[data-petal]', (els) => els.filter((e) => e.getAttribute('src')).map((e) => e.getAnimations().length));
     const loadedFirst = await page.evaluate(() => { const img = document.querySelector('[data-home-hero-image]'); return img.complete && img.naturalWidth > 0; });
     const paths = started ? await samplePaths(page) : { hits: ['not started'], lastVisible: 0 };
     const petals = await page.$$eval('[data-petal]', (els) => els.filter((e) => e.getAttribute('src')).length);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(`hero ${viewport.width}: starts after the photograph loads, ${viewport.width >= 760 ? 'two petals' : 'one petal'}, clear of headline, actions, 2-hour panel and controls; gone by 2.8 s; no overflow`,
-      started && loadedFirst && paths.hits.length === 0 && paths.lastVisible <= 2800 && (await heroVisible(page)) === false && overflow === 0 && petals === (viewport.width >= 760 ? 2 : 1),
-      `hits ${JSON.stringify(paths.hits)}; visible until ${paths.lastVisible} ms; overflow ${overflow}`);
+      started && loadedFirst && perPetal.every((n) => n === 1) && paths.hits.length === 0 && paths.lastVisible <= 2800 && (await heroVisible(page)) === false && overflow === 0 && petals === (viewport.width >= 760 ? 2 : 1),
+      `animations per petal ${JSON.stringify(perPetal)}; hits ${JSON.stringify(paths.hits)}; visible until ${paths.lastVisible} ms; overflow ${overflow}`);
     const a11y = await page.$$eval('[data-hero-petals], [data-bq-petal]', (els) => els.map((e) => [e.getAttribute('aria-hidden'), getComputedStyle(e).pointerEvents, getComputedStyle(e).position]));
     check(`hero ${viewport.width}: decorative layers hidden from assistive technology, no pointer events, out of layout`, a11y.length === 2 && a11y.every(([hidden, pe, pos]) => hidden === 'true' && pe === 'none' && pos === 'absolute'), JSON.stringify(a11y));
+    await ctx.close();
+  }
+
+  // 1b. A slide change while the petal artwork is still decoding: nothing has
+  // played, so the scene is not marked played and does not start on that
+  // slide; it plays once, with one animation per petal, the next time slide 1
+  // comes back into view.
+  {
+    const ctx = await context({ width: 1440, height: 900 });
+    const page = await ctx.newPage();
+    // Hold the artwork so the run is still decoding when the slide changes.
+    await page.route(/\/images\/petals\/petal-(blush|cream)\.svg$/, async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue().catch(() => {}); });
+    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+    const requested = await page.waitForFunction(() => { const l = document.querySelector('[data-hero-petals]'); return l.hidden && document.querySelector('[data-petal="blush"]').getAttribute('src'); }, null, { timeout: 8000, polling: 16 }).then(() => true, () => false);
+    await page.locator('[data-hero-next]').click();
+    await page.waitForTimeout(1200);
+    const during = await page.evaluate(() => ({ slide: [...document.querySelectorAll('[data-hero-slide]')].findIndex((s) => !s.hidden), shown: !document.querySelector('[data-hero-petals]').hidden, anims: [...document.querySelectorAll('[data-petal]')].reduce((n, e) => n + e.getAnimations().length, 0), played: sessionStorage.getItem('fp-petals-hero') }));
+    check('slide change while the artwork decodes: no scene on that slide, not marked played', requested && during.slide === 1 && !during.shown && during.anims === 0 && during.played === null, JSON.stringify(during));
+    await page.unroute(/\/images\/petals\/petal-(blush|cream)\.svg$/);
+    // Back to slide 1, out of view and back: the scene plays once, now marked.
+    await page.locator('[data-hero-prev]').click();
+    await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo({ top: innerHeight * 1.6, behavior: 'instant' }); });
+    await page.waitForTimeout(250);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    const replayed = await waitHero(page, 5000);
+    const after = await page.evaluate(() => ({ perPetal: [...document.querySelectorAll('[data-petal]')].map((e) => e.getAnimations().length), played: sessionStorage.getItem('fp-petals-hero') }));
+    check('after an interrupted decode: plays once when slide 1 is back in view, one animation per petal, then marked played', replayed && after.played === '1' && after.perPetal.every((n) => n === 1), JSON.stringify(after));
     await ctx.close();
   }
 
@@ -163,6 +193,28 @@ try {
     await page.waitForTimeout(400);
     const state = await page.evaluate(() => ({ hero: !document.querySelector('[data-hero-petals]').hidden, landing: document.querySelector('[data-bq-petal]').dataset.state }));
     check('fast scroll to the end: the hero clears and the petal settles in place', !state.hero && state.landing === 'settled', JSON.stringify(state));
+    await ctx.close();
+  }
+
+  // 4b. Where the settled petal rests: the turned artwork and its contact
+  // shadow at least 12px clear of "View all", clear of the heading and the
+  // line under it, inside the section (phones: in the top padding).
+  for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    const ctx = await context(viewport, { reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    await page.goto(`${base}/`, { waitUntil: 'load' });
+    const rest = await page.evaluate(() => {
+      const petal = document.querySelector('[data-bq-petal]');
+      const a = petal.querySelector('.bq-petal__img').getBoundingClientRect();
+      const s = petal.querySelector('.bq-petal__shadow').getBoundingClientRect();
+      const p = { left: Math.min(a.left, s.left), right: Math.max(a.right, s.right), top: Math.min(a.top, s.top), bottom: Math.max(a.bottom, s.bottom) };
+      const gap = (r) => Math.max(r.left - p.right, p.left - r.right, r.top - p.bottom, p.top - r.bottom);
+      const sec = document.getElementById('bouquets').getBoundingClientRect();
+      const head = document.querySelector('#bouquets .chapter__head').getBoundingClientRect();
+      return { state: petal.dataset.state, link: Math.round(gap(document.querySelector('[data-all-bouquets-link]').getBoundingClientRect())), heading: Math.round(gap(document.getElementById('bouquets-title').getBoundingClientRect())), lede: Math.round(gap(document.querySelector('#bouquets .chapter__lede').getBoundingClientRect())), inside: p.top >= sec.top && p.left >= sec.left && p.right <= sec.right, inPadding: p.bottom <= head.top };
+    });
+    check(`settled petal ${viewport.width}: ≥12px clear of View all (artwork and shadow), clear of the heading and lede, inside the section${viewport.width < 900 ? ', in the top padding' : ''}`,
+      rest.state === 'settled' && rest.link >= 12 && rest.heading >= 0 && rest.lede >= 0 && rest.inside && (viewport.width >= 900 || rest.inPadding), JSON.stringify(rest));
     await ctx.close();
   }
 

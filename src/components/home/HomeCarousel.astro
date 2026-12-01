@@ -151,8 +151,10 @@ const { slides } = Astro.props;
     // drifts in from the right, turns nearly edge-on, falls and arcs back out
     // above the controls; on wide screens a smaller cream petal follows a
     // shallower path. Starts once the bouquet photograph has loaded and the
-    // slide is mostly in view; cleared on a slide change, when the hero
-    // leaves view, or when the featured landing begins. The path is built
+    // slide is mostly in view, and is marked played only when playback
+    // begins; cleared on a slide change, when the hero leaves view, or when
+    // the featured landing begins (a run cleared while its artwork was still
+    // decoding has not played, so it can start on the next eligible view). The path is built
     // from the measured headline, actions and controls, so it never crosses
     // them; where a width leaves too little room, the hero stays still.
     // Transforms and opacity only, on a layer outside layout and the
@@ -194,6 +196,61 @@ const { slides } = Astro.props;
       const r = el.getBoundingClientRect();
       return { left: r.left - origin.left, right: r.right - origin.left, top: r.top - origin.top, bottom: r.bottom - origin.top };
     };
+    // Where a point of the bouquet photograph lands on screen: the slide's
+    // image is object-fit: cover with a per-breakpoint object-position, so the
+    // path is described in photo coordinates (0–1) and follows the bouquet at
+    // any width. Returns slide coordinates of the petal's centre.
+    function photoMap(slide: DOMRect) {
+      const img = slides[0].querySelector<HTMLImageElement>("[data-home-hero-image]");
+      const r = img?.getBoundingClientRect();
+      const nw = img?.naturalWidth || 16;
+      const nh = img?.naturalHeight || 9;
+      if (!img || !r || !r.width) return (u: number, v: number) => [slide.width * u, slide.height * v];
+      const k = Math.max(r.width / nw, r.height / nh);
+      const [px, py] = getComputedStyle(img).objectPosition.split(" ").map((part) => (/%$/.test(part) ? parseFloat(part) / 100 : 0.5));
+      const ox = r.left - slide.left + (r.width - nw * k) * (Number.isFinite(px) ? px : 0.5);
+      const oy = r.top - slide.top + (r.height - nh * k) * (Number.isFinite(py) ? py : 0.5);
+      return (u: number, v: number) => [ox + u * nw * k, oy + v * nh * k];
+    }
+    // A smooth path through timed key poses: each channel is a monotone cubic
+    // in time (no overshoot, so the edge-on turn peaks where it is placed),
+    // sampled every ~65 ms with linear easing between samples, so speed is
+    // continuous and the petal never pauses at a key pose.
+    type Pose = { at: number; x: number; y: number; rz: number; ry: number; rx: number; s: number; o: number };
+    function smoothKeyframes(poses: Pose[], steps: number): Keyframe[] {
+      const channels = ["x", "y", "rz", "ry", "rx", "s"] as const;
+      const ts = poses.map((p) => p.at);
+      const slopes = channels.map((c) => {
+        const ys = poses.map((p) => p[c]);
+        const d = ys.slice(1).map((y, i) => (y - ys[i]) / (ts[i + 1] - ts[i]));
+        return ys.map((_, i) => {
+          if (i === 0) return d[0];
+          if (i === ys.length - 1) return d[d.length - 1];
+          if (d[i - 1] * d[i] <= 0) return 0;
+          const w1 = 2 * (ts[i + 1] - ts[i]) + (ts[i] - ts[i - 1]);
+          const w2 = (ts[i + 1] - ts[i]) + 2 * (ts[i] - ts[i - 1]);
+          return (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+        });
+      });
+      const frames: Keyframe[] = [];
+      for (let n = 0; n <= steps; n++) {
+        const t = n / steps;
+        let i = 0;
+        while (i < poses.length - 2 && t > ts[i + 1]) i++;
+        const h = ts[i + 1] - ts[i];
+        const q = (t - ts[i]) / h;
+        const q2 = q * q;
+        const q3 = q2 * q;
+        const v = channels.map((c, ci) => {
+          const y0 = poses[i][c];
+          const y1 = poses[i + 1][c];
+          return (2 * q3 - 3 * q2 + 1) * y0 + (q3 - 2 * q2 + q) * h * slopes[ci][i] + (-2 * q3 + 3 * q2) * y1 + (q3 - q2) * h * slopes[ci][i + 1];
+        });
+        const o = poses[i].o + (poses[i + 1].o - poses[i].o) * q;
+        frames.push({ offset: t, opacity: Math.round(o * 100) / 100, transform: `translate3d(${v[0].toFixed(1)}px, ${v[1].toFixed(1)}px, 0) rotate(${v[2].toFixed(1)}deg) rotateY(${v[3].toFixed(1)}deg) rotateX(${v[4].toFixed(1)}deg) scale(${v[5].toFixed(3)})` });
+      }
+      return frames;
+    }
     function petalPaths() {
       const slide = slides[0].getBoundingClientRect();
       const W = slide.width;
@@ -209,27 +266,49 @@ const { slides } = Astro.props;
       const textRight = Math.max(titleRight, ...copy.slice(1).map((r) => r.right));
       const size = wide ? Math.round(Math.min(84, Math.max(58, W * 0.055))) : W < 340 ? 26 : Math.round(Math.min(40, Math.max(30, W * 0.098)));
       const t = (px: number, py: number, rz: number, ry: number, rx = 0, s = 1) => `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) rotate(${rz}deg) rotateY(${ry}deg) rotateX(${rx}deg) scale(${s})`;
+      const photo = photoMap(slide);
+      const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+      // A key pose at a point of the photograph (u, v), as the petal's top-left
+      // inside the safe box; `off` places it just outside the right edge.
+      type Spot = [at: number, u: number, v: number, rz: number, ry: number, rx: number, s: number, o: number, off?: boolean];
+      const poses = (spots: Spot[], place: (cx: number, cy: number, off: boolean) => [number, number]) =>
+        spots.map(([at, u, v, rz, ry, rx, s, o, off]) => {
+          const [cx, cy] = photo(u, v);
+          const [x, y] = place(cx - size / 2, cy - size / 2, Boolean(off));
+          return { at, x, y, rz, ry, rx, s, o };
+        });
       if (!wide) {
         // Phones: in through the strip beside the text (when it is wide
-        // enough), then over the wrapping in the clear band between the copy
-        // and the controls, and out to the right before the controls.
+        // enough), turning nearly edge-on over the greenery right of the
+        // wrapping, then a falling-leaf swing back to the right over the dark
+        // stems, out before the controls. Kept in the band between the copy
+        // and the controls (or the strip beside the text).
         const copyBottom = Math.max(...copy.map((r) => r.bottom));
         const top = copyBottom + 8;
         const bottom = (controls ? controls.top : H) - size * 1.15 - 8;
         const band = bottom - top;
         if (band < size * 1.4) return null;
         const strip = W - textRight - 8 >= size + 14;
-        const edge = W - size - 10;
-        const blush: Keyframe[] = [
-          { offset: 0, opacity: 0, transform: t(W + 6, strip ? top - 118 : top, -30, -16, 8) },
-          { offset: 0.14, opacity: 1, transform: t(edge, strip ? top - 74 : top + band * 0.08, -16, 6, 12), easing: "cubic-bezier(.3,.1,.4,1)" },
-          { offset: 0.32, transform: t(strip ? edge + 2 : W * 0.74, strip ? top - 6 : top + band * 0.22, 14, 44, 18), easing: "cubic-bezier(.4,0,.6,1)" },
-          { offset: 0.46, transform: t(W * 0.62, top + band * 0.4, 50, 78, 24, 0.97), easing: "cubic-bezier(.5,0,.5,1)" },
-          { offset: 0.6, transform: t(W * 0.54, top + band * 0.62, 84, 26, 30, 0.96), easing: "cubic-bezier(.4,0,.5,1)" },
-          { offset: 0.76, transform: t(W * 0.56, top + band * 0.88, 118, -10, 26, 0.95), easing: "cubic-bezier(.35,0,.55,1)" },
-          { offset: 0.86, opacity: 1, transform: t(W * 0.7, top + band, 142, -16, 20, 0.94), easing: "cubic-bezier(.3,0,.6,1)" },
-          { offset: 1, opacity: 0, transform: t(W + 8, top + band * 0.9, 172, -38, 12, 0.92) },
-        ];
+        const stripLeft = textRight + 8;
+        const place = (x: number, y: number, off: boolean): [number, number] => {
+          if (off) return [W + 8, clamp(y, strip ? top - 118 : top, bottom)];
+          const px = clamp(x, 6, W - size - 6);
+          // Above the band only inside the strip beside the text, with room
+          // for the turning petal's outline (it is wider than its box when
+          // tilted), pushed right where needed.
+          if (strip && y < top) return [Math.max(px, Math.min(W - size - 6, stripLeft + size * 0.3)), Math.max(y, top - 118)];
+          return [px, clamp(y, top, bottom)];
+        };
+        const blush = smoothKeyframes(poses([
+          [0, 0.85, 0.3, -30, -16, 8, 1, 0, true],
+          [0.14, 0.82, 0.483, -16, 6, 12, 1, 1],
+          [0.3, 0.782, 0.587, 14, 40, 18, 0.98, 1],
+          [0.44, 0.728, 0.633, 46, 78, 24, 0.97, 1],
+          [0.58, 0.754, 0.69, 80, 30, 28, 0.96, 1],
+          [0.72, 0.778, 0.757, 108, -4, 26, 0.95, 1],
+          [0.86, 0.815, 0.8, 136, -18, 20, 0.94, 1],
+          [1, 0.86, 0.81, 168, -36, 12, 0.92, 0, true],
+        ], place), 40);
         return { size, blush, cream: null };
       }
       const xMin = Math.max(textRight + 48, W * 0.64);
@@ -238,16 +317,24 @@ const { slides } = Astro.props;
       if (W - xMin < size * 2.2 || yMax - yMin < size * 3) return null;
       const x = (u: number) => xMin + (W - xMin - size) * u;
       const y = (v: number) => yMin + (yMax - yMin) * v;
-      const blush: Keyframe[] = [
-        { offset: 0, opacity: 0, transform: t(W + 6, y(0.02), -34, -18, 8) },
-        { offset: 0.12, opacity: 1, transform: t(x(0.82), y(0.1), -22, 4, 12), easing: "cubic-bezier(.3,.1,.4,1)" },
-        { offset: 0.3, transform: t(x(0.5), y(0.27), 10, 30, 16), easing: "cubic-bezier(.4,0,.6,1)" },
-        { offset: 0.46, transform: t(x(0.3), y(0.46), 44, 78, 22, 0.97), easing: "cubic-bezier(.5,0,.5,1)" },
-        { offset: 0.58, transform: t(x(0.28), y(0.6), 78, 28, 28, 0.96), easing: "cubic-bezier(.4,0,.5,1)" },
-        { offset: 0.78, transform: t(x(0.46), y(0.84), 120, -12, 24, 0.95), easing: "cubic-bezier(.35,0,.55,1)" },
-        { offset: 0.9, opacity: 1, transform: t(x(0.78), y(0.96), 150, -26, 18, 0.94), easing: "cubic-bezier(.3,0,.6,1)" },
-        { offset: 1, opacity: 0, transform: t(W + 10, y(1), 176, -40, 14, 0.92) },
-      ];
+      // Desktop: in from the right over the soft background, then down the
+      // eucalyptus and baby's-breath column right of the pink carnations,
+      // where the edge-on turn happens and the petal opens back up (about
+      // 1.2–1.7 s), curling left over the lower foliage and out to the right
+      // above the controls.
+      const place = (px: number, py: number, off: boolean): [number, number] => [off ? W + 8 : clamp(px, xMin, W - size), clamp(py, yMin, yMax)];
+      const blush = smoothKeyframes(poses([
+        [0, 0.97, 0.21, -34, -18, 8, 1, 0, true],
+        [0.12, 0.917, 0.261, -22, 4, 12, 1, 1],
+        [0.3, 0.896, 0.334, 10, 30, 16, 1, 1],
+        [0.46, 0.867, 0.399, 44, 78, 22, 0.97, 1],
+        [0.55, 0.86, 0.438, 64, 40, 26, 0.96, 1],
+        [0.64, 0.849, 0.482, 84, 12, 28, 0.96, 1],
+        [0.72, 0.828, 0.522, 98, -2, 26, 0.95, 1],
+        [0.8, 0.807, 0.556, 120, -12, 24, 0.95, 1],
+        [0.9, 0.854, 0.605, 150, -26, 18, 0.94, 1],
+        [1, 0.97, 0.63, 176, -40, 14, 0.92, 0, true],
+      ], place), 40);
       const cs = Math.round(size * 0.62);
       const cream: Keyframe[] = [
         { offset: 0, opacity: 0, transform: t(W + 4, y(0), 40, 10, 0, cs / size) },
@@ -259,25 +346,41 @@ const { slides } = Astro.props;
       return { size, blush, cream };
     }
 
+    // In flight while the artwork decodes: a second trigger (the observer and
+    // the photograph's load event can both fire) does not start a second run.
+    let petalPending = false;
     async function startPetals() {
-      if (!petalLayer || landingBegun || current !== 0 || petalAnimations.length || sessionFlag(HERO_KEY) || !motionAllowed() || document.visibilityState !== "visible") return;
+      if (!petalLayer || petalPending || landingBegun || current !== 0 || petalAnimations.length || sessionFlag(HERO_KEY) || !motionAllowed() || document.visibilityState !== "visible") return;
+      // Too little room at this width: the hero stays still, no artwork requested.
+      const planned = petalPaths();
+      if (!planned) return;
+      const run = ++petalRun;
+      petalPending = true;
+      const petals = [...petalLayer.querySelectorAll<HTMLImageElement>("[data-petal]")];
+      const used = planned.cream ? petals : petals.slice(0, 1);
+      try {
+        await Promise.all(used.map((img) => {
+          if (!img.getAttribute("src")) img.src = img.dataset.src ?? "";
+          return Promise.race([img.decode().catch(() => undefined), new Promise((resolve) => window.setTimeout(resolve, 600))]);
+        }));
+      } finally {
+        petalPending = false;
+      }
+      // Cleared while the artwork decoded (slide change, out of view, landing):
+      // nothing played, so the scene is not marked and a later eligible view
+      // (the hero back in view on slide 1, or the next page view) can show it.
+      if (run !== petalRun || landingBegun || current !== 0 || !heroInView || sessionFlag(HERO_KEY) || document.visibilityState !== "visible") return;
+      // Measured after decoding, against the layout as it is now.
       const paths = petalPaths();
       if (!paths) return;
+      // Marked played only now, as playback begins.
       sessionFlag(HERO_KEY, true);
-      const run = ++petalRun;
-      const petals = [...petalLayer.querySelectorAll<HTMLImageElement>("[data-petal]")];
-      const used = paths.cream ? petals : petals.slice(0, 1);
-      await Promise.all(used.map((img) => {
-        if (!img.getAttribute("src")) img.src = img.dataset.src ?? "";
-        return Promise.race([img.decode().catch(() => undefined), new Promise((resolve) => window.setTimeout(resolve, 600))]);
-      }));
-      // Cleared while the artwork decoded (slide change, out of view, landing).
-      if (run !== petalRun || landingBegun || current !== 0 || !heroInView) return clearPetals();
       petalLayer.style.setProperty("--petal-size", `${paths.size}px`);
       petalLayer.hidden = false;
       const [blush, cream] = petals;
       petalAnimations.push(blush.animate(paths.blush, { duration: 2600, easing: "linear", fill: "both" }));
-      if (paths.cream) petalAnimations.push(cream.animate(paths.cream, { duration: 2150, delay: 480, easing: "linear", fill: "both" }));
+      // (The cream petal only if its artwork was requested for this run.)
+      if (paths.cream && cream.getAttribute("src")) petalAnimations.push(cream.animate(paths.cream, { duration: 2150, delay: 480, easing: "linear", fill: "both" }));
       else cream.hidden = true;
       petalTimer = window.setTimeout(clearPetals, 2750);
     }
