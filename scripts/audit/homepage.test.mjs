@@ -224,7 +224,7 @@ test('homepage entrance and featured petal: decorative, once per tab session, st
   assert(/\.hero__scene \{\s*position: absolute;\s*inset: 0;\s*pointer-events: none;/.test(hero), 'no pointer events, out of layout');
   // First-paint haze only when the entrance is due (pre-paint flag), never with reduced motion.
   assert(/if \(!window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\) \{[\s\S]*sessionStorage\.getItem\("fp-hero-entrance"\) !== "1"\) root\.classList\.add\("hero-intro"\)/.test(flags), 'haze flag set before paint, motion allowed and not yet played');
-  assert(/:global\(html\.hero-intro\) \.hero__haze \{\s*display: block;\s*animation: hero-haze-clear 0\.9s ease 2\.4s forwards;/.test(hero), 'the haze clears on its own if the renderer never takes over');
+  assert(/:global\(html\.hero-intro\) \.hero__haze \{\s*display: block;\s*animation: hero-haze-clear 0\.9s ease 3\.2s forwards;/.test(hero), 'the haze clears on its own if the renderer never takes over');
   assert(/@media \(prefers-reduced-motion: reduce\) \{\s*\.hero__haze,\s*\.hero__scene \{\s*display: none !important;/.test(hero));
   // Loaded only when it will play; ends on slide change, scroll, hidden tab, landing, resize.
   assert(/await import\("\.\.\/\.\.\/scripts\/heroEntrance"\)/.test(hero), 'renderer loaded lazily');
