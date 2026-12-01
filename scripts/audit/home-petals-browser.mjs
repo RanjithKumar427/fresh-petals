@@ -7,7 +7,9 @@
 // gone by about 2.7 s (1440, 390, 320); actions and keyboard focus work in the
 // first second; a slide change, leaving view or the featured landing clears
 // it; a slide change while the artwork decodes leaves it unplayed (one run in
-// flight, marked played only when playback begins); the settled petal rests
+// flight, marked played only when playback begins); a slow or failed blush
+// decode never plays or marks the scene, and a later eligible view with ready
+// artwork plays it exactly once; the settled petal rests
 // at least 12px clear of "View all"; the landing glides in once and settles; fast scrolling settles it in
 // place; repeat views, reduced motion and JavaScript off show the still hero
 // and the settled petal; no horizontal overflow, no layout shift from the
@@ -113,6 +115,63 @@ try {
     const replayed = await waitHero(page, 5000);
     const after = await page.evaluate(() => ({ perPetal: [...document.querySelectorAll('[data-petal]')].map((e) => e.getAnimations().length), played: sessionStorage.getItem('fp-petals-hero') }));
     check('after an interrupted decode: plays once when slide 1 is back in view, one animation per petal, then marked played', replayed && after.played === '1' && after.perPetal.every((n) => n === 1), JSON.stringify(after));
+    await ctx.close();
+  }
+
+  // 1c. Artwork readiness. A blush petal that is slow (past the bounded wait)
+  // or fails to decode never plays: the layer stays hidden and the scene is
+  // not marked played. A later eligible view with ready artwork plays it
+  // exactly once (one animation per petal), and then not again.
+  const heroState = (page) => page.evaluate(() => ({ shown: !document.querySelector('[data-hero-petals]').hidden, anims: [...document.querySelectorAll('[data-petal]')].map((e) => e.getAnimations().length), played: sessionStorage.getItem('fp-petals-hero') }));
+  const awayAndBack = async (page) => {
+    await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo({ top: innerHeight * 1.6, behavior: 'instant' }); });
+    await page.waitForTimeout(250);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  };
+  const blushArt = /\/images\/petals\/petal-blush\.svg$/;
+  const requestedBlush = (page) => page.waitForFunction(() => document.querySelector('[data-petal="blush"]').getAttribute('src'), null, { timeout: 8000, polling: 16 }).then(() => true, () => false);
+  {
+    const ctx = await context({ width: 1440, height: 900 });
+    const page = await ctx.newPage();
+    await page.route(blushArt, async (route) => { await new Promise((r) => setTimeout(r, 1800)); await route.continue().catch(() => {}); });
+    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+    const requested = await requestedBlush(page);
+    await page.waitForTimeout(1200);
+    const slow = await heroState(page);
+    check('slow blush decode (past the 600 ms wait): layer stays hidden, not marked played', requested && !slow.shown && slow.anims.every((n) => n === 0) && slow.played === null, JSON.stringify(slow));
+    // The artwork arrives; the next eligible view (slide 1 back in view) plays once.
+    await page.waitForFunction(() => { const i = document.querySelector('[data-petal="blush"]'); return i.complete && i.naturalWidth > 0; }, null, { timeout: 8000 });
+    await awayAndBack(page);
+    const played = await waitHero(page, 5000);
+    const first = await heroState(page);
+    await page.waitForTimeout(3000);
+    await awayAndBack(page);
+    await page.waitForTimeout(1200);
+    const again = await heroState(page);
+    check('later eligible view with ready artwork (desktop): plays once with both petals, marked played, not again', played && first.played === '1' && first.anims.join() === '1,1' && !again.shown && again.anims.every((n) => n === 0), `${JSON.stringify(first)} → ${JSON.stringify(again)}`);
+    await ctx.close();
+  }
+  {
+    const ctx = await context({ width: 390, height: 844 });
+    const page = await ctx.newPage();
+    let requested = false;
+    await page.route(blushArt, (route) => { requested = true; return route.abort(); });
+    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+    // (The broken image drops its src, so the request is observed at the route.)
+    await page.waitForFunction(() => document.querySelector('[data-home-hero-image]').complete, null, { timeout: 8000 });
+    await page.waitForTimeout(1500);
+    const failed = await heroState(page);
+    check('failed blush decode: layer stays hidden, not marked played', requested && !failed.shown && failed.anims.every((n) => n === 0) && failed.played === null, JSON.stringify(failed));
+    // Next page view in the same tab session, artwork available: plays exactly once.
+    await page.unroute(blushArt);
+    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+    const played = await waitHero(page, 8000);
+    const first = await heroState(page);
+    await page.waitForTimeout(3000);
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(1500);
+    const repeat = await heroState(page);
+    check('later page view after a failed decode (phone): plays once with the blush petal, marked played, not on the next view', played && first.played === '1' && first.anims[0] === 1 && !repeat.shown && repeat.anims.every((n) => n === 0), `${JSON.stringify(first)} → ${JSON.stringify(repeat)}`);
     await ctx.close();
   }
 
