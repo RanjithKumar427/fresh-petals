@@ -30,7 +30,15 @@ async function context(viewport, options = {}) {
   await ctx.route((url) => url.pathname === '/api/inquiries', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
   await ctx.addInitScript(() => {
     window.__cls = 0;
-    new PerformanceObserver((list) => { for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__cls += entry.value; }).observe({ type: 'layout-shift', buffered: true });
+    window.__shifts = [];
+    const name = (n) => (!n ? '?' : n.nodeType === 1 ? `${n.tagName.toLowerCase()}${n.className && typeof n.className === 'string' ? '.' + n.className.trim().split(/\s+/).slice(0, 2).join('.') : ''}` : `text in ${n.parentElement?.tagName.toLowerCase() ?? '?'}`);
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        if (entry.hadRecentInput) continue;
+        window.__cls += entry.value;
+        window.__shifts.push(`${entry.value.toFixed(5)}@${Math.round(entry.startTime)}ms:${(entry.sources || []).map((s) => name(s.node)).join('+')}`);
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
   });
   return ctx;
 }
@@ -83,7 +91,7 @@ try {
     const duration = (Date.now() - t0) / 1000;
     await page.waitForTimeout(500);
     const after = await sceneState(page);
-    const extra = await page.evaluate(() => ({ cls: window.__cls, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
+    const extra = await page.evaluate(() => ({ cls: window.__cls, shifts: window.__shifts, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
     check(`entrance ${viewport.width}: haze at first paint, plays, petals pass behind and in front of the bouquet, settles by ~4.5 s into the static hero`,
       firstPaint.intro && firstPaint.haze === 'block' && started && playing.played === '1' && !playing.haze && ended && after.reason === 'done' && duration < 5.4 && after.behind >= 2 && after.front >= 2 && !after.shown && !after.haze,
       `${JSON.stringify(firstPaint)} → ${duration.toFixed(2)} s → ${JSON.stringify(after)}`);
@@ -281,8 +289,8 @@ try {
     await page.waitForTimeout(4800);
     await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo({ top: document.getElementById('bouquets').getBoundingClientRect().top + scrollY - innerHeight * 0.55, behavior: 'instant' }); });
     await page.waitForTimeout(1200);
-    const cls = await page.evaluate(() => window.__cls);
-    check(`layout shift ${viewport.width}: none through the entrance and the landing`, cls === 0, `CLS ${cls}`);
+    const { cls, shifts } = await page.evaluate(() => ({ cls: window.__cls, shifts: window.__shifts }));
+    check(`layout shift ${viewport.width}: none through the entrance and the landing`, cls === 0, `CLS ${cls} ${shifts.join(' | ')}`);
     await ctx.close();
   }
 } finally {
