@@ -1,0 +1,53 @@
+# One-off: the released homepage entrance and catalogue shelf checked against
+# production (read-only: isolated Playwright contexts; WhatsApp, analytics and
+# enquiry-log writes are intercepted in the browser), with screenshots and one
+# uninterrupted phone recording committed back to this branch as evidence.
+# Not merged.
+name: Release live checks
+
+on:
+  push:
+    branches: [audit/release-live-checks]
+    paths-ignore: ['live-evidence/**']
+
+permissions:
+  contents: write
+  checks: write
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      SITE: https://onlyfreshpetals.in
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm install --no-save --no-package-lock playwright-core@1.56.1
+      - name: Live checks
+        run: |
+          set +e
+          ev=live-evidence; mkdir -p $ev/shots
+          { echo '== state'; curl -fsS "$SITE/_publish/state.json"; echo;
+            echo '== release-journeys-browser'; node scripts/audit/release-journeys-browser.mjs "$SITE" --shots=$ev/shots/release; a=$?;
+            echo '== bouquet-shelf-browser'; node scripts/audit/bouquet-shelf-browser.mjs "$SITE" --shots=$ev/shots/bouquet-shelf; b=$?;
+            echo '== catalogue-shelf-browser'; node scripts/audit/catalogue-shelf-browser.mjs "$SITE" --shots=$ev/shots/catalogue-shelf; c=$?;
+            echo '== home-petals-browser'; node scripts/audit/home-petals-browser.mjs "$SITE"; d=$?;
+            echo '== home-journeys-browser'; node scripts/audit/home-journeys-browser.mjs "$SITE" --decoration unpublished; e=$?;
+            echo '== sitewide-browser'; node scripts/audit/sitewide-browser.mjs "$SITE"; f=$?;
+            echo '== phone recording'; node scripts/audit/release-recording.mjs "$SITE" $ev/recording; g=$?;
+          } > $ev/live-checks.txt 2>&1
+          cat $ev/live-checks.txt
+          if command -v ffmpeg >/dev/null && [ -f $ev/recording/release-phone-390x844.webm ]; then ffmpeg -loglevel error -y -i $ev/recording/release-phone-390x844.webm -c:v libx264 -pix_fmt yuv420p -movflags +faststart $ev/recording/release-phone-390x844.mp4; fi
+          rm -f $ev/recording/*[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*.webm 2>/dev/null
+          code=0; for x in $a $b $c $d $e $f $g; do [ "$x" -ne 0 ] && code=1; done
+          conclusion=$([ $code -eq 0 ] && echo success || echo failure)
+          jq -n --arg sha "$GITHUB_SHA" --arg c "$conclusion" --arg t "$(tail -c 60000 $ev/live-checks.txt)" \
+            '{name:"Release live checks", head_sha:$sha, status:"completed", conclusion:$c, output:{title:"Release checks on onlyfreshpetals.in", summary:($t|split("\n")|map(select(test("passed")))|join(" / ")), text:("```\n"+$t+"\n```")}}' \
+            | gh api "repos/$GITHUB_REPOSITORY/check-runs" --input - > /dev/null
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f $ev && git commit -q -m "Live evidence for $(curl -fsS "$SITE/_publish/state.json" | jq -r .revision | cut -c1-7)" && git push -q origin HEAD:audit/release-live-checks
+          exit $code
