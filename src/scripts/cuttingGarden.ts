@@ -471,11 +471,15 @@ export function createGarden(
     path.getPoint(progress, camera.position);
     look.getPoint(progress, aim);
     camera.lookAt(aim);
-    if (progress > 0.72 && progress < 1) {
+    // Desktop engages earlier and pitches harder (easing to the phone rate
+    // late in the turn), so the wrap's lower edge stays below the frame.
+    const liftFrom = phone ? 0.72 : 0.55;
+    if (progress > liftFrom && progress < 1) {
       camera.updateMatrixWorld();
       const cutoff = screenPoint.copy(stemOrigin).project(camera).y;
-      const lift = T.MathUtils.clamp((cutoff + 1.024) * 1.05, 0, 0.42);
-      const engage = T.MathUtils.smoothstep(progress, 0.72, 0.81);
+      const pitch = phone ? 1.05 : T.MathUtils.lerp(1.42, 1.05, T.MathUtils.smoothstep(progress, 0.78, 0.87));
+      const lift = T.MathUtils.clamp((cutoff + 1.024) * pitch, 0, phone ? 0.42 : 0.68);
+      const engage = phone ? T.MathUtils.smoothstep(progress, 0.72, 0.81) : T.MathUtils.smoothstep(progress, 0.55, 0.69);
       const release = 1 - T.MathUtils.smoothstep(progress, 0.99, 1);
       aim.y += lift * engage * release;
       camera.lookAt(aim);
