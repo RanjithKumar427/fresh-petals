@@ -27,6 +27,7 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm install --no-save --no-package-lock playwright-core@1.56.1
+      - run: npx playwright-core install ffmpeg
       - name: Live checks
         run: |
           set +e
