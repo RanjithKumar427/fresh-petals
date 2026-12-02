@@ -80,7 +80,7 @@ try {
     const isReady = await ready(p);
     const open = await scene(p);
     const label = (await p.locator('[data-explore]').innerText()).replace(/\s+/g, ' ').trim();
-    const shop = await p.locator('[data-studio] .actions a').getAttribute('href');
+    const shop = await p.locator('[data-studio-shop]').getAttribute('href');
     check(`opening ${width}: renderer ready; "Scroll to explore", Shop bouquets and Skip usable; runway ${width < 760 ? 400 : 560}px`, isReady && /^Scroll to explore/.test(label) && shop === '/categories/bouquets' && (await p.locator('[data-skip]').isVisible()) && open.runway === (width < 760 ? 400 : 560) && open.y === 0, `${label} | ${JSON.stringify(open)}`);
     await p.mouse.move(width / 2, height / 2);
     const move = (dy) => (input === 'wheel' ? p.mouse.wheel(0, dy) : touchScroll(p, dy));
@@ -112,6 +112,100 @@ try {
     await p.reload(); await p.waitForTimeout(800);
     const repeat = await scene(p);
     check(`${width}: scrolling back shows the settled hero; a repeat view is static (no track)`, top.hidden && !top.copyInert && repeat.hidden && repeat.runway === 0 && !repeat.due, `${JSON.stringify(top)} | ${JSON.stringify(repeat)}`);
+    await ctx.close();
+  }
+
+  // 1b. Artwork still loading: early scrolling is ordinary scrolling (the intro
+  // follows it, the entrance is not dismissed); a pause and a reversal hold;
+  // when the artwork arrives the scene opens at the pose for the current
+  // scroll position without another gesture. A fling through the track while
+  // loading lands on the catalogue and stays there when the artwork arrives.
+  for (const [width, height, input] of [[1440, 900, 'wheel'], [390, 844, 'touch']]) {
+    for (const mode of ['adopt', 'fling']) {
+      const ctx = await context({ width, height });
+      let release;
+      const held = new Promise((resolve) => { release = resolve; });
+      await ctx.route('**/bouquet-volume-*.webp', async (route) => { await held; await route.continue().catch(() => {}); });
+      const p = await ctx.newPage();
+      await p.goto(base, { waitUntil: 'domcontentloaded' });
+      await p.waitForFunction(() => document.querySelector('[data-studio]')?.dataset.state === 'pending', null, { timeout: 8000 });
+      await p.waitForTimeout(300);
+      await p.mouse.move(width / 2, height / 2);
+      const move = (dy) => (input === 'wheel' ? p.mouse.wheel(0, dy) : touchScroll(p, dy));
+      if (mode === 'adopt') {
+        await move(40); await p.waitForTimeout(450);
+        const early = await scene(p);
+        await p.waitForTimeout(500);
+        const paused = await scene(p);
+        await move(-20); await p.waitForTimeout(400);
+        const reversed = await scene(p);
+        await move(30); await p.waitForTimeout(400);
+        const before = await scene(p);
+        check(`${width} ${input}, artwork loading: 40px of early scrolling scrolls the page and fades the intro; the entrance stays; a pause holds and a reversal goes back`,
+          early.state === 'pending' && !early.hidden && early.due && early.y >= 20 && early.progress > 0.02 && early.intro < 1 && Math.abs(paused.progress - early.progress) < 0.006 && reversed.progress < paused.progress && before.progress > reversed.progress && before.state === 'pending',
+          `early ${early.y}px ${early.progress} paused ${paused.progress} reversed ${reversed.progress} before ${before.progress}`);
+        release();
+        await ready(p);
+        const adopted = await p.evaluate(() => {
+          const s = document.querySelector('[data-studio]');
+          const header = document.querySelector('.site-header').getBoundingClientRect().height;
+          const track = document.querySelector('[data-hero-track]');
+          const runway = document.querySelector('[data-hero-runway]').offsetHeight;
+          const start = Math.max(0, track.getBoundingClientRect().top + scrollY - header);
+          const lead = start <= 160 ? start : 0;
+          const goal = Math.min(1, Math.max(0, (scrollY - start + lead) / (runway + lead)));
+          return { state: s.dataset.state, progress: Number(s.dataset.progress), goal, y: Math.round(scrollY), set: getComputedStyle(s.querySelector('.set')).opacity };
+        });
+        check(`${width} ${input}: the artwork arrives mid-track and the scene opens at the current pose, without another gesture`, adopted.state === 'ready' && Math.abs(adopted.progress - adopted.goal) < 0.02 && adopted.goal > 0.02 && adopted.set === '1' && adopted.y === before.y, JSON.stringify(adopted));
+        await p.waitForTimeout(600);
+        const still = await scene(p);
+        check(`${width}: after the artwork arrives the pose holds while the visitor rests`, Math.abs(still.progress - adopted.progress) < 0.01 && still.y === adopted.y, `${adopted.progress} → ${still.progress}`);
+      } else {
+        if (input === 'wheel') { for (let i = 0; i < 6; i++) { await p.mouse.wheel(0, 320); await p.waitForTimeout(12); } } else await touchScroll(p, 460, true);
+        const done = await settled(p);
+        await rest(p);
+        const landed = await p.evaluate(() => ({ y: Math.round(scrollY), featured: Math.round(document.querySelector('#bouquets, .chapter--bouquets').getBoundingClientRect().top) }));
+        release();
+        await p.waitForTimeout(1500);
+        const after = await p.evaluate(() => ({ y: Math.round(scrollY), featured: Math.round(document.querySelector('#bouquets, .chapter--bouquets').getBoundingClientRect().top), hidden: document.querySelector('[data-studio]').hidden }));
+        check(`${width} ${input}: a fling through the track while loading reaches the catalogue and stays put when the artwork arrives`, done && after.hidden && after.y === landed.y && after.featured === landed.featured && landed.featured < height, `${JSON.stringify(landed)} → ${JSON.stringify(after)}`);
+      }
+      await ctx.close();
+    }
+  }
+
+  // 1c. At the midpoint, the one "Shop bouquets" link is visible, reachable by
+  // keyboard and opens the bouquet collection directly.
+  for (const [width, height, input] of [[1440, 900, 'wheel'], [390, 844, 'touch']]) {
+    const ctx = await context({ width, height });
+    const p = await ctx.newPage();
+    await p.goto(base); await ready(p);
+    await p.mouse.move(width / 2, height / 2);
+    for (let i = 0; i < 12; i++) {
+      const s = await scene(p);
+      if (s.progress >= 0.45) break;
+      if (input === 'wheel') await p.mouse.wheel(0, 40); else await touchScroll(p, 40);
+      await p.waitForTimeout(250);
+    }
+    await p.waitForTimeout(500);
+    const mid = await p.evaluate(() => {
+      const links = [...document.querySelectorAll('[data-studio] a, [data-hero-slide]:not([hidden]) a')].filter((a) => /Shop bouquets/.test(a.textContent) && a.getClientRects().length && !a.closest('[inert]'));
+      const a = document.querySelector('[data-studio-shop]');
+      const r = a.getBoundingClientRect();
+      let opacity = 1; for (let e = a; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
+      return { progress: Number(document.querySelector('[data-studio]').dataset.progress), visibleLinks: links.length, inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, opacity, inert: !!a.closest('[inert]'), href: a.getAttribute('href') };
+    });
+    // In the tab sequence: from the control before it, one Tab lands on it.
+    await p.evaluate(() => {
+      const tabbable = [...document.querySelectorAll('a[href], button, input, select, [tabindex]')].filter((e) => e.tabIndex >= 0 && !e.closest('[inert], [hidden]') && e.getClientRects().length);
+      const i = tabbable.indexOf(document.querySelector('[data-studio-shop]'));
+      tabbable[i - 1]?.focus({ preventScroll: true });
+    });
+    await p.keyboard.press('Tab');
+    const reached = await p.evaluate(() => document.activeElement?.hasAttribute('data-studio-shop') && getComputedStyle(document.activeElement).outlineStyle !== 'none');
+    check(`${width} ${input}: paused at the midpoint, one "Shop bouquets" link is visible, unfaded and reachable by keyboard`, mid.progress >= 0.4 && mid.progress <= 0.75 && mid.visibleLinks === 1 && mid.inView && mid.opacity === 1 && !mid.inert && reached, JSON.stringify({ ...mid, reached }));
+    await Promise.all([p.waitForURL(/\/categories\/bouquets/, { timeout: 15000 }), p.keyboard.press('Enter')]);
+    check(`${width}: Enter on it opens the bouquet collection`, new URL(p.url()).pathname.replace(/\/$/, '') === '/categories/bouquets', p.url());
     await ctx.close();
   }
 
@@ -155,7 +249,8 @@ try {
     await ctx.close();
   }
 
-  // 4. Static hero: reduced motion, no JavaScript, failed or slow artwork; a pending renderer never holds the visitor.
+  // 4. Static hero: reduced motion, no JavaScript, failed or slow artwork (after
+  // 4.5s, including while scrolled into the track); a pending renderer never holds the visitor.
   for (const action of ['next', 'failure', 'slow', 'pending', 'reduced', 'nojs']) {
     const ctx = await context({ width: 360, height: 640 }, { reducedMotion: action === 'reduced' ? 'reduce' : 'no-preference', javaScriptEnabled: action !== 'nojs' });
     if (action === 'failure') await ctx.route('**/bouquet-volume-*.webp', (route) => route.abort());

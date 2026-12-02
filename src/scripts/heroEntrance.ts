@@ -20,8 +20,11 @@ import type { createGarden } from './cuttingGarden';
 // with browser scroll anchoring suspended so the correction happens once. If
 // the visitor is still scrolling (a fling), the layout change waits for the
 // scroll to come to rest. Static hero for reduced motion, without JavaScript,
-// on repeat visits in the tab session and when the assets are slow or fail:
-// a pending renderer never holds the visitor in the track.
+// on repeat visits in the tab session and when the assets are slow (4.5 s) or
+// fail. While the artwork loads the document scrolls normally and the intro
+// follows; when it is ready the scene opens at the pose for the visitor's
+// current scroll position. Reaching the end of the track before then shows
+// the static hero; a pending renderer never holds the visitor in the track.
 
 const DAMPING_MS = 80;
 
@@ -138,12 +141,16 @@ export function mountStudio(slide: HTMLElement) {
     const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
     return t * t * (3 - 2 * t);
   };
-  function render(progress: number, now: number) {
-    // Intro: the wordmark and actions lift away over the first part of the run.
+  // Intro: the wordmark and "Scroll to explore" lift away over the first
+  // part of the run (also while the artwork is still loading).
+  function renderIntro(progress: number) {
     const lift = smooth(0, 0.16, progress);
     intro.style.opacity = String(1 - lift);
     intro.style.transform = `translateY(${(-70 * lift).toFixed(1)}px)`;
     intro.inert = lift > 0.5;
+  }
+  function render(progress: number, now: number) {
+    renderIntro(progress);
     // Camera: the existing easing, holding the final projection for the handoff.
     const travelled = Math.min(1, progress / 0.91);
     const position = travelled * travelled * (3 - 2 * travelled);
@@ -155,22 +162,33 @@ export function mountStudio(slide: HTMLElement) {
   }
 
   function loop(now: number) {
-    if (done || !world) return;
+    if (done) return;
     const goal = target();
     const dt = last ? Math.min(100, now - last) : 16;
     last = now;
     if (goal >= 1) {
       // End of the track: the registered final pose, handoff complete at once.
-      try {
-        render(1, now);
-      } catch {}
-      finished = true;
+      // Reached while the artwork is still loading: the static hero, the
+      // visitor stays where they are.
+      if (world) {
+        try {
+          render(1, now);
+        } catch {}
+        finished = true;
+      }
       settle();
       return;
     }
     const before = shown;
     shown += (goal - shown) * (1 - Math.exp(-dt / DAMPING_MS));
     if (Math.abs(goal - shown) < 0.0004) shown = goal;
+    if (!world) {
+      // Loading: the document scrolls normally and the intro follows it.
+      if (shown !== before) renderIntro(shown);
+      studio.dataset.progress = shown.toFixed(3);
+      frame = requestAnimationFrame(loop);
+      return;
+    }
     // Draw on movement; at rest, a light ambient cadence for the air.
     if (shown !== before || now - lastDraw >= 65) {
       try {
@@ -222,8 +240,6 @@ export function mountStudio(slide: HTMLElement) {
     'scroll',
     () => {
       lastScroll = performance.now();
-      // A pending renderer never holds the visitor in the track.
-      if (!world && target() > 0.01) settle();
     },
     { passive: true, ...options },
   );
@@ -255,18 +271,31 @@ export function mountStudio(slide: HTMLElement) {
         load(d.room!),
         hero.decode(),
       ]);
+      // Skipped, changed slide, timed out or already through the track: the
+      // visitor stays where they are.
       if (done) return;
-      // Already scrolled into the track while loading: the static hero.
-      if (target() > 0.01) return settle();
+      if (target() >= 1) return settle();
       world = module.createGarden(canvas, slide, hero, { flower, leaf, bouquet, room });
       clearTimeout(timer);
-      studio.dataset.state = 'ready';
+      // Scrolled during loading: draw the pose for the latest scroll position
+      // before the scene is shown, with no catch-up animation.
       shown = target();
+      cancelAnimationFrame(frame);
+      try {
+        render(shown, performance.now());
+      } catch {
+        return settle();
+      }
+      studio.dataset.state = 'ready';
+      lastDraw = last = performance.now();
       frame = requestAnimationFrame(loop);
     } catch {
       settle();
     }
   }
+  // The loop runs from the start: while the artwork loads it follows the
+  // scroll with the intro only; once ready it drives the camera.
+  frame = requestAnimationFrame(loop);
   void prepare();
   return settle;
 }
