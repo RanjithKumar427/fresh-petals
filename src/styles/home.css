@@ -217,12 +217,11 @@ html.motion .bq-petal:not([data-state="landing"]):not([data-state="settled"]),
   }
 }
 
-/* 02 garlands: the deep green of a mandap backdrop, so the white and red
-   garland photographs stand out. */
+/* The warmer, darker ground separates the wedding range from the bouquet edit. */
 .chapter--garlands {
   background:
     radial-gradient(80% 60% at 85% 0%, rgba(241, 217, 168, 0.1), transparent 60%),
-    var(--color-ink-deep);
+    #3d222b;
   color: var(--color-ivory);
 }
 .chapter--garlands .chapter__index { color: #f1d9a8; }
@@ -244,12 +243,12 @@ html.motion .bq-petal:not([data-state="landing"]):not([data-state="settled"]),
     #fbf4ea;
 }
 
-/* Shop by occasion: one compact row under the hero (src/pages/index.astro). */
+/* Occasions offer a second way to browse after the collection edit. */
 .home-occasions {
   background: var(--color-ivory);
-  padding: 1.25rem clamp(16px, 4vw, 56px) 0.5rem;
+  padding: clamp(1.65rem, 4vw, 3rem) clamp(18px, 5vw, 72px);
 }
-.home-occasions__inner { max-width: 1320px; margin-inline: auto; }
+.home-occasions__inner { max-width: 1280px; margin-inline: auto; }
 .home-occasions__head {
   display: flex;
   flex-wrap: wrap;
@@ -286,16 +285,13 @@ html.motion .bq-petal:not([data-state="landing"]):not([data-state="settled"]),
   list-style: none;
 }
 .home-occasions__link {
-  justify-content: center;
+  justify-content: space-between;
   width: 100%;
-  padding: 0 0.75rem;
-  border: 1px solid var(--color-line);
-  border-radius: 999px;
-  background: var(--color-paper);
+  border-block-end: 1px solid var(--color-line);
   text-decoration: none;
   text-align: center;
 }
-.home-occasions__link:hover { border-color: var(--color-ink); }
+.home-occasions__link:hover { border-color: var(--color-rose-deep); }
 .home-occasions__all:focus-visible,
 .home-occasions__link:focus-visible { outline: 2px solid var(--color-rose-deep); outline-offset: 3px; }
 @media (min-width: 640px) {
@@ -303,5 +299,9 @@ html.motion .bq-petal:not([data-state="landing"]):not([data-state="settled"]),
   .home-occasions__list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* Featured bouquets follow the occasions closely. */
-.home .chapter--bouquets { padding-top: clamp(1.75rem, 4vw, 3.5rem); }
+/* Align the hero, ranges and catalogue edit to the same gutters. */
+.home .chapter { --chapter-pad: clamp(18px, 5vw, 72px); }
+.home .chapter__inner { max-width: 1280px; }
+.home .chapter--bouquets { padding-top: clamp(2rem, 4.5vw, 4rem); }
+.home .chapter--bouquets .chapter__cta { border-radius: 2px 2px 14px; }
+.home .chapter--garlands .chapter__cta { border-radius: 2px 2px 14px; }

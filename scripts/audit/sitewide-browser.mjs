@@ -68,7 +68,7 @@ try {
     const featured = await page.$$eval('[data-featured-bouquet] a[href^="/products/"]', (as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
     const featuredStatus = await Promise.all(featured.map((href) => status(ctx, href)));
     check('home: featured bouquet photo and name links open their product pages', featured.length >= 1 && featuredStatus.every((code) => code === 200), `${featured.length} designs: ${featured.join(' ')}`);
-    const collections = await page.$$eval('[data-home-photo-link], [data-hero-action]', (as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
+    const collections = await page.$$eval('[data-home-photo-link], [data-hero-action], [data-home-more-link]', (as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
     // Garlands are linked only while the garland range is public (its sitemap lists designs).
     const garlandsPublic = /\/products\//.test(await (await ctx.request.get(`${base}/sitemap-garlands.xml`)).text());
     const expected = ['/categories/bouquets', ...(garlandsPublic ? ['/categories/garlands'] : []), '/categories/pooja-flowers', '/categories/car-decoration', '/categories/corporate-floral-gifting', '/categories/subscriptions'];
