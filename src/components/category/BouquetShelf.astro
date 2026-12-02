@@ -1,0 +1,705 @@
+---
+// The bouquet shelf (/categories/bouquets): every public bouquet once, in one
+// list and one keyboard order at every width. In the default Featured view
+// the first card (src/data/bouquetShelf.ts shelfOpening) takes two columns
+// and two rows on wide screens, beside four ordinary cards; filtering or
+// sorting by name returns it to an ordinary card. Filters (flower, occasion,
+// colour, budget) and the sort live in the fragment and run in the browser
+// with the same rules as here (src/utils/bouquetShelf.ts). Without scripts
+// the whole list is served with its real product links; the filter controls
+// are not shown. The recipient city is one control in the toolbar, backed by
+// the site's one destination (src/utils/destination.ts) and its picker; cards
+// carry no city selector, and an enquiry without a city asks for one in the
+// city step and then continues (src/utils/productEnquiry.ts).
+import ProductCard from "../ProductCard.astro";
+import DestinationCity from "../DestinationCity.astro";
+import type { Product } from "../../data/productCatalog";
+import { productPhotoAlt } from "../../data/productPhotos";
+import { filterGroups, shopItemData } from "../../data/occasionJourneys";
+import { BOUQUET_FLOWER_GROUPS } from "../../data/catalogueRange";
+import { flowerKeys } from "../../data/bouquetShelf";
+import { LOCATIONS_PATH } from "../../data/serviceCities";
+import type { Journey } from "../../utils/journey";
+
+interface Props {
+  /** Every listed bouquet once, in the Featured order (the feature first). */
+  products: Product[];
+  /** The slug of the large card in the Featured view, or null. */
+  feature: string | null;
+  journey?: Journey | null;
+  /** "Ask on WhatsApp" for an empty result. */
+  helpHref: string;
+}
+const { products, feature, journey = null, helpHref } = Astro.props;
+
+const items = products.map((product) => ({ product, data: shopItemData(product), flowers: flowerKeys(product) }));
+const flowerOptions = BOUQUET_FLOWER_GROUPS.map((group) => ({ key: group.id, label: group.menuLabel.replace(/^Bouquets with /, "").replace(/^Other bouquets$/, "Other bouquets").replace(/^./, (c) => c.toUpperCase()), count: items.filter((item) => item.flowers.includes(group.id)).length })).filter((option) => option.count > 0);
+// Occasion (every assigned occasion), colour and budget, offered only where
+// they divide the list (src/data/occasionJourneys.ts filterGroups): a budget
+// band is not offered when the prices cannot support it.
+const groups = [
+  ...(flowerOptions.length > 1 ? [{ id: "flower", label: "Flower", options: flowerOptions }] : []),
+  ...["occasion", "colour", "budget"].flatMap((id) => filterGroups(products, ["occasion", "budget", "colour"], { allOccasions: true }).filter((group) => group.id === id)),
+];
+const total = products.length;
+const ORDINARY_SIZES = "(min-width: 1280px) 300px, (min-width: 1024px) 23vw, (min-width: 768px) 31vw, calc(50vw - 28px)";
+const FEATURE_SIZES = "(min-width: 1280px) 624px, (min-width: 1024px) 48vw, (min-width: 768px) 31vw, calc(50vw - 28px)";
+---
+
+<div class="shelf" data-shelf data-shelf-total={total}>
+  <div class="shelf-bar" data-shelf-bar>
+    <button type="button" class="shelf-bar__filters needs-js" aria-expanded="false" aria-controls="shelf-panel" data-shelf-toggle>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M6 10h8M8.5 15h3" /></svg>
+      <span class="shelf-bar__wide">Filters</span><span class="shelf-bar__narrow">Filter and sort</span>
+      <span class="shelf-bar__badge" data-shelf-active-count hidden></span>
+    </button>
+    <p class="shelf-bar__count" aria-live="polite" data-shop-count>{total} bouquets</p>
+    <a href={LOCATIONS_PATH} class="shelf-bar__city" data-shelf-city aria-haspopup="dialog">
+      <span class="shelf-bar__city-key">Recipient city</span><span class="sr-only">:</span>
+      <strong data-shelf-city-label>Choose city</strong>
+    </a>
+    <label class="shelf-bar__sort">
+      <span>Sort</span>
+      <select data-shelf-sort>
+        <option value="featured">Featured</option>
+        <option value="name">Name A–Z</option>
+      </select>
+    </label>
+  </div>
+
+  <!-- The same selector and stored choice as every other Recipient city
+       control (src/utils/destination.ts). Closed, it is never the control an
+       enquiry gate points at: a card enquiry without a city opens the city
+       step and continues (src/utils/productEnquiry.ts). -->
+  <dialog class="shelf-city" aria-labelledby="shelf-city-title" data-shelf-city-picker>
+    <form method="dialog" class="shelf-city__body">
+      <h2 id="shelf-city-title" class="shelf-city__title">Recipient city</h2>
+      <p class="shelf-city__text">Where are the flowers going? The same city is used for every enquiry and for your basket.</p>
+      <DestinationCity label="Recipient city" />
+      <div class="shelf-city__actions">
+        <button type="submit" value="done" class="shelf-city__done" data-shelf-city-done>Done</button>
+        <a href={LOCATIONS_PATH} class="shelf-city__all">See all cities</a>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="shelf-panel" class="shelf-panel" data-shelf-panel hidden>
+    <fieldset class="shelf-panel__group shelf-panel__sort">
+      <legend class="shelf-panel__label">Sort</legend>
+      <div class="shelf-panel__options">
+        <label class="chip chip--radio"><input type="radio" name="shelf-sort" value="featured" data-shelf-sort-radio checked /> Featured</label>
+        <label class="chip chip--radio"><input type="radio" name="shelf-sort" value="name" data-shelf-sort-radio /> Name A–Z</label>
+      </div>
+    </fieldset>
+    {groups.map((group) => (
+      <div class="shelf-panel__group" role="group" aria-labelledby={`shelf-facet-${group.id}`} data-shelf-facet={group.id}>
+        <p class="shelf-panel__label" id={`shelf-facet-${group.id}`}>{group.label}</p>
+        <div class="shelf-panel__options">
+          {group.options.filter((option) => option.count > 0).map((option) => (
+            <button type="button" class="chip" aria-pressed="false" data-filter-group={group.id} data-filter-value={option.key} aria-label={`${group.label}: ${option.label}`}>
+              {option.label} <span class="chip__count" data-chip-count>({option.count})</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    ))}
+    <div class="shelf-panel__foot">
+      <button type="button" class="shelf-panel__clear" data-filters-clear>Clear all</button>
+      <button type="button" class="shelf-panel__done" data-shelf-done>Show <span data-shelf-done-count>{total}</span> bouquets</button>
+    </div>
+  </div>
+
+  <div class="shelf-active" data-active-list hidden></div>
+
+  <ul class="shelf-grid" data-shelf-grid data-featured={feature ? "" : undefined} role="list">
+    {items.map(({ product, data, flowers }, index) => (
+      <li
+        class="shelf-grid__item"
+        data-shop-item
+        data-slug={product.slug}
+        data-name={product.name}
+        data-order={index}
+        data-flowers={flowers.join(" ")}
+        data-occasions={data.occasions.join(" ")}
+        data-colours={data.colours.join(" ")}
+        data-budget={data.budget ?? ""}
+        data-feature={product.slug === feature ? "" : undefined}
+      >
+        <ProductCard
+          variant="shelf"
+          feature={product.slug === feature}
+          imageSizes={product.slug === feature ? FEATURE_SIZES : ORDINARY_SIZES}
+          journey={journey}
+          id={product.id}
+          name={product.name}
+          image={product.image}
+          imageAlt={productPhotoAlt(product)}
+          priceLabel={product.priceLabel}
+          priceType={product.priceType}
+          category={product.category}
+          description={product.description}
+          slug={product.slug}
+          isAvailable={product.isAvailable}
+        />
+      </li>
+    ))}
+  </ul>
+
+  <div class="shelf-empty" data-shop-empty hidden>
+    <h2 class="text-lg font-semibold text-ink">No bouquet matches all of those filters</h2>
+    <p class="mt-2 text-sm leading-6 text-moss">Try fewer filters, or tell us your flowers, colours and budget on WhatsApp.</p>
+    <p class="mt-4 flex flex-wrap gap-3">
+      <button type="button" class="fp-btn-outline" data-filters-clear>Clear filters</button>
+      <a class="fp-btn" href={helpHref} data-filter-help target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>
+    </p>
+  </div>
+</div>
+
+<script>
+  import { OCCASION_FILTER_LABELS, BUDGET_LABELS, COLOUR_LABELS } from "../../data/shoppingTaxonomy";
+  import { whatsappLink } from "../../config/storefront";
+  import { makeJourney, journeyHref } from "../../utils/journey";
+  import { DESTINATION_UPDATED_EVENT, cityName, getDestination } from "../../utils/destination";
+  import {
+    emptyShelfState, flowerAnchor, isFiltered, matchesShelf, optionCount, shelfStateFrom, shelfUrl, showsFeature,
+    toggleShelf, withoutShelfQuery, withoutUnpricedShelfBudget, SHELF_GROUPS, type ShelfGroup, type ShelfItem, type ShelfState,
+  } from "../../utils/bouquetShelf";
+
+  const FLOWER_LABELS: Record<string, string> = { roses: "Roses", lilies: "Lilies", mixed: "Other bouquets" };
+  const labels: Record<ShelfGroup, Record<string, string>> = { flower: FLOWER_LABELS, occasion: OCCASION_FILTER_LABELS, budget: BUDGET_LABELS, colour: COLOUR_LABELS };
+
+  const root = document.querySelector<HTMLElement>("[data-shelf]");
+  if (root) {
+    const grid = root.querySelector<HTMLElement>("[data-shelf-grid]")!;
+    const bar = root.querySelector<HTMLElement>("[data-shelf-bar]")!;
+    const panel = root.querySelector<HTMLElement>("[data-shelf-panel]")!;
+    const toggle = root.querySelector<HTMLButtonElement>("[data-shelf-toggle]")!;
+    const items = [...grid.querySelectorAll<HTMLElement>("[data-shop-item]")];
+    const hasFeature = items.some((item) => item.hasAttribute("data-feature"));
+    const split = (value: string | undefined) => (value ?? "").split(" ").filter(Boolean);
+    const data = new Map<HTMLElement, ShelfItem>(items.map((item) => [item, { flowers: split(item.dataset.flowers), occasions: split(item.dataset.occasions), colours: split(item.dataset.colours), budget: item.dataset.budget || null }]));
+    const all = [...data.values()];
+    const chips = [...root.querySelectorAll<HTMLButtonElement>("[data-filter-value]")];
+    const sortSelect = root.querySelector<HTMLSelectElement>("[data-shelf-sort]");
+    const sortRadios = [...root.querySelectorAll<HTMLInputElement>("[data-shelf-sort-radio]")];
+    const path = () => location.pathname + withoutShelfQuery(location.search);
+    const read = () => withoutUnpricedShelfBudget(shelfStateFrom(location), all);
+
+    let state: ShelfState = read();
+    // An older ?occasion=… link reaches this static file unredirected: show the
+    // same selection at its fragment address (campaign parameters stay).
+    if (!location.hash && withoutShelfQuery(location.search) !== location.search) history.replaceState(history.state, "", shelfUrl(path(), state));
+
+    const byFeatured = (a: HTMLElement, b: HTMLElement) => Number(a.dataset.order) - Number(b.dataset.order);
+    const byName = (a: HTMLElement, b: HTMLElement) => (a.dataset.name ?? "").localeCompare(b.dataset.name ?? "", "en", { sensitivity: "base" }) || byFeatured(a, b);
+
+    const render = () => {
+      // One DOM order for every width: the visible order is the keyboard order.
+      const ordered = [...items].sort(state.sort === "name" ? byName : byFeatured);
+      if (ordered.some((item, index) => grid.children[index] !== item)) grid.append(...ordered);
+      let shown = 0;
+      for (const item of items) {
+        item.hidden = !matchesShelf(data.get(item)!, state);
+        if (!item.hidden) shown++;
+      }
+      grid.toggleAttribute("data-featured", hasFeature && showsFeature(state));
+      const filtered = isFiltered(state);
+      root.querySelector<HTMLElement>("[data-shop-count]")!.textContent = filtered ? `Showing ${shown} of ${items.length} bouquets` : `${items.length} bouquets`;
+      root.querySelectorAll<HTMLElement>("[data-shelf-done-count]").forEach((node) => (node.textContent = String(shown)));
+      root.querySelector<HTMLElement>("[data-shop-empty]")!.hidden = shown > 0;
+      for (const chip of chips) {
+        const group = chip.dataset.filterGroup as ShelfGroup, value = chip.dataset.filterValue!;
+        const selected = (state[group] as string[]).includes(value);
+        const n = optionCount(all, state, group, value);
+        chip.setAttribute("aria-pressed", String(selected));
+        chip.querySelector("[data-chip-count]")!.textContent = `(${n})`;
+        // A selected option with no results stays visible, so it can be removed.
+        chip.hidden = !selected && n === 0;
+      }
+      root.querySelectorAll<HTMLElement>("[data-shelf-facet]").forEach((facet) => { facet.hidden = !facet.querySelector("[data-filter-value]:not([hidden])"); });
+      if (sortSelect) sortSelect.value = state.sort;
+      sortRadios.forEach((radio) => (radio.checked = radio.value === state.sort));
+      const selected = SHELF_GROUPS.flatMap((group) => (state[group] as string[]).map((value) => ({ group, value })));
+      const badge = root.querySelector<HTMLElement>("[data-shelf-active-count]")!;
+      badge.hidden = !selected.length;
+      badge.textContent = selected.length ? `(${selected.length})` : "";
+      const active = root.querySelector<HTMLElement>("[data-active-list]")!;
+      active.hidden = !selected.length;
+      active.replaceChildren(
+        ...selected.map(({ group, value }) => {
+          const pill = document.createElement("button");
+          pill.type = "button";
+          pill.className = "active-pill";
+          pill.dataset.activeRemove = value;
+          pill.dataset.activeGroup = group;
+          pill.setAttribute("aria-label", `Remove filter ${labels[group][value]}`);
+          pill.textContent = `${labels[group][value]} ✕`;
+          return pill;
+        }),
+        ...(selected.length ? [Object.assign(document.createElement("button"), { type: "button", className: "shelf-active__clear", textContent: "Clear all" })] : []),
+      );
+      active.querySelector(".shelf-active__clear")?.setAttribute("data-filters-clear", "");
+      // Occasion choices travel with the product links, the enquiry drafts and the basket (src/utils/journey.ts).
+      const context = makeJourney(state.occasion, state.intent ?? "gift", shelfUrl(location.pathname, state));
+      root.querySelectorAll<HTMLAnchorElement>("[data-journey-link]").forEach((link) => {
+        const canonical = link.dataset.productHref ?? new URL(link.href, location.href).pathname;
+        link.dataset.productHref = canonical;
+        link.href = journeyHref(canonical, context);
+      });
+      root.querySelectorAll<HTMLAnchorElement>("[data-filter-help]").forEach((link) => {
+        link.href = whatsappLink("Hi Fresh Petals, please help me choose flowers.\nOccasions: " + (context?.occasionLabel ?? "Please advise") + "\nPlease confirm availability, delivery and the complete price before I accept the order.");
+      });
+      document.dispatchEvent(new Event("fresh-petals-shop-updated"));
+    };
+
+    const change = (next: ShelfState) => {
+      state = next;
+      history.pushState(history.state, "", shelfUrl(path(), state));
+      render();
+    };
+    // The toolbar just under the sticky header (the content above the shelf never changes height).
+    const shelfTop = () => Math.max(0, bar.getBoundingClientRect().top + scrollY - (document.querySelector<HTMLElement>(".site-header")?.getBoundingClientRect().height ?? 0) - 8);
+    const toShelf = (instant = false) => scrollTo({ top: shelfTop(), behavior: instant || matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+
+    root.addEventListener("click", (event) => {
+      const target = event.target as Element;
+      const chip = target.closest<HTMLButtonElement>("[data-filter-value]");
+      if (chip) return change(toggleShelf(state, chip.dataset.filterGroup as ShelfGroup, chip.dataset.filterValue!));
+      const pill = target.closest<HTMLButtonElement>("[data-active-remove]");
+      if (pill) return change(toggleShelf(state, pill.dataset.activeGroup as ShelfGroup, pill.dataset.activeRemove!));
+      if (target.closest("[data-filters-clear]")) return change({ ...emptyShelfState(), sort: state.sort });
+      if (target.closest("[data-shelf-done]")) {
+        setOpen(false);
+        toShelf();
+        toggle.focus({ preventScroll: true });
+      }
+    });
+    sortSelect?.addEventListener("change", () => change({ ...state, sort: sortSelect.value === "name" ? "name" : "featured" }));
+    sortRadios.forEach((radio) => radio.addEventListener("change", () => radio.checked && change({ ...state, sort: radio.value === "name" ? "name" : "featured" })));
+
+    const setOpen = (open: boolean) => {
+      panel.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+    };
+    // Opening moves focus into the panel (its controls come after the
+    // toolbar in the page); Escape or "Show … bouquets" returns it here.
+    toggle.addEventListener("click", () => {
+      const open = Boolean(panel.hidden);
+      setOpen(open);
+      if (open) [...panel.querySelectorAll<HTMLElement>("input, button")].find((control) => control.getClientRects().length > 0 && !control.closest("[hidden]"))?.focus();
+    });
+    panel.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      toggle.focus();
+    });
+
+    // The former group anchors (#roses, #lilies, #mixed) from the guide below
+    // the shelf, the menu or an older link: the same flower, on the shelf.
+    document.addEventListener("click", (event) => {
+      const link = (event.target as Element).closest<HTMLAnchorElement>("a[href*='#']");
+      if (!link || event.defaultPrevented || (event as MouseEvent).button || (event as MouseEvent).metaKey || (event as MouseEvent).ctrlKey || (event as MouseEvent).shiftKey) return;
+      const url = new URL(link.href, location.href);
+      const flower = url.pathname.replace(/\/$/, "") === location.pathname.replace(/\/$/, "") ? flowerAnchor(url.hash) : null;
+      if (!flower) return;
+      event.preventDefault();
+      change({ ...emptyShelfState(), flower: [flower], sort: state.sort });
+      toShelf();
+    });
+    addEventListener("popstate", () => {
+      state = read();
+      render();
+      if (flowerAnchor(location.hash)) toShelf();
+    });
+
+    // The recipient city: the site's one choice, edited in the header's picker.
+    const cityLink = root.querySelector<HTMLAnchorElement>("[data-shelf-city]");
+    const cityLabel = root.querySelector<HTMLElement>("[data-shelf-city-label]");
+    const picker = root.querySelector<HTMLDialogElement>("[data-shelf-city-picker]");
+    const showCity = () => { if (cityLabel) cityLabel.textContent = cityName(getDestination()) || "Choose city"; };
+    cityLink?.addEventListener("click", (event) => {
+      if (!picker || typeof picker.showModal !== "function") return;
+      event.preventDefault();
+      picker.showModal();
+      picker.querySelector<HTMLSelectElement>("[data-destination-select]")?.focus();
+      picker.addEventListener("close", () => cityLink.focus(), { once: true });
+    });
+    picker?.addEventListener("click", (event) => { if (event.target === picker) picker.close(); });
+    showCity();
+    window.addEventListener(DESTINATION_UPDATED_EVENT, showCity);
+
+    render();
+    if (flowerAnchor(location.hash)) requestAnimationFrame(() => toShelf(true));
+  }
+</script>
+
+<style>
+  .shelf {
+    --shelf-gap: 16px;
+    min-width: 0;
+  }
+
+  .needs-js {
+    display: none !important;
+  }
+  :global(html.js) .needs-js {
+    display: inline-flex !important;
+  }
+
+  .shelf-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .shelf-bar__filters,
+  .shelf-bar__city,
+  .shelf-bar__sort select {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    background: var(--color-paper);
+    padding: 0 1rem;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .shelf-bar__filters svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  .shelf-bar__filters[aria-expanded="true"] {
+    border-color: var(--color-ink);
+  }
+  .shelf-bar__wide {
+    display: none;
+  }
+  .shelf-bar__badge {
+    font-weight: 500;
+    color: var(--color-berry);
+  }
+  .shelf-bar__count {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--color-moss);
+  }
+  .shelf-bar__city {
+    min-width: 0;
+    max-width: 100%;
+    margin-left: auto;
+  }
+  .shelf-bar__city-key {
+    font-weight: 500;
+    color: var(--color-moss);
+  }
+  .shelf-bar__city strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .shelf-bar__sort {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--color-moss);
+  }
+  .shelf-bar__sort select {
+    padding-right: 2rem;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: calc(100% - 1rem) 50%, calc(100% - 0.7rem) 50%;
+    background-size: 0.3rem 0.3rem;
+    background-repeat: no-repeat;
+  }
+  .shelf-bar__filters:focus-visible,
+  .shelf-bar__city:focus-visible,
+  .shelf-bar__sort select:focus-visible,
+  .chip:focus-visible,
+  .chip--radio:focus-within,
+  .shelf-panel__clear:focus-visible,
+  .shelf-panel__done:focus-visible,
+  :global(.shelf-active button:focus-visible) {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  /* Phones: one control opens filters and sort; the city stays compact. */
+  @media (max-width: 767px) {
+    .shelf-bar__city {
+      order: 3;
+      flex: 1 1 100%;
+      justify-content: space-between;
+      margin-left: 0;
+    }
+    .shelf-bar__count {
+      margin-left: auto;
+    }
+  }
+  @media (max-width: 359px) {
+    .shelf-bar__city-key {
+      font-size: 0.75rem;
+    }
+  }
+  @media (min-width: 768px) {
+    .shelf-bar__wide {
+      display: inline;
+    }
+    .shelf-bar__narrow {
+      display: none;
+    }
+    :global(html.js) .shelf-bar__sort {
+      display: inline-flex;
+    }
+    .shelf-panel__sort {
+      display: none;
+    }
+  }
+
+  .shelf-panel {
+    display: grid;
+    gap: 1rem;
+    padding: 1rem 0 1.25rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .shelf-panel[hidden] {
+    display: none;
+  }
+  .shelf-panel__group {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .shelf-panel__group[hidden] {
+    display: none;
+  }
+  .shelf-panel__label {
+    margin: 0 0 0.5rem;
+    padding: 0;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-moss);
+  }
+  .shelf-panel__options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 44px;
+    padding: 0 0.9rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    background: var(--color-paper);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+  .chip[hidden] {
+    display: none;
+  }
+  .chip[aria-pressed="true"],
+  .chip--radio:has(input:checked) {
+    border-color: var(--color-berry);
+    background: var(--color-berry);
+    color: #fff;
+  }
+  .chip--radio input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .chip__count {
+    font-weight: 500;
+    opacity: 0.8;
+  }
+  @media (min-width: 1024px) and (pointer: fine) {
+    .chip {
+      min-height: 36px;
+    }
+  }
+  .shelf-panel__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .shelf-panel__clear {
+    min-height: 44px;
+    border: 0;
+    background: none;
+    padding: 0 0.25rem;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+  .shelf-panel__done {
+    min-height: 44px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-ink);
+    padding: 0 1.25rem;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .shelf-active {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    padding-top: 0.75rem;
+  }
+  .shelf-active[hidden] {
+    display: none;
+  }
+  :global(.shelf-active .active-pill),
+  :global(.shelf-active .shelf-active__clear) {
+    min-height: 36px;
+    padding: 0 0.75rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    background: var(--color-linen);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+  :global(.shelf-active .shelf-active__clear) {
+    border-color: transparent;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* Two equal columns on phones (the first comparison is on the first row),
+     three on tablets, four on wide screens. */
+  .shelf-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem var(--shelf-gap);
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .shelf-grid__item {
+    min-width: 0;
+  }
+  .shelf-grid__item[hidden] {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .shelf-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      --shelf-gap: 20px;
+    }
+  }
+  @media (min-width: 1024px) {
+    .shelf-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      --shelf-gap: 24px;
+      gap: 2.5rem var(--shelf-gap);
+    }
+    /* Featured view: the first card spans columns 1–2 and rows 1–2; the next
+       four fill the right-hand two by two; the sixth starts a full row. */
+    .shelf-grid[data-featured] > [data-feature] {
+      grid-column: 1 / span 2;
+      grid-row: 1 / span 2;
+    }
+  }
+
+  .shelf-city {
+    margin: auto;
+    width: min(26rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    border: 1px solid var(--color-line);
+    border-radius: 24px;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    padding: 0;
+    box-shadow: 0 24px 60px rgba(28, 37, 31, 0.24);
+  }
+  .shelf-city::backdrop {
+    background: rgba(28, 37, 31, 0.45);
+  }
+  .shelf-city__body {
+    padding: 1.5rem;
+  }
+  .shelf-city__title {
+    font-family: var(--font-serif, serif);
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+  .shelf-city__text {
+    margin: 0.5rem 0 1rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--color-moss);
+  }
+  .shelf-city__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+  .shelf-city__done {
+    min-height: 44px;
+    border: 1px solid var(--color-berry);
+    border-radius: 999px;
+    background: var(--color-berry);
+    padding: 0 1.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff;
+    cursor: pointer;
+  }
+  .shelf-city__all {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .shelf-empty {
+    margin-top: 1.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: 24px;
+    background: var(--color-linen);
+    padding: 1.5rem;
+  }
+  .shelf-empty[hidden] {
+    display: none;
+  }
+</style>

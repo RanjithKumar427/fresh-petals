@@ -8,6 +8,7 @@ import { QUOTE_ONLY_CLOSING, isQuoteOnlyLabel } from "../shared/quoteOnly";
 import { hasQuoteBrief, quoteBriefLines } from "../utils/quoteBrief";
 import { productCatalog } from "../data/productCatalog";
 import { categoryLabel, enquiryConfirmLine, enquiryQuantityLine, identityInSentence, productIdentity } from "../data/productSupply";
+import { bouquetFlowers, bouquetPresentation } from "../data/collectionGuidance";
 
 type PriceType = "fixed" | "from" | "market" | "quote";
 
@@ -25,6 +26,17 @@ interface Props {
   journey?: Journey | null;
   /** Description of the photograph; the product name when not given. */
   imageAlt?: string;
+  /**
+   * "shelf": the bouquet shelf's card (src/components/category/BouquetShelf.astro):
+   * photograph, name, one flower-identity line, the presentation when it adds
+   * something, the price, then "Enquire on WhatsApp" and a quieter "Add to
+   * basket". The same links, data and scripts as the grid card.
+   */
+  variant?: "grid" | "shelf";
+  /** The shelf's large card: a larger image source and eager loading. */
+  feature?: boolean;
+  /** `sizes` for the photograph's slot (shelf cards). */
+  imageSizes?: string;
 }
 
 const {
@@ -40,6 +52,9 @@ const {
   whatsappText,
   journey = null,
   imageAlt,
+  variant = "grid",
+  feature = false,
+  imageSizes,
 } = Astro.props;
 
 const whatsappNumber = "919652012274";
@@ -105,12 +120,105 @@ const priceBadge = quoteOnly
 const priceBadgeShort =
   priceType === "fixed" ? "Fixed" : priceType === "from" ? "From" : priceType === "quote" ? "Quote" : "Today’s";
 const concept = isConceptImage(image);
+
+// Shelf card: the flower identity ("Red Rose Bouquet"), else the recorded
+// flowers; the recorded presentation unless the identity already names it.
+const shelfIdentity = identity ?? (record ? bouquetFlowers(record) : null);
+const recordedPresentation = record ? bouquetPresentation(record) : null;
+const containerWord = recordedPresentation?.match(/\b(box|basket|vase)\b/i)?.[1];
+const shelfPresentation = recordedPresentation && !/^in (bouquet |plain )?wrapping$/i.test(recordedPresentation) && !(containerWord && new RegExp(`\\b${containerWord}`, "i").test(shelfIdentity ?? "")) ? recordedPresentation.charAt(0).toUpperCase() + recordedPresentation.slice(1) : null;
+// The large card also offers the original file, so a wide slot is never filled from the 720w variant.
+const shelfSrcset = srcset && feature && dimensions?.width ? `${srcset}, ${image} ${dimensions.width}w` : srcset;
 ---
+
+{variant === "shelf" && (
+<article class:list={["shelf-card group", feature && "shelf-card--feature"]} data-shelf-card>
+  <div class="shelf-card__photo">
+    <a href={productUrl} data-journey-link class="shelf-card__photo-link" tabindex="-1" aria-hidden="true">
+      <img
+        src={image}
+        srcset={shelfSrcset}
+        sizes={shelfSrcset ? imageSizes ?? "(min-width: 1024px) 23vw, (min-width: 768px) 31vw, 48vw" : undefined}
+        alt={imageAlt ?? name}
+        width={dimensions?.width}
+        height={dimensions?.height}
+        loading={feature ? "eager" : "lazy"}
+        fetchpriority={feature ? "high" : undefined}
+        decoding="async"
+        class="shelf-card__img"
+      />
+      {!isAvailable && (
+        <span class="shelf-card__unavailable">
+          <span>Unavailable</span>
+        </span>
+      )}
+      {concept && <span class="shelf-card__concept" data-concept-image>Concept image</span>}
+    </a>
+    {slug && (
+      <button type="button" data-save-toggle data-save-id={slug} aria-label={`Save ${name}`} aria-pressed="false" class="fp-save-btn absolute right-1 top-1 z-20 flex h-11 w-11 items-center justify-center">
+        <span class="fp-save-visual flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black/55 shadow-sm backdrop-blur transition active:scale-90">
+          <svg class="fp-save-icon-outline h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.8-9.1C.6 8 2 4.5 5.6 4.5c2.1 0 3.7 1.2 4.4 2.7.7-1.5 2.3-2.7 4.4-2.7 3.6 0 5 3.5 3.4 6.9C19.5 16.4 12 21 12 21Z" /></svg>
+          <svg class="fp-save-icon-filled hidden h-[18px] w-[18px] text-berry" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.8-9.1C.6 8 2 4.5 5.6 4.5c2.1 0 3.7 1.2 4.4 2.7.7-1.5 2.3-2.7 4.4-2.7 3.6 0 5 3.5 3.4 6.9C19.5 16.4 12 21 12 21Z" /></svg>
+        </span>
+      </button>
+    )}
+  </div>
+  <div class="shelf-card__facts">
+    <h3 class="shelf-card__name"><a href={productUrl} data-journey-link>{name}</a></h3>
+    {shelfIdentity && <p class="shelf-card__identity" data-card-identity>{shelfIdentity}</p>}
+    {shelfPresentation && <p class="shelf-card__presentation" data-card-presentation>{shelfPresentation}</p>}
+  </div>
+  <div class="shelf-card__buy">
+    <p class="shelf-card__price fp-price" data-card-price>{priceLabel}</p>
+    <a
+      href={enquiryFallbackHref}
+      data-product-enquiry
+      data-enquiry-text={finalMessage}
+      data-whatsapp-order-link
+      data-whatsapp-custom-text={whatsappText || fittingText ? "true" : "false"}
+      data-fitting-enquiry={onSite ? "" : undefined}
+      data-whatsapp-number={whatsappNumber}
+      data-whatsapp-product-name={named}
+      data-whatsapp-quantity-line={quantityLine}
+      data-whatsapp-price-label={priceLabel}
+      data-whatsapp-quote-only={quoteOnly ? "true" : undefined}
+      data-whatsapp-quote-brief={brief.length ? "true" : undefined}
+      aria-label={isAvailable ? `Enquire on WhatsApp about ${name}` : undefined}
+      class:list={["shelf-card__enquire", !isAvailable && "is-off"]}
+    >
+      {isAvailable ? (onSite ? FITTING_ENQUIRY_LABEL : "Enquire on WhatsApp") : "Unavailable"}
+    </a>
+    {!onSite && (
+      <button
+        type="button"
+        data-add-to-cart
+        data-cart-id={cartId}
+        data-cart-slug={slug || ""}
+        data-cart-name={name}
+        data-cart-image={image}
+        data-cart-price-label={priceLabel}
+        data-cart-category={category}
+        aria-label={isAvailable ? `Add ${name} to basket` : undefined}
+        class:list={["shelf-card__basket", !isAvailable && "is-off"]}
+      >
+        {isAvailable ? "Add to basket" : "Closed"}
+      </button>
+    )}
+    <div data-cart-feedback={cartId} class="fp-cart-toast">
+      <div>
+        <p class="mt-2 rounded-full bg-mint-soft px-3 py-2 text-center text-[11px] font-semibold text-ink">Added to basket</p>
+      </div>
+    </div>
+  </div>
+</article>
+)}
+
+{variant !== "shelf" && (
 
 <article
   class="group fp-card flex h-full flex-col overflow-hidden hover:-translate-y-1"
 >
-  <!-- P1.5 (Phase 1 discovery hardening) -- the <a> below used to wrap the
+  {/* P1.5 (Phase 1 discovery hardening) -- the <a> below used to wrap the
        whole image container including where the price badge sits. Adding
        a save button meant it could no longer wrap the container itself:
        a <button> can't legally nest inside an <a>, the same reason
@@ -119,7 +227,7 @@ const concept = isConceptImage(image);
        positioning container is now the outer element, the <a> wraps only
        the image + unavailable-overlay (identical tap target as before),
        and the price badge + new save button are its siblings. Purely
-       structural -- no visual change to the existing elements. -->
+       structural -- no visual change to the existing elements. */}
   <div class="relative aspect-square overflow-hidden bg-linen">
     <a href={productUrl} data-journey-link class="block h-full w-full" aria-label={`View ${name}`}>
       <img
@@ -150,7 +258,7 @@ const concept = isConceptImage(image);
       )}
     </a>
 
-    <!-- Short label on narrow cards so it never runs under the save button. -->
+    {/* Short label on narrow cards so it never runs under the save button. */}
     <span class="absolute left-3 top-3 max-w-[calc(100%-4rem)] truncate rounded-full bg-white/95 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-berry shadow-sm sm:tracking-[0.18em]">
       <span class="sm:hidden">{priceBadgeShort}</span><span class="hidden sm:inline">{priceBadge}</span>
     </span>
@@ -193,8 +301,8 @@ const concept = isConceptImage(image);
     }
   </div>
 
-  <!-- A column whose actions sit at the bottom, so the buttons line up
-       across a row whatever the length of the name, code or price. -->
+  {/* A column whose actions sit at the bottom, so the buttons line up
+       across a row whatever the length of the name, code or price. */}
   <div class="flex flex-1 flex-col p-4 sm:p-5">
     <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-rose-deep [overflow-wrap:anywhere] sm:tracking-[0.24em]" data-card-identity={identity ? "" : undefined}>
       {identity ?? categoryLabel(category)}
@@ -237,9 +345,9 @@ const concept = isConceptImage(image);
         {isAvailable ? "Add to basket" : "Closed"}
       </button>}
 
-    <!-- "Enquire on WhatsApp" is the direct single-bouquet enquiry and
+    {/* "Enquire on WhatsApp" is the direct single-bouquet enquiry and
          "Add to basket" collects several bouquets; both are primary
-         actions, so both are Deep Rose with white lettering. -->
+         actions, so both are Deep Rose with white lettering. */}
     <a
       href={enquiryFallbackHref}
       data-product-enquiry
@@ -272,6 +380,7 @@ const concept = isConceptImage(image);
     </div>
   </div>
 </article>
+)}
 
 <script>
   import { addToCart } from "../utils/cart";
@@ -406,6 +515,181 @@ const concept = isConceptImage(image);
 </script>
 
 <style>
+  /* The bouquet shelf card: open gutters, thin rules between the photograph,
+     the facts and the actions; the actions sit at the bottom so they line up
+     across a row whatever the length of a name. */
+  .shelf-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-width: 0;
+  }
+  .shelf-card__photo {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: var(--color-linen);
+  }
+  .shelf-card__photo-link {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .shelf-card__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (hover: hover) {
+    .shelf-card:hover .shelf-card__img {
+      transform: scale(1.03);
+    }
+  }
+  .shelf-card__unavailable {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgb(0 0 0 / 0.45);
+  }
+  .shelf-card__unavailable span {
+    border-radius: 999px;
+    background: var(--color-paper);
+    padding: 0.5rem 1rem;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+  }
+  .shelf-card__concept {
+    position: absolute;
+    bottom: 0.75rem;
+    left: 0.75rem;
+    border-radius: 999px;
+    background: rgb(28 37 31 / 0.85);
+    padding: 0.25rem 0.75rem;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  .shelf-card__facts {
+    flex: 1 0 auto;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-line);
+  }
+  .shelf-card__name {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+  .shelf-card__name a {
+    text-decoration: none;
+  }
+  .shelf-card__name a:hover {
+    color: var(--color-berry);
+  }
+  .shelf-card__name a:focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  .shelf-card__identity,
+  .shelf-card__presentation {
+    margin-top: 0.25rem;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--color-moss);
+    overflow-wrap: anywhere;
+  }
+  .shelf-card__presentation {
+    margin-top: 0.1rem;
+  }
+  .shelf-card__buy {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-line);
+  }
+  .shelf-card__price {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+  .shelf-card__enquire,
+  .shelf-card__basket {
+    display: inline-flex;
+    min-height: 44px;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    padding: 0.5rem;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  }
+  .shelf-card__enquire {
+    background: var(--color-berry);
+    color: #fff;
+    text-decoration: none;
+  }
+  .shelf-card__enquire:hover {
+    background: var(--color-berry-deep);
+  }
+  .shelf-card__basket {
+    border: 1px solid var(--color-line-strong);
+    background: transparent;
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+  .shelf-card__basket:hover {
+    border-color: var(--color-ink);
+  }
+  .shelf-card__enquire:focus-visible,
+  .shelf-card__basket:focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  .shelf-card__enquire.is-off,
+  .shelf-card__basket.is-off {
+    pointer-events: none;
+    background: var(--color-linen);
+    border-color: var(--color-line);
+    color: var(--color-moss);
+  }
+  /* The large card: the photograph takes the extra height of two rows; the
+     name, facts and actions stay at card scale. */
+  @media (min-width: 1024px) {
+    /* Facts and actions sit side by side under the photograph, each one
+       column wide, so neither grows past an ordinary card's scale. */
+    :global([data-shelf-grid][data-featured]) .shelf-card--feature {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: minmax(0, 1fr) auto;
+      column-gap: 24px;
+    }
+    :global([data-shelf-grid][data-featured]) .shelf-card--feature .shelf-card__photo {
+      grid-column: 1 / -1;
+      aspect-ratio: auto;
+      min-height: 0;
+    }
+    :global([data-shelf-grid][data-featured]) .shelf-card--feature .shelf-card__facts {
+      align-self: start;
+    }
+  }
+
   /* P1.5 (Phase 1 discovery hardening) -- same fill-pop animation
      DiscoveryPostCard.astro and products/[slug].astro already define in
      their own scoped <style> blocks. Astro scopes styles per-component,

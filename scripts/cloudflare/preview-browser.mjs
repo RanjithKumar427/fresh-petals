@@ -72,7 +72,9 @@ export async function runBrowserChecks(base, { playwright, chrome } = {}) {
     check('?occasion=birthday: only birthday designs are shown, and some are', s.shown > 0 && s.shownOccasions.every((o) => o.includes('birthday')) && (s.shown < s.total || s.allBirthday), `${s.shown} of ${s.total} shown; "${s.count}"`);
     check('?occasion=birthday: the count reports the selection', new RegExp(`Showing ${s.shown} of ${s.total}`).test(s.count ?? ''), s.count);
     check('?occasion=birthday: the canonical is the clean collection address', s.canonical === CANONICAL, s.canonical);
-    // Filtering still works after initialisation: remove Birthday, then pick a colour.
+    // Filtering still works after initialisation: remove Birthday, then pick a colour
+    // (the chips are in the shelf's filter panel).
+    await page.click('[data-shelf-toggle]');
     await page.click('[data-filter-group="occasion"][data-filter-value="birthday"]');
     await page.waitForTimeout(250);
     s = await state();
@@ -87,8 +89,9 @@ export async function runBrowserChecks(base, { playwright, chrome } = {}) {
     check('bouquet list: no script errors', errors.length === 0, errors.join(' | '));
     await ctx.close();
 
-    // ---- 1b. collection layout (audit 18 Nov 2026): first view at 1366x768,
-    // filter groups in view, group links agree with the visible results.
+    // ---- 1b. the bouquet shelf's first view at 1366x768 (pilot, Dec 2026):
+    // title and introduction together, the toolbar and the first photographs in
+    // view, the feature spanning two columns and two rows beside four cards.
     const lay = await browser.newContext({ viewport: { width: 1366, height: 768 } });
     await lay.route('**/*', (route) => (route.request().url().startsWith(origin + '/') || route.request().url().startsWith('data:') ? route.continue() : route.abort()));
     const lp = await lay.newPage();
@@ -97,97 +100,90 @@ export async function runBrowserChecks(base, { playwright, chrome } = {}) {
       const h1 = document.querySelector('h1').getBoundingClientRect();
       const intro = document.querySelector('.collection-head > div:nth-child(2) p')?.getBoundingClientRect();
       const img = [...document.querySelectorAll('[data-shop-item] img')].find((i) => i.offsetParent)?.getBoundingClientRect();
-      const groups = [...document.querySelectorAll('.filters__group')].filter((g) => !g.hidden).map((g) => ({ label: g.querySelector('.filters__label')?.textContent.trim(), left: g.getBoundingClientRect().left, top: g.getBoundingClientRect().top }));
-      return { h1Top: Math.round(h1.top), introTop: Math.round(intro?.top ?? -1), img: Math.round(img?.top ?? 9999), groups };
+      const bar = [...document.querySelectorAll('[data-shelf-toggle], [data-shop-count], [data-shelf-city], [data-shelf-sort]')].map((e) => e.getBoundingClientRect()).map((r) => ({ top: Math.round(r.top), right: Math.round(r.right), w: Math.round(r.width) }));
+      const cards = [...document.querySelectorAll('[data-shop-item]')].slice(0, 6).map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), feature: e.hasAttribute('data-feature') }; });
+      return { h1Top: Math.round(h1.top), introTop: Math.round(intro?.top ?? -1), img: Math.round(img?.top ?? 9999), bar, cards };
     });
     check('1366x768: title and introduction start together', Math.abs(first.h1Top - first.introTop) < 60, `h1 ${first.h1Top}, intro ${first.introTop}`);
     check('1366x768: the first bouquet photographs start in the opening view', first.img < 768 - 40, `first photo at ${first.img}px`);
-    check('1366x768: Occasion and Colour filters are both in view', first.groups.length >= 2 && first.groups.every((g) => g.left >= 0 && g.left < 1366 && g.top < 768), first.groups.map((g) => `${g.label}@${Math.round(g.left)},${Math.round(g.top)}`).join(' '));
+    check('1366x768: Filters, count, Recipient city and Sort in view on one line', first.bar.length === 4 && first.bar.every((b) => b.w > 0 && b.right <= 1366 && Math.abs(b.top - first.bar[0].top) < 16 && b.top < 768), JSON.stringify(first.bar));
+    const [f, c2, c3, c4, , c6] = first.cards;
+    check('1366x768: the feature spans two columns and two rows; the sixth card starts a new row', f.feature && f.w > 2 * c2.w && c2.y === f.y && c3.y === f.y && c4.y > f.y && Math.abs(f.y + f.h - (c4.y + c4.h)) <= 2 && c6.x === f.x && c6.y > c4.y, JSON.stringify(first.cards));
+    // Chip counts agree with the visible results under a colour filter.
+    await lp.click('[data-shelf-toggle]');
     const red = await lp.locator('[data-filter-group="colour"]:not([hidden])').first().getAttribute('data-filter-value');
     await lp.click(`[data-filter-group="colour"][data-filter-value="${red}"]`);
     await lp.waitForTimeout(250);
-    const agree = await lp.evaluate(() => [...document.querySelectorAll('[data-group-link]')].map((l) => {
-      const n = document.getElementById(l.dataset.groupLink)?.querySelectorAll('[data-shop-item]:not([hidden])').length ?? 0;
-      return { id: l.dataset.groupLink, hidden: l.hidden, label: l.querySelector('[data-group-count]')?.textContent, n };
-    }));
-    check(`group links agree with the visible results (colour ${red})`, agree.length > 0 && agree.every((g) => (g.n === 0 ? g.hidden : !g.hidden && g.label === `(${g.n})`)), agree.map((g) => `${g.id}:${g.hidden ? 'hidden' : g.label}/${g.n}`).join(' '));
+    const agree = await lp.evaluate(() => {
+      const shown = [...document.querySelectorAll('[data-shop-item]:not([hidden])')];
+      return [...document.querySelectorAll('[data-filter-group="flower"]')].map((chip) => {
+        const n = shown.filter((item) => (item.dataset.flowers ?? '').split(' ').includes(chip.dataset.filterValue)).length;
+        return { id: chip.dataset.filterValue, hidden: chip.hidden, label: chip.querySelector('[data-chip-count]')?.textContent, n };
+      });
+    });
+    check(`flower counts agree with the visible results (colour ${red}); the feature span is off`, agree.length > 0 && agree.every((g) => (g.n === 0 ? g.hidden : !g.hidden && g.label === `(${g.n})`)) && !(await lp.evaluate(() => document.querySelector('[data-shelf-grid]').hasAttribute('data-featured'))), agree.map((g) => `${g.id}:${g.hidden ? 'hidden' : g.label}/${g.n}`).join(' '));
     await lay.close();
 
-    // ---- 1c. the lower guide ("How the groups differ") under filters (audit F4)
+    // ---- 1c. the shelf's filters, guide links, empty results and history at 390px.
     const gctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await gctx.route('**/*', (route) => (route.request().url().startsWith(origin + '/') || route.request().url().startsWith('data:') ? route.continue() : route.abort()));
     const gp = await gctx.newPage();
     const gErrors = []; gp.on('pageerror', (e) => gErrors.push(e.message));
-    const guide = () => gp.evaluate(() => {
-      const shown = (el) => !!el && !el.hidden && !el.closest('[hidden]');
-      const items = [...document.querySelectorAll('[data-shop-item]')].filter(shown);
-      const visibleSlugs = new Set(items.map((i) => i.dataset.slug));
-      const jumps = [...document.querySelectorAll('[data-group-jump]')].map((a) => ({ id: a.dataset.groupJump, visible: shown(a), targetVisible: shown(document.getElementById(a.dataset.groupJump)) }));
-      const lines = [...document.querySelectorAll('[data-guide-slug]')].filter(shown).map((l) => l.dataset.guideSlug);
+    const shelf = () => gp.evaluate(() => {
+      const items = [...document.querySelectorAll('[data-shop-item]')];
+      const shown = items.filter((i) => !i.hidden);
       return {
         hash: location.hash, search: location.search,
         count: document.querySelector('[data-shop-count]')?.textContent.replace(/\s+/g, ' ').trim(),
-        distinct: visibleSlugs.size, total: new Set([...document.querySelectorAll('[data-shop-item]')].map((i) => i.dataset.slug)).size,
+        distinct: new Set(shown.map((i) => i.dataset.slug)).size, total: new Set(items.map((i) => i.dataset.slug)).size, cards: items.length,
         pressed: [...document.querySelectorAll('[data-filter-value][aria-pressed="true"]')].map((c) => `${c.dataset.filterGroup}:${c.dataset.filterValue}`).sort().join(','),
-        guideVisible: shown(document.querySelector('[data-group-guidance-all]')),
-        filteredNote: shown(document.querySelector('[data-guide-filtered]')),
-        jumps, lines, linesOutsideResults: lines.filter((s) => !visibleSlugs.has(s)).length,
-        empty: shown(document.querySelector('[data-shop-empty]')),
+        featured: document.querySelector('[data-shelf-grid]').hasAttribute('data-featured'),
+        guide: [...document.querySelectorAll('[data-group-guidance]')].map((g) => g.id),
+        empty: !document.querySelector('[data-shop-empty]').hidden,
+        barTop: Math.round(document.querySelector('[data-shelf-bar]').getBoundingClientRect().top),
       };
     });
-    // No visible jump may target a hidden group, and no guide line may name a design outside the results.
-    const consistent = (g) => g.jumps.every((j) => !j.visible || j.targetVisible) && g.jumps.every((j) => j.visible === j.targetVisible) && g.linesOutsideResults === 0;
     const countOk = (g) => (g.pressed ? g.count === `Showing ${g.distinct} of ${g.total} bouquets` : g.count === `${g.total} bouquets`);
     await gp.goto(`${origin}/categories/bouquets`, { waitUntil: 'load' });
-    let g = await guide();
-    check('guide, unfiltered: every group jump and design line is offered', g.guideVisible && !g.filteredNote && g.jumps.length >= 3 && g.jumps.every((j) => j.visible && j.targetVisible) && g.lines.length > 0, `${g.jumps.map((j) => j.id).join(',')}; ${g.lines.length} lines`);
-    const allLines = g.lines.length;
-    // Red (or the first colour on offer) removes at least one group.
-    const colourValue = (await gp.locator('[data-filter-group="colour"][data-filter-value="red"]').count()) ? 'red' : await gp.locator('[data-filter-group="colour"]:not([hidden])').first().getAttribute('data-filter-value');
+    let g = await shelf();
+    check('shelf, unfiltered: each bouquet once, the count, the feature, and the flower guide (#roses, #lilies, #mixed)', g.cards === g.total && g.distinct === g.total && countOk(g) && g.featured && ['roses', 'lilies', 'mixed'].every((id) => g.guide.includes(id)), `${g.count}; guide ${g.guide.join(',')}`);
+    const colourValue = (await gp.locator('[data-filter-group="colour"][data-filter-value="red"]').count()) ? 'red' : await gp.locator('[data-filter-group="colour"]').first().getAttribute('data-filter-value');
+    await gp.click('[data-shelf-toggle]');
     await gp.click(`[data-filter-group="colour"][data-filter-value="${colourValue}"]`);
     await gp.waitForTimeout(250);
-    g = await guide();
-    const excluded = g.jumps.filter((j) => !j.targetVisible).map((j) => j.id);
-    check(`guide, ${colourValue}: excluded groups (${excluded.join(',') || 'none'}) have no jump; lines match the results`, consistent(g) && g.filteredNote && g.lines.length < allLines && countOk(g), `jumps ${g.jumps.map((j) => `${j.id}:${j.visible ? 'shown' : 'hidden'}`).join(' ')}; ${g.lines.length}/${allLines} lines; "${g.count}"`);
-    const validJump = g.jumps.find((j) => j.visible);
-    if (validJump) {
-      const before = g;
-      await gp.click(`[data-group-jump="${validJump.id}"]`);
-      await gp.waitForTimeout(900);
-      const landed = await gp.evaluate((id) => { const h = document.getElementById(`${id}-title`); const r = h.getBoundingClientRect(); return { inView: r.top >= -1 && r.top < innerHeight && !h.closest('[hidden]'), focused: document.activeElement === h }; }, validJump.id);
-      g = await guide();
-      check(`guide jump to ${validJump.id}: lands on its visible heading; filter, chips and count unchanged`, landed.inView && landed.focused && g.hash === before.hash && g.pressed === before.pressed && g.count === before.count, `${JSON.stringify(landed)} ${g.hash} ${g.pressed} "${g.count}"`);
-      await gp.reload({ waitUntil: 'load' }); await gp.waitForTimeout(250);
-      g = await guide();
-      check('guide jump then reload: the selection survives', g.pressed === before.pressed && g.count === before.count && consistent(g), `${g.hash} "${g.count}"`);
-      // Keyboard: Enter on the guide jump does the same.
-      await gp.focus(`[data-group-jump="${validJump.id}"]`); await gp.keyboard.press('Enter'); await gp.waitForTimeout(900);
-      const kb = await gp.evaluate((id) => document.activeElement?.id === `${id}-title` && location.hash, validJump.id);
-      check('guide jump by keyboard (Enter): focus moves to the heading, address keeps the filter', kb === before.hash, String(kb));
-    } else check('guide: a valid jump under the colour filter', false, 'no group left visible');
-    // Combined filters.
+    g = await shelf();
+    check(`shelf, ${colourValue}: count and chips agree; feature span off; #colour=${colourValue}`, countOk(g) && g.distinct > 0 && g.distinct < g.total && !g.featured && g.hash === `#colour=${colourValue}`, `"${g.count}" ${g.hash}`);
+    // A guide link selects that flower on the shelf and brings the shelf into view.
+    await gp.click('[data-shelf-done]');
+    await gp.locator('[data-group-jump="lilies"]').scrollIntoViewIfNeeded();
+    await gp.click('[data-group-jump="lilies"]'); await gp.waitForTimeout(900);
+    g = await shelf();
+    check('guide link "Bouquets with lilies": lilies on the shelf, the shelf in view', g.pressed === 'flower:lilies' && g.hash === '#flower=lilies' && countOk(g) && g.barTop >= -2 && g.barTop < 844, `${g.hash} "${g.count}" bar ${g.barTop}`);
+    await gp.reload({ waitUntil: 'load' }); await gp.waitForTimeout(250);
+    g = await shelf();
+    check('reload: the selection survives', g.pressed === 'flower:lilies' && countOk(g), `${g.hash} "${g.count}"`);
     await gp.goto(`${origin}/categories/bouquets#occasion=birthday&colour=${colourValue}`, { waitUntil: 'load' }); await gp.waitForTimeout(250);
-    g = await guide();
-    check(`guide, birthday + ${colourValue}: consistent with the results`, consistent(g) && countOk(g) && g.pressed === `colour:${colourValue},occasion:birthday`, `"${g.count}" ${g.lines.length} lines`);
-    // Zero results: no guide, no jumps.
+    g = await shelf();
+    check(`shelf, birthday + ${colourValue}: consistent with the results`, countOk(g) && g.pressed === `colour:${colourValue},occasion:birthday`, `"${g.count}"`);
     await gp.goto(`${origin}/categories/bouquets#occasion=mom-to-be&colour=${colourValue}`, { waitUntil: 'load' }); await gp.waitForTimeout(250);
-    const zero = await guide();
-    check('guide, zero results: guide and every jump hidden; empty state shown', !zero.guideVisible && zero.jumps.every((j) => !j.visible) && zero.empty && zero.distinct === 0, `"${zero.count}"`);
-    // Clear, then Back/Forward.
+    const zero = await shelf();
+    check('shelf, zero results: empty state shown, count 0', zero.empty && zero.distinct === 0 && countOk(zero), `"${zero.count}"`);
     await gp.locator('[data-shop-empty] [data-filters-clear]').click(); await gp.waitForTimeout(250);
-    g = await guide();
-    check('guide after Clear: full guide again, address has no filter', g.guideVisible && !g.filteredNote && g.lines.length === allLines && g.jumps.every((j) => j.visible) && !/=/.test(g.hash), `${g.hash} ${g.lines.length} lines`);
+    g = await shelf();
+    check('after Clear: the whole shelf, the feature, no selection in the address', g.distinct === g.total && g.featured && !/=/.test(g.hash), `${g.hash} "${g.count}"`);
     await gp.goBack(); await gp.waitForTimeout(300);
-    g = await guide();
-    check('Back: the zero-result selection and its hidden guide return', !g.guideVisible && g.empty && g.count === zero.count, `${g.hash} "${g.count}"`);
+    g = await shelf();
+    check('Back: the zero-result selection returns', g.empty && g.count === zero.count, `${g.hash} "${g.count}"`);
     await gp.goForward(); await gp.waitForTimeout(300);
-    g = await guide();
-    check('Forward: unfiltered again with the full guide', g.guideVisible && g.lines.length === allLines && !g.pressed, `${g.hash} "${g.count}"`);
-    // Legacy query link.
+    g = await shelf();
+    check('Forward: unfiltered again', g.distinct === g.total && !g.pressed, `${g.hash} "${g.count}"`);
     await gp.goto(`${origin}/categories/bouquets?occasion=birthday`, { waitUntil: 'load' }); await gp.waitForTimeout(300);
-    g = await guide();
-    check('legacy ?occasion=birthday: fragment address, guide consistent with the results', g.hash === '#occasion=birthday' && !g.search && consistent(g) && countOk(g), `${g.search}${g.hash} "${g.count}"`);
-    check('guide checks: no script errors', gErrors.length === 0, gErrors.join(' | '));
+    g = await shelf();
+    check('legacy ?occasion=birthday: fragment address, consistent results', g.hash === '#occasion=birthday' && !g.search && countOk(g), `${g.search}${g.hash} "${g.count}"`);
+    await gp.goto(`${origin}/categories/bouquets#roses`, { waitUntil: 'load' }); await gp.waitForTimeout(300);
+    g = await shelf();
+    check('legacy #roses: roses on the shelf', g.pressed === 'flower:roses' && countOk(g) && g.distinct < g.total, `"${g.count}"`);
+    check('shelf checks: no script errors', gErrors.length === 0, gErrors.join(' | '));
     await gctx.close();
 
     // ---- 1d. recipient city before every product WhatsApp enquiry (24 Nov 2026).
