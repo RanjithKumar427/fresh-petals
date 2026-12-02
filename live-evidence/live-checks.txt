@@ -1,0 +1,286 @@
+== state
+{"fingerprint":"4fe60cdad3f8aaaf231673b4a78000ce","revision":"ce06bc7ae75e31e20ce202e5fcda7fc59427f029","builtAt":"2026-12-02T20:48:42.975Z"}
+== release-journeys-browser
+PASS 1440 wheel: paused at the midpoint (0.5), Shop bouquets opens the bouquet collection — https://onlyfreshpetals.in/categories/bouquets
+PASS 1440: card below the first row (Colourful Confession), no city: nothing sent; city step; Bengaluru → the unsent draft names that bouquet and Bengaluru once, with date and locality fields; place kept — Hi Fresh Petals, I'd like to enquire about Colourful Confession (mixed flower bouquet). | Quantity: 1 | Link: https://onlyfreshpetals.in/products/colourful-confession | Recipient city: Bengaluru | Preferred delivery date:  | Locality or pincode:  |  | Please share the prices and availability for these selections.
+PASS 390 touch: paused at the midpoint (0.463), Shop bouquets opens the bouquet collection — https://onlyfreshpetals.in/categories/bouquets
+PASS 390: card below the first row (Cloud Nine Blue), no city: nothing sent; city step; Bengaluru → the unsent draft names that bouquet and Bengaluru once, with date and locality fields; place kept — Hi Fresh Petals, I'd like to enquire about Cloud Nine Blue (blue gypsophila bouquet). | Quantity: 1 | Link: https://onlyfreshpetals.in/products/cloud-nine-blue | Recipient city: Bengaluru | Preferred delivery date:  | Locality or pincode:  |  | Please share the prices and availability for these selections.
+PASS 1440: the Rose filter link (/categories/garlands/rose) lists rose designs with their codes — ["FP-G001","FP-G002","FP-G003","FP-G004","FP-G005","FP-G006","FP-G026","FP-G027","FP-G028","FP-G029","FP-G030","FP-G031","FP-G032","FP-G033","FP-G034","FP-G036","FP-G037","FP-G038","FP-G039","FP-G040","FP-G041","FP-G042","FP-G043","FP-G044","FP-G045","FP-G046","FP-G047","FP-G048","FP-G049","FP-G050","FP-G051","FP-G052","FP-G053","FP-G054","FP-G055","FP-G056","FP-G057","FP-G058","FP-G059","FP-G060","FP-G061","FP-G062","FP-G063","FP-G064","FP-G065","FP-G066","FP-G067","FP-G068","FP-G069","FP-G070"
+PASS 1440: garland photographs contained (whole loop and tassels); fixture-only images named — FP-G001: approved photo; FP-G002: approved photo; FP-G003: approved photo; FP-G004: approved photo; FP-G005: approved photo; FP-G006: approved photo; FP-G026: approved photo; FP-G027: approved photo; FP-G028: approved photo; FP-G029: approved photo; FP-G030: approved photo; FP-G031: approved photo; FP-G032: approved photo; FP-G033: approved photo; FP-G034: approved photo; FP-G036: approved photo; FP-G037: approved photo; FP-G038: approved photo; FP-G039: approved photo; FP-G040: approved photo; 
+PASS 1440: FP-G001 card → product page shows the same code — /products/classic-red-rose-garland → FP-G001
+PASS 1440: the garland enquiry carries FP-G001, quantity and the city to /garland-enquiry; the draft names the code and Bengaluru once — https://onlyfreshpetals.in/garland-enquiry?code=FP-G001&qty=1&city=bengaluru | Hi Fresh Petals, I'd like to enquire about this garland. | Design: FP-G001 — Classic Red Rose Garland | Link: https://onlyfreshpetals.in/products/classic-red-rose-garland | Recipient city: Bengaluru | Quantity: 1 | Single garland or pair (each):  | Ceremony date:  | Colours, length or other changes (optional):  | Delivery area (optional):  |  | Please confirm the final flowers, length and delivery for this date. | Ple
+PASS 1440: an unavailable code returns to the garland list naming it — 303 /categories/garlands?unavailable=FP-G999
+PASS 1440: the recovery notice is shown above the designs
+PASS 1440: no enquiry-log writes during the garland journey
+PASS 390: the Rose filter link (/categories/garlands/rose) lists rose designs with their codes — ["FP-G001","FP-G002","FP-G003","FP-G004","FP-G005","FP-G006","FP-G026","FP-G027","FP-G028","FP-G029","FP-G030","FP-G031","FP-G032","FP-G033","FP-G034","FP-G036","FP-G037","FP-G038","FP-G039","FP-G040","FP-G041","FP-G042","FP-G043","FP-G044","FP-G045","FP-G046","FP-G047","FP-G048","FP-G049","FP-G050","FP-G051","FP-G052","FP-G053","FP-G054","FP-G055","FP-G056","FP-G057","FP-G058","FP-G059","FP-G060","FP-G061","FP-G062","FP-G063","FP-G064","FP-G065","FP-G066","FP-G067","FP-G068","FP-G069","FP-G070"
+PASS 390: garland photographs contained (whole loop and tassels); fixture-only images named — FP-G001: approved photo; FP-G002: approved photo; FP-G003: approved photo; FP-G004: approved photo; FP-G005: approved photo; FP-G006: approved photo; FP-G026: approved photo; FP-G027: approved photo; FP-G028: approved photo; FP-G029: approved photo; FP-G030: approved photo; FP-G031: approved photo; FP-G032: approved photo; FP-G033: approved photo; FP-G034: approved photo; FP-G036: approved photo; FP-G037: approved photo; FP-G038: approved photo; FP-G039: approved photo; FP-G040: approved photo; 
+PASS 390: FP-G001 card → product page shows the same code — /products/classic-red-rose-garland → FP-G001
+PASS 390: the garland enquiry carries FP-G001, quantity and the city to /garland-enquiry; the draft names the code and Bengaluru once — https://onlyfreshpetals.in/garland-enquiry?code=FP-G001&qty=1&city=bengaluru | Hi Fresh Petals, I'd like to enquire about this garland. | Design: FP-G001 — Classic Red Rose Garland | Link: https://onlyfreshpetals.in/products/classic-red-rose-garland | Recipient city: Bengaluru | Quantity: 1 | Single garland or pair (each):  | Ceremony date:  | Colours, length or other changes (optional):  | Delivery area (optional):  |  | Please confirm the final flowers, length and delivery for this date. | Ple
+PASS 390: an unavailable code returns to the garland list naming it — 303 /categories/garlands?unavailable=FP-G999
+PASS 390: the recovery notice is shown above the designs
+PASS 390: no enquiry-log writes during the garland journey
+PASS on-site fitting (Vehicle Pooja Bonnet Posy): one fitting enquiry naming the vehicle city, with the date and locality/venue lines — Hi Fresh Petals, I'd like Vehicle Pooja Bonnet Posy (flower posy for a vehicle pooja) fitted to my vehicle on site. | Link: https://onlyfreshpetals.in/products/vehicle-pooja-bonnet-posy | Recipient city: Bengaluru | Decoration date:  | Locality or venue:  | Vehicle (model and colour):  | Please confirm in the quote: flower colours for your date. |  | Please confirm whether your team can come on that date, and the price.
+PASS ready-to-tie New Car Rose Gajamala: added to the basket (delivery), with its WhatsApp enquiry on the card — new-car-rose-gajamala
+PASS mixed legacy basket: the delivery draft holds only the ready-to-tie gajamala; the on-site posy keeps its own fitting button — FreshPetals Price Request |  | This is a request, not a confirmed order. |  | CUSTOMER | Name: Audit fixture
+PASS mixed legacy basket: the posy is sent as its own fitting enquiry — Hi Fresh Petals, I'd like Vehicle Pooja Bonnet Posy fitted to my vehicle on site. | Link: https://onlyfreshpetals.in/products/vehicle-pooja-bonnet-posy | Recipient city: Bengaluru
+PASS car journeys: the basket's enquiry-log write was intercepted (nothing reached the site) — 1 intercepted
+23/23 release journey checks passed on https://onlyfreshpetals.in
+== bouquet-shelf-browser
+PASS 1440 opening: feature spans columns 1–2 and rows 1–2; products 2–5 fill the right 2×2; product 6 starts the next row — [["red-affair",80,507,628,1153],["blue-mountain-grace",732,507,302,557],["blush-garden-kiss",1058,507,302,557],["cloud-nine-blue",732,1103,302,557],["cloud-white",1058,1103,302,557],["colour-pop-love",80,1700,302,557]]
+PASS 1440 feature: the photograph is square at about 628×628 and shows the whole source (no crop) — {"photo":{"x":80,"y":507,"w":628,"h":628,"bottom":1135},"img":{"x":80,"y":507,"w":628,"h":628,"bottom":1135},"natural":[624,624]}
+PASS 1440 feature: one full-width stack — name within 40px of the photograph, then identity, price, Add to basket, Enquire on WhatsApp; spare height after it — {"gap":25,"enquire":{"x":80,"y":1337,"w":628,"h":44,"bottom":1381},"liBottom":1660}
+PASS no hover zoom on shelf photographs; Save is a 44px outline control without a disc or shadow — {"transform":"none","save":{"w":44,"h":44,"bg":"rgba(0, 0, 0, 0)","shadow":"none","disc":false}}
+PASS type: names in the house serif at 19–21px, identity in the brand sans, the price once in regular/medium weight — {"nameFont":"\"Fraunces Variable\"","nameSize":20,"idFont":"\"Jost Variable\"","idWeight":"500","priceWeight":"500","prices":1}
+PASS 1440 opening: the feature loads a source at least as wide as its slot (2× screen) — bouquet-red-affair-01.webp (1200w) for 628px
+PASS 1440 toolbar: Filters, result count, Recipient city and Sort on one line — [201,213,201,201]
+PASS every card: photograph and name open that design’s own product page
+PASS ordinary rows: action blocks line up across each row — [[1970,1970,1970,1970],[2566,2566,2566,2566],[3163,3163,3163,3163]]
+PASS 1440: no script errors
+PASS one card per slug; the rendered set equals the ItemList (the published bouquet range) — 47 cards, 47 slugs, ItemList 47
+PASS the result count agrees with the visible cards — 47 bouquets
+PASS no unpublished records: every card’s product page answers 200 — []
+PASS Roses: 13 designs, love-at-first-sight among them; feature span off; #flower=roses — Showing 13 of 47 bouquets #flower=roses
+PASS filtered: catalogue order (the feature loses its promotion and its span) — blue-mountain-grace first; order 0,3,5,12,16,17…
+PASS Lilies: 15 designs, love-at-first-sight among them — Showing 15 of 47 bouquets
+PASS Roses or lilies: 27 designs, each once (love-at-first-sight appears once) — Showing 27 of 47 bouquets
+PASS Clear all: every bouquet, the feature span back, address without a selection — 47 bouquets 
+PASS occasion birthday AND colour white: 20 designs; both chips pressed — Showing 20 of 47 bouquets [colour:white,occasion:birthday]
+PASS the occasion travels with the product links (enquiry context) — /products/blue-mountain-grace?occ=birthday&for=gift&from=%2Fcategories%2Fbouquets%23occasion%3Dbirthday%26colour%3Dwhite
+PASS zero results (anniversary + yellow): empty state, selected chips stay removable — Showing 0 of 47 bouquets
+PASS empty state Clear filters: the whole shelf, Featured order, feature span — 47 bouquets
+PASS browser Back: the zero-result selection returns — #occasion=anniversary&colour=yellow Showing 0 of 47 bouquets
+PASS browser Forward: unfiltered again — 47 bouquets
+PASS Name A–Z: DOM order alphabetical, feature span off, #sort=name — All White Fragrance, Blue Mountain Grace, Blush Garden Kiss … #sort=name
+PASS back to Featured: the feature promoted and spanning again; the rest in catalogue order
+PASS legacy ?occasion=birthday: moved to the fragment (campaign query kept), Birthday selected — ?utm_source=audit#occasion=birthday
+PASS legacy #roses: that flower selected and the shelf in view — Showing 13 of 47 bouquets inView=true
+PASS legacy #lilies: that flower selected and the shelf in view — Showing 15 of 47 bouquets inView=true
+PASS legacy #mixed: that flower selected and the shelf in view — Showing 20 of 47 bouquets inView=true
+PASS with scripts the guide gives up the flower ids (the browser has no second target for #lilies) — 0
+PASS guide link “Bouquets with lilies”: the shelf shows lilies — #flower=lilies
+PASS filters: no script errors
+PASS 1440: the toolbar sticks directly under the site header through the shelf (one sticky bar besides the header) — {"mid":{"header":77,"barTop":77,"barBottom":133,"gridBottom":6196,"sticky":["site-header","shelf-head"]},"deep":{"header":77,"barTop":77,"barBottom":133,"gridBottom":450,"sticky":["site-header","shelf-head"]}}
+PASS 1440: released at the shelf's end — {"header":77,"barTop":-456,"barBottom":-400,"gridBottom":-400,"sticky":["site-header"]}
+PASS 1440: the filter panel opens in view from deep in the list — {"top":133,"bottom":484,"vh":900}
+PASS 390: the toolbar sticks directly under the site header through the shelf (one sticky bar besides the header) — {"mid":{"header":65,"barTop":65,"barBottom":121,"gridBottom":9339,"sticky":["site-header","shelf-head"]},"deep":{"header":65,"barTop":65,"barBottom":121,"gridBottom":422,"sticky":["site-header","shelf-head"]}}
+PASS 390: released at the shelf's end — {"header":65,"barTop":-456,"barBottom":-400,"gridBottom":-400,"sticky":["site-header"]}
+PASS 390: the filter panel opens in view from deep in the list — {"top":121,"bottom":828,"vh":844}
+PASS 390: two equal columns from the first row (feature included), 20px margins, 16px gutter — [[20,583,167],[203,583,167],[20,1051,167],[203,1051,167]]
+PASS 390: no horizontal overflow; actions and controls unclipped and at least 44px; Sort only inside the panel — {"items":[[20,583,167],[203,583,167],[20,1051,167],[203,1051,167]],"clipped":0,"overflow":0,"sort":"none"}
+PASS 390: one toolbar row (Filter and sort + compact city), the count legible; names at 16–18px — {"bar":56,"toggle":{"top":77,"bottom":121,"right":150},"city":{"top":77,"bottom":121,"right":370},"count":{"text":"47 bouquets","size":13},"name":17}
+PASS 390: "Thiruvananthapuram" fits the city control without clipping or a second bar row — {"text":"Thiruvananthapuram","right":370,"vw":390,"clipped":false,"bar":56,"overflow":0}
+PASS 390: "Filter and sort" opens one panel with Sort and the facets — {"open":true,"sortRadios":2,"facets":["flower","occasion","colour"]}
+PASS 390: the panel's Name A–Z sorts the shelf — #sort=name
+PASS 390: "Show … bouquets" closes the panel
+PASS 320: two equal columns from the first row (feature included), no overflow — [[20,706,132],[168,706,132],[20,1167,132],[168,1167,132]]
+PASS 320: no horizontal overflow; actions and controls unclipped and at least 44px; Sort only inside the panel — {"items":[[20,706,132],[168,706,132],[20,1167,132],[168,1167,132]],"clipped":0,"overflow":0,"sort":"none"}
+PASS 320: one toolbar row (Filter and sort + compact city), the count legible; names at 16–18px — {"bar":56,"toggle":{"top":78,"bottom":122,"right":150},"city":{"top":78,"bottom":122,"right":300},"count":{"text":"47 bouquets","size":13},"name":17}
+PASS 320: "Thiruvananthapuram" fits the city control without clipping or a second bar row — {"text":"Thiruvananthapuram","right":300,"vw":321,"clipped":false,"bar":56,"overflow":0}
+PASS 320: "Filter and sort" opens one panel with Sort and the facets — {"open":true,"sortRadios":2,"facets":["flower","occasion","colour"]}
+PASS 320: the panel's Name A–Z sorts the shelf — #sort=name
+PASS 320: "Show … bouquets" closes the panel
+PASS card 9 (Cotton Candy Poetry), no city: nothing sent; the city step opens with its selector focused — {"open":true,"focus":true}
+PASS continued enquiry: the same bouquet and Bengaluru, each named once; quote details kept — Hi Fresh Petals, I'd like to enquire about Cotton Candy Poetry (pink & white chrysanthemum bouquet). | Quantity: 1 | Link: https://onlyfreshpetals.in/products/cotton-candy-poetry | Recipient city: Bengaluru | Preferred delivery date:  | Locality or pincode:  |  | Please share the prices and availability for these selections.
+PASS the shopper keeps their place in the list — 2406 → 2406
+PASS toolbar shows the chosen city
+PASS toolbar Recipient city opens the city picker (selector focused), shows the new city, focus returns — Hyderabad picker=true returned=true
+PASS another card (Cloud Nine Blue) after the change: Hyderabad once, no city step — Hi Fresh Petals, I'd like to enquire about Cloud Nine Blue (blue gypsophila bouquet). | Quantity: 1 | Link: https://onlyfreshpetals.in/products/cloud-nine-blue | Recipient city: Hyderabad | Preferred delivery date:  | Locality or pincode:  |  | Please share the prices and availability for these selections.
+PASS save and Add to basket work on a shelf card — saved true, basket blush-garden-kiss
+PASS nothing written to the enquiry log
+PASS keyboard: Enter opens the panel and moves focus into it, Tab moves through its controls, Space toggles a chip, Escape closes it and returns focus — Lilies flower:lilies back=true
+PASS keyboard order in a card matches the visual order: save, name, Add to basket, Enquire on WhatsApp (the photograph is not a second stop) — Save Lily Calm | Lily Calm | Add Lily Calm to basket | Enquire on WhatsApp about Lily Calm
+PASS visual order: the price, then the outlined "Add to basket", then the solid "Enquire on WhatsApp" (sentence case) — {"price":true,"basket":true,"label":["Add to basket","Enquire on WhatsApp"]}
+PASS no JS: every bouquet listed and visible, real product links, enquiries lead to the product page’s city step — {"items":47,"hidden":0,"links":true,"enquiries":true,"controls":["none","none"],"cityLink":"/locations","anchors":["roses","lilies","mixed"]}
+PASS no JS: filter and sort controls not offered; the city link opens the city list; #roses, #lilies, #mixed land on named designs — {"controls":["none","none"],"anchors":["roses","lilies","mixed"]}
+PASS product page related products: unchanged grid cards (not the shelf), each with basket and enquiry — {"shelfCards":0,"cards":6,"basket":6,"enquire":6}
+67/67 bouquet shelf checks passed on https://onlyfreshpetals.in
+== catalogue-shelf-browser
+PASS 1440 /categories/garlands: 4 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":151,"columns":4,"rows":[[{"w":302,"h":578,"photo":378,"buy":1092},{"w":302,"h":578,"photo":378,"buy":1092},{"w":302,"h":578,"photo":378,"buy":1092},{"w":302,"h":578,"photo":378,"buy":1092}],[{"w":302,"h":578,"photo":378,"buy":1710},{"w":302,"h":578,"photo":378,"buy":1710},{"w":302,"h":578,"photo":378,"buy":1710},{"w":302,"h":578,"photo":378,"buy":1710}]],"bg":"rgb(250, 247, 242)","clipped":0,
+PASS 1440 /categories/garlands/rose: 4 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":77,"columns":4,"rows":[[{"w":302,"h":578,"photo":378,"buy":998},{"w":302,"h":578,"photo":378,"buy":998},{"w":302,"h":578,"photo":378,"buy":998},{"w":302,"h":578,"photo":378,"buy":998}],[{"w":302,"h":578,"photo":378,"buy":1616},{"w":302,"h":578,"photo":378,"buy":1616},{"w":302,"h":578,"photo":378,"buy":1616},{"w":302,"h":578,"photo":378,"buy":1616}]],"bg":"rgb(250, 247, 242)","clipped":0,"erro
+PASS 1440 /categories/car-decoration: 4 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":18,"columns":4,"rows":[[{"w":302,"h":625,"photo":378,"buy":1207},{"w":302,"h":625,"photo":378,"buy":1207},{"w":302,"h":625,"photo":378,"buy":1207},{"w":302,"h":625,"photo":378,"buy":1207}],[{"w":302,"h":625,"photo":378,"buy":1872},{"w":302,"h":625,"photo":378,"buy":1872},{"w":302,"h":625,"photo":378,"buy":1872},{"w":302,"h":625,"photo":378,"buy":1872}]],"bg":"rgb(250, 247, 242)","clipped":0,"
+PASS 1440 /categories/rose: 4 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":14,"columns":4,"rows":[[{"w":302,"h":632,"photo":378,"buy":1221},{"w":302,"h":632,"photo":378,"buy":1221},{"w":302,"h":632,"photo":378,"buy":1221},{"w":302,"h":632,"photo":378,"buy":1221}],[{"w":302,"h":632,"photo":378,"buy":1893},{"w":302,"h":632,"photo":378,"buy":1893},{"w":302,"h":632,"photo":378,"buy":1893},{"w":302,"h":632,"photo":378,"buy":1893}]],"bg":"rgb(250, 247, 242)","clipped":0,"
+PASS 1440 /categories/all-flowers: 4 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":58,"columns":4,"rows":[[{"w":302,"h":632,"photo":378,"buy":1106},{"w":302,"h":632,"photo":378,"buy":1106},{"w":302,"h":632,"photo":378,"buy":1106},{"w":302,"h":632,"photo":378,"buy":1106}],[{"w":302,"h":632,"photo":378,"buy":1778},{"w":302,"h":632,"photo":378,"buy":1778},{"w":302,"h":632,"photo":378,"buy":1778},{"w":302,"h":632,"photo":378,"buy":1778}]],"bg":"rgb(250, 247, 242)","clipped":0,"
+PASS 1440 /categories/pooja-flowers: 4 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":4,"columns":4,"rows":[[{"w":302,"h":612,"photo":378,"buy":1126}],[{"w":302,"h":632,"photo":378,"buy":1942}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 1440 /categories/subscriptions: 4 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":5,"columns":4,"rows":[[{"w":302,"h":650,"photo":378,"buy":976},{"w":302,"h":650,"photo":378,"buy":976},{"w":302,"h":650,"photo":378,"buy":976}],[{"w":302,"h":612,"photo":378,"buy":1811},{"w":302,"h":612,"photo":378,"buy":1811}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 1440 /categories/pet-friendly: 4 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":1,"columns":4,"rows":[[{"w":302,"h":537,"photo":302,"buy":864}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 1440 /categories/corporate-floral-gifting: 3 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":3,"columns":3,"rows":[[{"w":347,"h":526,"photo":347,"buy":1241},{"w":347,"h":526,"photo":347,"buy":1241},{"w":347,"h":526,"photo":347,"buy":1241}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 390 /categories/garlands: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":151,"columns":2,"rows":[[{"w":167,"h":402,"photo":209,"buy":1044},{"w":167,"h":402,"photo":209,"buy":1044}],[{"w":167,"h":402,"photo":209,"buy":1478},{"w":167,"h":402,"photo":209,"buy":1478}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 390 /categories/garlands/rose: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":77,"columns":2,"rows":[[{"w":167,"h":402,"photo":209,"buy":892},{"w":167,"h":402,"photo":209,"buy":892}],[{"w":167,"h":402,"photo":209,"buy":1326},{"w":167,"h":402,"photo":209,"buy":1326}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 390 /categories/car-decoration: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":18,"columns":2,"rows":[[{"w":167,"h":488,"photo":209,"buy":1438},{"w":167,"h":488,"photo":209,"buy":1438}],[{"w":167,"h":467,"photo":209,"buy":1937},{"w":167,"h":467,"photo":209,"buy":1937}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 390 /categories/rose: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":14,"columns":2,"rows":[[{"w":167,"h":478,"photo":209,"buy":1157},{"w":167,"h":478,"photo":209,"buy":1157}],[{"w":167,"h":481,"photo":209,"buy":1670},{"w":167,"h":481,"photo":209,"buy":1670}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 390 /categories/all-flowers: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":58,"columns":2,"rows":[[{"w":167,"h":478,"photo":209,"buy":1268},{"w":167,"h":478,"photo":209,"buy":1268}],[{"w":167,"h":460,"photo":209,"buy":1759},{"w":167,"h":460,"photo":209,"buy":1759}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 390 /categories/pooja-flowers: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":4,"columns":2,"rows":[[{"w":167,"h":440,"photo":209,"buy":1294}],[{"w":167,"h":477,"photo":209,"buy":1979}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 390 /categories/subscriptions: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":5,"columns":2,"rows":[[{"w":167,"h":534,"photo":209,"buy":1054},{"w":167,"h":534,"photo":209,"buy":1054}],[{"w":167,"h":479,"photo":209,"buy":1565}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 390 /categories/pet-friendly: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":1,"columns":2,"rows":[[{"w":167,"h":437,"photo":167,"buy":849}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 390 /categories/corporate-floral-gifting: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":3,"columns":2,"rows":[[{"w":167,"h":399,"photo":167,"buy":1285},{"w":167,"h":399,"photo":167,"buy":1285}],[{"w":167,"h":399,"photo":167,"buy":1716}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 320 /categories/garlands: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":151,"columns":2,"rows":[[{"w":132,"h":386,"photo":165,"buy":1119},{"w":132,"h":386,"photo":165,"buy":1119}],[{"w":132,"h":386,"photo":165,"buy":1537},{"w":132,"h":386,"photo":165,"buy":1537}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 320 /categories/garlands/rose: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":77,"columns":2,"rows":[[{"w":132,"h":386,"photo":165,"buy":937},{"w":132,"h":386,"photo":165,"buy":937}],[{"w":132,"h":386,"photo":165,"buy":1355},{"w":132,"h":386,"photo":165,"buy":1355}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 320 /categories/car-decoration: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":18,"columns":2,"rows":[[{"w":132,"h":451,"photo":165,"buy":1544},{"w":132,"h":451,"photo":165,"buy":1544}],[{"w":132,"h":451,"photo":165,"buy":2027},{"w":132,"h":451,"photo":165,"buy":2027}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 320 /categories/rose: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":14,"columns":2,"rows":[[{"w":132,"h":462,"photo":165,"buy":1265},{"w":132,"h":462,"photo":165,"buy":1265}],[{"w":132,"h":444,"photo":165,"buy":1740},{"w":132,"h":444,"photo":165,"buy":1740}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 320 /categories/all-flowers: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":58,"columns":2,"rows":[[{"w":132,"h":462,"photo":165,"buy":1395},{"w":132,"h":462,"photo":165,"buy":1395}],[{"w":132,"h":458,"photo":165,"buy":1884},{"w":132,"h":458,"photo":165,"buy":1884}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 320 /categories/pooja-flowers: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":4,"columns":2,"rows":[[{"w":132,"h":424,"photo":165,"buy":1420}],[{"w":132,"h":479,"photo":165,"buy":2136}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 320 /categories/subscriptions: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":5,"columns":2,"rows":[[{"w":132,"h":518,"photo":165,"buy":1082},{"w":132,"h":518,"photo":165,"buy":1082}],[{"w":132,"h":442,"photo":165,"buy":1556}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 320 /categories/pet-friendly: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":1,"columns":2,"rows":[[{"w":132,"h":430,"photo":132,"buy":898}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS 320 /categories/corporate-floral-gifting: 2 columns, equal cards and aligned actions per row, nothing clipped, no overflow, opaque header — {"n":3,"columns":2,"rows":[[{"w":132,"h":417,"photo":132,"buy":1367},{"w":132,"h":417,"photo":132,"buy":1367}],[{"w":132,"h":400,"photo":132,"buy":1799}]],"bg":"rgb(250, 247, 242)","clipped":0,"errors":[]}
+PASS garlands 320: every design shows its code beside the name, legible (≥11px) and in view; quote carries the same code; photo contained (whole loop and tassels) — [{"code":"FP-G001","size":11.5,"inName":true,"inView":true,"quote":"FP-G001","fit":"contain"},{"code":"FP-G002","size":11.5,"inName":true,"inView":true,"quote":"FP-G002","fit":"contain"},{"code":"FP-G003","size":11.5,"inName":true,"inView":true,"quote":"FP-G003","fit":"contain"}]
+PASS garlands: flower chips are real links to the collection pages; other garland orders are counted apart — {"chips":[["all","/categories/garlands"],["rose","/categories/garlands/rose"],["tuberose","/categories/garlands/tuberose"],["lotus","/categories/garlands/lotus"],["designer-mixed","/categories/garlands?filter=designer-mixed"]],"other":1}
+PASS garlands: the Rose chip filters in place (?filter=rose), only rose designs shown — {"search":"?filter=rose","shown":["rose","rose","rose","rose","rose designer-mixed","rose designer-mixed","rose","rose designer-mixed","rose designer-mixed","rose designer-mixed","rose","rose","rose","rose","rose","rose","rose","rose","rose","rose","rose","rose","rose","rose","rose designer-mixed","rose tuberose","rose","rose","rose","rose","rose","rose","rose","rose","rose","rose","rose","rose","
+PASS garlands: an unavailable code is named in the recovery notice above the designs — {"shown":true,"code":"FP-G999"}
+PASS garland card → product page: the same code (FP-G001) — Classic Red Rose Garland
+, design FP-G001 → https://onlyfreshpetals.in/products/classic-red-rose-garland FP-G001
+PASS garlands without JS: every design with its product link; the Rose chip is a link to its page — {"cards":150,"links":true,"rose":"/categories/garlands/rose"}
+PASS car decoration: "Decorated on site" and "Garlands delivered ready to tie" sections with their anchors — Decorated on site|Garlands delivered ready to tie
+PASS on-site cards: fulfilment and vehicle facts, "Request a fitting quote", no basket — [{"slug":"vehicle-pooja-bonnet-posy","facts":["Decorated on site","For cars, SUVs and vans"],"fitting":true,"basket":false,"enquire":"Request a fitting quote","concept":false,"conceptVisible":null,"fit":"cover"},{"slug":"gerbera-rose-ribbon-car-decoration","facts":["Decorated on site","For cars and SUVs"],"fitting":true,"basket":false,"enquire":"Request a fitting quote","concept":false,"conceptVis
+PASS ready-to-tie cards: delivery facts, basket and WhatsApp enquiry — [{"slug":"new-car-rose-gajamala","facts":["Delivered, ready to tie","For cars and SUVs"],"fitting":false,"basket":true,"enquire":"Enquire on WhatsApp","concept":false,"conceptVisible":null,"fit":"cover"},{"slug":"bike-scooter-flower-garland","facts":["Delivered, ready to tie","For bikes and scooters"],"fitting":false,"basket":true,"enquire":"Enquire on WhatsApp","concept":true,"conceptVisible":tru
+PASS car photographs shown whole (4:5) with the vehicle part decorated; concept images labelled and visible — 6 concept labels
+PASS /categories/rose: cards = the route's ItemList (14); related (0) kept apart — {"itemList":14,"primary":14,"related":0,"canonical":"https://onlyfreshpetals.in/categories/rose"}
+PASS /categories/all-flowers: cards = the route's ItemList (58); related (0) kept apart — {"itemList":58,"primary":58,"related":0,"canonical":"https://onlyfreshpetals.in/categories/all-flowers"}
+PASS /categories/pooja-flowers: cards = the route's ItemList (4); related (0) kept apart — {"itemList":4,"primary":4,"related":0,"canonical":"https://onlyfreshpetals.in/categories/pooja-flowers"}
+PASS /categories/subscriptions: cards = the route's ItemList (3); related (2) kept apart — {"itemList":3,"primary":3,"related":2,"canonical":"https://onlyfreshpetals.in/categories/subscriptions"}
+PASS subscriptions: recorded plan cadence on the cards — One flower box each week, on delivery days agreed on WhatsApp. | Quantity per delivery, and how often, agreed on WhatsApp.
+PASS /categories/car-decoration: cards = the route's ItemList (18); related (0) kept apart — {"itemList":18,"primary":18,"related":0,"canonical":"https://onlyfreshpetals.in/categories/car-decoration"}
+PASS /categories/pet-friendly: cards = the route's ItemList (1); related (0) kept apart — {"itemList":1,"primary":1,"related":0,"canonical":"https://onlyfreshpetals.in/categories/pet-friendly"}
+PASS a one-product range shows the item in the first view with no section jump links — {"top":431,"vh":900}
+PASS by-stems: each card shows its recorded selling unit (stems by the stem, a box as one box) — [["Roses by Stem","Sold by the stem."],["Lilies by Stem","Sold by the stem."],["Loose Flower Box","One box of loose flowers."]]
+PASS corporate: employee, client and celebration examples as shelf cards (serif names) with quote links; the corporate quote form stays — {"examples":[["employee-recognition","Employee recognition","\"Fraunces Variable\""],["client-appreciation","Client appreciation","\"Fraunces Variable\""],["business-celebrations","Business celebrations","\"Fraunces Variable\""]],"form":true,"quotes":3}
+PASS corporate: "Get a quote" goes to the quote form — #corporate-quote
+PASS pooja card keyboard order: save, name, Add to basket, Enquire on WhatsApp — Save Daily Pooja Flowers | Daily Pooja Flowers | Add Daily Pooja Flowers to basket | Enquire on WhatsApp about Daily Pooja Flowers
+PASS pooja card 3 (Jasmine / Malli Subscription), no city: the city step, then the same item with Thiruvananthapuram once; place kept; nothing logged — Hi Fresh Petals, I want to order Jasmine / Malli Subscription (plan: regular jasmine / malli). Please confirm today's availability and price. | Price: Market price today | Quantity needed:  | Link: https://onlyfreshpetals.in/products/jasmine-malli-subscription | Recipient city: Thiruvananthapuram
+50/50 catalogue shelf checks passed on https://onlyfreshpetals.in
+== home-petals-browser
+PASS opening 1440: renderer ready; "Scroll to explore", Shop bouquets and Skip usable; runway 560px — Scroll to explore ↓ | {"state":"ready","progress":0,"hidden":false,"y":0,"stageTop":77,"runway":560,"due":true,"focus":"BODY","intro":1,"copyInert":true}
+PASS 1440 wheel: a small scroll advances the camera and fades the intro; a pause holds; reversing moves it back; focus untouched — small 0.088 pause 0.089 deeper 0.38 back 0.179; stage top 77
+PASS 1440: mid-run the scene fills the hero, no horizontal overflow — {"set":"1","canvas":true,"overflow":0}
+PASS 1440 fling: reaches Featured flower bouquets; scene complete, track removed once, no jump or gap — release jump [0]; featured top -693; {"state":"complete","progress":1,"hidden":true,"y":1460,"stageTop":-1383,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false}
+PASS 1440: scrolling back shows the settled hero; a repeat view is static (no track) — {"state":"complete","progress":1,"hidden":true,"y":0,"stageTop":77,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false} | {"state":null,"progress":0,"hidden":true,"y":0,"stageTop":77,"runway":0,"due":false,"focus":"BODY","intro":1,"copyInert":false}
+PASS opening 390: renderer ready; "Scroll to explore", Shop bouquets and Skip usable; runway 400px — Scroll to explore ↓ | {"state":"ready","progress":0,"hidden":false,"y":0,"stageTop":110,"runway":400,"due":true,"focus":"BODY","intro":1,"copyInert":true}
+PASS 390 touch: a small scroll advances the camera and fades the intro; a pause holds; reversing moves it back; focus untouched — small 0.085 pause 0.085 deeper 0.434 back 0.16; stage top 72
+PASS 390: mid-run the scene fills the hero, no horizontal overflow — {"set":"1","canvas":true,"overflow":0}
+PASS 390 fling: reaches Featured flower bouquets; scene complete, track removed once, no jump or gap — release jump [0]; featured top 558; {"state":"complete","progress":1,"hidden":true,"y":116,"stageTop":-6,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false}
+PASS 390: scrolling back shows the settled hero; a repeat view is static (no track) — {"state":"complete","progress":1,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false} | {"state":null,"progress":0,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BODY","intro":1,"copyInert":false}
+PASS opening 320: renderer ready; "Scroll to explore", Shop bouquets and Skip usable; runway 400px — Scroll to explore ↓ | {"state":"ready","progress":0,"hidden":false,"y":0,"stageTop":110,"runway":400,"due":true,"focus":"BODY","intro":1,"copyInert":true}
+PASS 320 touch: a small scroll advances the camera and fades the intro; a pause holds; reversing moves it back; focus untouched — small 0.09 pause 0.09 deeper 0.454 back 0.18; stage top 70
+PASS 320: mid-run the scene fills the hero, no horizontal overflow — {"set":"1","canvas":true,"overflow":0}
+PASS 320 fling: reaches Featured flower bouquets; scene complete, track removed once, no jump or gap — release jump [0]; featured top 458; {"state":"complete","progress":1,"hidden":true,"y":179,"stageTop":-69,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false}
+PASS 320: scrolling back shows the settled hero; a repeat view is static (no track) — {"state":"complete","progress":1,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false} | {"state":null,"progress":0,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BODY","intro":1,"copyInert":false}
+PASS 1440 wheel, artwork loading: 40px of early scrolling scrolls the page and fades the intro; the entrance stays; a pause holds and a reversal goes back — early 40px 0.071 paused 0.071 reversed 0.036 before 0.089
+PASS 1440 wheel: the artwork arrives mid-track and the scene opens at the current pose, without another gesture — {"state":"ready","progress":0.089,"goal":0.08928571428571429,"y":50,"set":"1"}
+PASS 1440: after the artwork arrives the pose holds while the visitor rests — 0.089 → 0.089
+PASS 1440 wheel: a fling through the track while loading reaches the catalogue and stays put when the artwork arrives — {"y":1360,"featured":-593} → {"y":1360,"featured":-593,"hidden":true}
+PASS 390 touch, artwork loading: 40px of early scrolling scrolls the page and fades the intro; the entrance stays; a pause holds and a reversal goes back — early 27px 0.061 paused 0.061 reversed 0.049 before 0.085
+PASS 390 touch: the artwork arrives mid-track and the scene opens at the current pose, without another gesture — {"state":"ready","progress":0.085,"goal":0.0853932584269663,"y":38,"set":"1"}
+PASS 390: after the artwork arrives the pose holds while the visitor rests — 0.085 → 0.085
+PASS 390 touch: a fling through the track while loading reaches the catalogue and stays put when the artwork arrives — {"y":2577,"featured":-1903} → {"y":2577,"featured":-1903,"hidden":true}
+PASS 1440 wheel: paused at the midpoint, one "Shop bouquets" link is visible, unfaded and reachable by keyboard — {"progress":0.5,"visibleLinks":1,"inView":true,"opacity":1,"inert":false,"href":"/categories/bouquets","reached":true}
+PASS 1440: Enter on it opens the bouquet collection — https://onlyfreshpetals.in/categories/bouquets
+PASS 390 touch: paused at the midpoint, one "Shop bouquets" link is visible, unfaded and reachable by keyboard — {"progress":0.47,"visibleLinks":1,"inView":true,"opacity":1,"inert":false,"href":"/categories/bouquets","reached":true}
+PASS 390: Enter on it opens the bouquet collection — https://onlyfreshpetals.in/categories/bouquets
+PASS scroll to the end and stop (1440): scene ends once; the hero stays in place; copy live — during {"p":0.837,"y":480} → {"state":"complete","progress":1,"hidden":true,"y":0,"stageTop":77,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false} focusShop=false
+PASS Skip during travel (1440): scene ends once; the hero stays in place; copy live; focus on Shop bouquets — during {"p":0.429,"y":0} → {"state":"ended","progress":0.429,"hidden":true,"y":0,"stageTop":77,"runway":0,"due":false,"focus":"A","intro":0,"copyInert":false} focusShop=true
+PASS Skip before travel (390): scene ends once; the hero stays in place; copy live; focus on Shop bouquets — during {"p":0,"y":0} → {"state":"ended","progress":0,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"A","intro":1,"copyInert":false} focusShop=true
+PASS keyboard: Scroll to explore (1440): scene ends once; the hero stays in place; copy live; focus on Shop bouquets — during {"p":0.112,"y":86} → {"state":"complete","progress":1,"hidden":true,"y":0,"stageTop":77,"runway":0,"due":false,"focus":"A","intro":0,"copyInert":false} focusShop=true
+PASS 390 horizontal swipe: next slide, scene ended, hero in place, no vertical scroll — slide 1 {"state":"ended","progress":0,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BODY","intro":1,"copyInert":false}
+PASS next: static hero, no track, shopping available — {"state":"ended","progress":0,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BUTTON","intro":1,"copyInert":false}
+PASS failure: static hero, no track, shopping available — {"state":"ended","progress":0,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BODY","intro":1,"copyInert":false}
+PASS slow: static hero, no track, shopping available — {"state":"ended","progress":0,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BODY","intro":1,"copyInert":false}
+PASS pending: static hero, no track, shopping available — {"state":"ended","progress":0.526,"hidden":true,"y":45,"stageTop":65,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false}
+PASS reduced: static hero, no track, shopping available — {"state":null,"progress":0,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BODY","intro":1,"copyInert":false}
+PASS nojs: static hero, no track, shopping available — {"runway":"none"}
+PASS no JS: qualified delivery and bouquet links above the fold
+PASS settled petal 320: ≥12px clear of View all (artwork and shadow), clear of the heading and lede, inside the section, in the top padding — {"state":"settled","link":18,"heading":2,"lede":84,"inside":true,"inPadding":true}
+PASS settled petal 390: ≥12px clear of View all (artwork and shadow), clear of the heading and lede, inside the section, in the top padding — {"state":"settled","link":14,"heading":2,"lede":61,"inside":true,"inPadding":true}
+PASS settled petal 1440: ≥12px clear of View all (artwork and shadow), clear of the heading and lede, inside the section — {"state":"settled","link":290,"heading":562,"lede":71,"inside":true,"inPadding":false}
+42/42 petal checks passed on https://onlyfreshpetals.in
+== home-journeys-browser
+PASS no JS: every primary homepage link returns 200 — 18 links
+PASS no JS: the four core collection links, in order — Bouquets → /categories/bouquets | Wedding Garlands → /categories/garlands | Pooja Flowers → /categories/pooja-flowers | Car Decoration → /categories/car-decoration
+PASS no JS: the hero opens on slide 1 only — [["bouquets",true],["garlands",false],["pooja",false],["car",false]]
+PASS slides: headlines, actions and destinations — [["Fresh flowers worth giving.","Shop bouquets","/categories/bouquets"],["Garlands for the wedding day.","Explore wedding garlands","/categories/garlands"],["Fresh flowers for your pooja.","Shop pooja flowers","/categories/pooja-flowers"],["Flowers for your new car.","Explore car decoration","/categories/car-decoration"]]
+PASS one H1, on slide 1 — Fresh flowers worth giving.
+PASS no JS: "Recipient city" control is a link to the city list — /locations | Recipient city: Choose city
+PASS no JS: coverage stated once, apart from the 2-hour offer — Flower delivery in 59 service cities across India. Availability is confirmed on WhatsApp before you pay; on-site work, such as car decoration, per enquiry. Delivery cities
+PASS no JS: "More from Fresh Petals" explains the specialist pages, each 200 — Pooja Flowers → /categories/pooja-flowers | Car Decoration → /categories/car-decoration | Corporate Gifting → /categories/corporate-floral-gifting | Flower Subscriptions → /categories/subscriptions
+PASS FAQ "today" links to the qualified Bengaluru 2-hour offer — ["/locations/bengaluru#two-hour-delivery","Bengaluru 2-hour delivery (eligible orders)"]
+PASS footer: "Browse flower designs" and "Browse collections"
+PASS no JS: ordering section offers a browse action — Browse collections → /collections
+PASS no JS: Fresh Flower Decoration not linked (décor unpublished) — []
+PASS no JS: header search, basket and menu present — menu | /search | /cart
+PASS no JS: Bouquets opens the bouquet collection
+PASS home: featured card shows one "View bouquet" action and its price label
+PASS home → bouquet: "View bouquet" opens the product page — red-affair
+PASS home → bouquet: the photo opens the same product
+PASS bouquet page: quick quote present
+PASS quick quote, no city: blocked, nothing sent, no enquiry event
+PASS quick quote, Bengaluru: unsent draft names the product, link, city and date — Hi Fresh Petals, I'd like to enquire about Red Affair (red rose bouquet). | Quantity: 1 | Link: https://onlyfreshpetals.in/products/red-affair | Recipient city: Bengaluru | Preferred delivery date: Mon 7 Dec 2026 | Locality or pincode:  |  | Please share the prices and availability for these selecti
+PASS home: garland cards show readable codes and distinct photos — FP-G001 at 13.12px
+PASS home: garland codes match their design pages; cards are on the garland list; "See all" count matches the public designs — FP-G001 FP-G106 FP-G086 FP-G007 | see all 150, public designs 150
+PASS home → garland: the photo opens the design page — classic-red-rose-garland
+PASS home: search is in the header
+PASS home → search: the search page opens with a search field
+PASS ordering section: browse with an empty basket, review once it holds a design — Browse collections → /collections | Review your basket (1) → /cart
+PASS home → basket: the basket page opens
+PASS home: 2-hour link carries the eligible-orders qualifier
+PASS home → Bengaluru: lands on the 2-hour details
+PASS keyboard: skipping the studio focuses Shop bouquets
+PASS keyboard: first photo link receives a visible focus ring — {"href":"/categories/bouquets","outline":"solid","width":2}
+PASS keyboard: slide 1 links, then previous, the four selectors and next — /categories/bouquets | /locations/bengaluru#two-hour-delivery | Previous slide | Show slide 1: Bouquets | Show slide 2: Wedding garlands | Show slide 3: Pooja flowers | Show slide 4: Car decoration | Next slide
+PASS keyboard: next, arrow keys and wrap-around change the slide — 1 2 3
+PASS selectors: slide 2 shown and marked current; other slides' links out of the tab order — [null,"true",null,null]
+PASS hero height is the same on every slide — 633.59375, 633.59375, 633.59375, 633.59375
+PASS every slide photograph loads when shown — [true,true,true,true]
+PASS swipe: left shows the next slide, right the previous — 1
+PASS collection grid: all links fit at 320px with tappable targets
+PASS collection grid: the last link opens by touch — /categories/car-decoration at x 166–302
+PASS collection grid: Tab reaches the last link — {"href":"/categories/car-decoration","left":166,"right":302}
+PASS city selector: opens, saves the choice and the label shows it after reload — Choose city → Chennai → Chennai
+PASS on-site product: one fitting enquiry, no basket or delivery panel — {"label":"REQUEST A FITTING QUOTE ON WHATSAPP","basket":0,"fields":["Decoration date (optional)","Locality or venue (optional)"]}
+PASS fitting enquiry, no city: blocked, nothing sent, no enquiry event
+PASS fitting enquiry, Bengaluru: draft names the design, city, decoration date and locality; nothing about delivery — Hi Fresh Petals, I'd like Gerbera & Rose Ribbon Car Decoration (bonnet arrangement with ribbons) fitted to my vehicle on site. | Link: https://onlyfreshpetals.in/products/gerbera-rose-ribbon-car-decoration | Recipient city: Bengaluru | Decoration date: Mon 7 Dec 2026 | Locality or venue: Indiranagar | Vehicle (model an
+PASS collection: on-site card routes to the fitting enquiry; ready-to-tie card keeps the basket — {"site":{"slug":"gerbera-rose-ribbon-car-decoration","basket":0,"enquiry":"Request a fitting quote","text":"Hi Fresh Petals, I'd like Gerbera & Rose Ribbon Car Decoration (bonnet arrangement with ribbons) fitted to my vehicle on site.\nLink: https://onlyfreshpetals.in/products/gerbera-rose-ribbon-car-decoration\nDecoration date: \nLocality or venue: \nVehicle (model and colour): \nPlease confirm in the quote: ribbon colours.\n\nPlease confirm whether your team can come on that date, and the price."},"tie":{"slug":"new-car-rose-gajamala","basket":1,"enquiry":"Enquire on WhatsApp","text":"Hi Fresh Petals, I'd like to enquire about New Car Rose Gajamala (v-shaped rose garland for a car).\nQuantity needed: \nPlease confirm in the quote: garland length for your car.\nLink: https://onlyfreshpetals.in/products/new-car-rose-gajamala\n\nPlease share the prices and availability for these selections."}}
+PASS ready-to-tie: added to the basket, and its enquiry is the delivery enquiry with the city — new-car-rose-gajamala | Hi Fresh Petals, I'd like to enquire about New Car Rose Gajamala (v-shaped rose garland for a car). | Quantity needed:  | Please confirm in the quote: garland length for your car. | Link: https://only
+PASS saved basket: the on-site design stays listed with a fitting enquiry (city line added by the gate) — New Car Rose Gajamala | Gerbera & Rose Ribbon Car Decoration || Hi Fresh Petals, I'd like Gerbera & Rose Ribbon Car Decoration fitted to my vehicle on site. | Link: https://onlyfreshpetals.in/products/gerbera-rose-ribbon-car
+PASS saved basket with only an on-site design: no delivery order is sent, and the page says to use the fitting enquiry —  | Your basket only holds designs our team fits on site. Send each one with its own “Request a fitting quote” button above. |  | 
+PASS on-site page asks "Which city is the vehicle in?" through the same gate — Which city is the vehicle in? | Choose the city the vehicle is in to send this enquiry.
+PASS basket: garland with quantity controls; fitting row without them, keeping Remove and Request a fitting quote — [{"name":"New Car Rose Gajamala","qty":2,"remove":1,"fitting":0},{"name":"Gerbera & Rose Ribbon Car Decoration","qty":0,"remove":1,"fitting":1}]
+PASS delivery order: summary and WhatsApp draft hold only the garland —  || CART ORDER SUMMARY Name Audit Shopper Phone 9000000000 Recipient Audit Recipient Recipient Phone 9000000001 Landmark Near the audit landmark Occasion Recipient  || FreshPetals Price Request |  | This is a request, not a confirmed order. |  | CUSTOMER | Name: Audit Shopper | Phone: 9000000000 |  | RECIPIENT | Name: Audit Recipient | Phone: 9000000001 |  | DELIVERY | Recipient city: 
+PASS the fitting stays in the basket and sends its own fitting enquiry — Hi Fresh Petals, I'd like Gerbera & Rose Ribbon Car Decoration fitted to my vehicle on site. | Link: https://onlyfreshpetals.in/products/gerbera-rose-ribbon-car-decoration | Recipient city: Bengaluru 
+PASS no inquiry row written during the journeys (enquiry log answered locally) — inquiry requests answered locally: 1
+
+53/53 homepage journey checks passed on https://onlyfreshpetals.in
+== sitewide-browser
+PASS home 360×640, no JS: "Shop bouquets" and "Check 2-hour delivery in Bengaluru" visible before scrolling; photo links are links
+PASS home 360px: one h1, no horizontal overflow, one high-priority image — overflow 0
+PASS home, no JS: Bengaluru action lands at /locations/bengaluru#two-hour-delivery — /locations/bengaluru#two-hour-delivery
+PASS home, no JS: shop action opens the bouquet collection
+PASS home: hero photograph loads at high priority
+PASS home: featured bouquet photo and name links open their product pages — 4 designs: /products/red-affair /products/timeless-hug /products/colourful-confession /products/blush-lily-letter
+PASS home: direct links to the public ranges, each 200 — garlands public: true | /categories/bouquets /categories/garlands /categories/pooja-flowers /categories/car-decoration /categories/corporate-floral-gifting /categories/subscriptions
+PASS home: basket and search reachable
+PASS home: no script errors, analytics intercepted —  | analytics requests answered locally: 1
+PASS Bengaluru: title and description offer 2-hour delivery as an enquiry — Bengaluru (Bangalore) Flower Delivery | 2-Hour Options | Fresh Petals | Shop bouquets, pooja flowers and garlands in Bengaluru (Bangalore). Ask about 2-hour flower delivery for eligible orders. Timing confirmed on WhatsApp.
+PASS Bengaluru: section says ask, eligible orders, timing and charge confirmed on WhatsApp
+PASS Bengaluru: 2-hour draft asks for product, locality or pincode and when needed (intercepted, unsent) — Hi Fresh Petals, is 2-hour flower delivery available for this order? | Recipient city: Bengaluru | Flower or product:  | Delivery locality or pincode:  | Needed by:  |  | Please confirm availability, delivery timing and the total price.
+PASS /shipping: 2-hour delivery in Bengaluru for eligible orders, confirmed before you pay or accept
+PASS /faqs: 2-hour delivery in Bengaluru for eligible orders, confirmed before you pay or accept
+PASS Hyderabad hub: no 2-hour section, title or claim
+PASS product enquiry: blocked without a city, then the normal draft with the chosen city (no 2-hour text) — Hi Fresh Petals, I'd like to enquire about Red Affair (red rose bouquet). | Quantity: 1 | Link: https://onlyfreshpetals.in/products/red-affair | Recipient city: Bengaluru | Preferred delivery date:  | Locality or pincode:  |  | Please share the prices and avai
+16/16 sitewide checks passed on https://onlyfreshpetals.in
+== phone recording
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+browserContext.newPage: Executable doesn't exist at /home/runner/.cache/ms-playwright/ffmpeg-1011/ffmpeg-linux
+╔═════════════════════════════════════════════════════════════════════════╗
+║ Looks like Playwright Test or Playwright was just installed or updated. ║
+║ Please run the following command to download new browsers:              ║
+║                                                                         ║
+║     npx playwright install                                              ║
+║                                                                         ║
+║ <3 Playwright Team                                                      ║
+╚═════════════════════════════════════════════════════════════════════════╝
+    at /home/runner/work/fresh-petals/fresh-petals/scripts/audit/release-recording.mjs:19:24 {
+  name: 'Error'
+}
+
+Node.js v24.22.3
