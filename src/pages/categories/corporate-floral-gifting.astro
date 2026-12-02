@@ -46,7 +46,7 @@ const primaryButton = "inline-flex min-h-[48px] items-center justify-center roun
 ---
 
 <BaseLayout title={title} description={description} image={hero?.image} showCategoryCarousel={false} jsonLd={[breadcrumbs]}>
-  <main data-track-list={category} class="bg-ivory">
+  <main data-catalogue data-track-list={category} class="bg-ivory">
     <section class="mx-auto max-w-6xl px-5 pt-7 pb-12 md:px-8 md:pt-10 md:pb-16" aria-labelledby="corporate-title">
       <nav aria-label="Breadcrumb" class="mb-5 flex gap-2 text-xs text-moss">
         <a href="/" class="underline underline-offset-4">Home</a>
@@ -82,41 +82,45 @@ const primaryButton = "inline-flex min-h-[48px] items-center justify-center roun
 
     <section class="mx-auto max-w-6xl px-5 pb-12 md:px-8 md:pb-16" aria-labelledby="corporate-occasions">
       <h2 id="corporate-occasions" class="fp-serif text-3xl text-ink md:text-4xl">Who are you gifting?</h2>
-      <div class="mt-6 grid gap-5 md:grid-cols-3">
+      <ul class="fp-shelf-grid fp-shelf-grid--three mt-6" role="list">
         {occasions.map(({ id, title, description, example }) => {
           const product = examples.get(example);
           return (
-            <article class="flex flex-col overflow-hidden rounded-[22px] border border-line bg-paper">
-              {product && (
-                <img
-                  src={product.image}
-                  srcset={photoSrcset(product.image)}
-                  sizes="(min-width: 1200px) 350px, (min-width: 768px) 30vw, 92vw"
-                  width={photoDimensions[product.image]?.width}
-                  height={photoDimensions[product.image]?.height}
-                  alt={productPhotoAlt(product)}
-                  loading="lazy"
-                  class="aspect-[4/3] w-full object-cover"
-                />
-              )}
-              <div class="flex flex-1 flex-col p-5">
-                <h3 class="fp-serif text-2xl text-ink">{title}</h3>
-                <p class="mt-2 text-sm leading-6 text-moss">{description}</p>
+            <li>
+              <article class="shelf-card" data-corporate-example={id}>
                 {product && (
-                  <a class="mt-3 text-sm font-semibold text-ink underline underline-offset-4" href={`/products/${product.slug}`}>
-                    Example: {product.name}
+                  <a href={`/products/${product.slug}`} class="shelf-card__photo" tabindex="-1" aria-hidden="true">
+                    <img
+                      src={product.image}
+                      srcset={photoSrcset(product.image)}
+                      sizes="(min-width: 1280px) 300px, (min-width: 1024px) 23vw, (min-width: 768px) 31vw, calc(50vw - 28px)"
+                      width={photoDimensions[product.image]?.width}
+                      height={photoDimensions[product.image]?.height}
+                      alt={productPhotoAlt(product)}
+                      loading="lazy"
+                      class="shelf-card__img"
+                    />
                   </a>
                 )}
-                <div class="mt-auto pt-3">
-                  <a href="#corporate-quote" data-corporate-occasion={id} aria-label={`Get a quote for ${title.toLowerCase()}`} class="inline-flex min-h-[44px] items-center text-sm font-semibold text-berry underline underline-offset-4">
+                <div class="shelf-card__facts">
+                  <h3 class="shelf-card__name">{title}</h3>
+                  <p class="shelf-card__presentation">{description}</p>
+                  {product && (
+                    <p class="shelf-card__identity">
+                      Example: <a class="underline underline-offset-4" href={`/products/${product.slug}`}>{product.name}</a>
+                    </p>
+                  )}
+                </div>
+                <div class="shelf-card__buy">
+                  <a href="#corporate-quote" data-corporate-occasion={id} aria-label={`Get a quote for ${title.toLowerCase()}`} class="shelf-card__enquire">
                     Get a quote
                   </a>
                 </div>
-              </div>
-            </article>
+              </article>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </section>
 
     <section id="corporate-quote" class="scroll-mt-24 bg-linen px-5 py-12 md:px-8 md:py-16" aria-labelledby="corporate-quote-title">

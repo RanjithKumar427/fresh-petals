@@ -37,25 +37,24 @@ const quoteHref = garlandEnquiryHref({ code: design.code, quantity: 1, occasion:
 ---
 
 <article
-  class="group relative flex flex-col overflow-hidden rounded-[18px] border border-line bg-paper"
+  class="shelf-card shelf-card--portrait garland-card"
   data-garland-card
   data-garland-filters={design.filters.join(" ")}
 >
-  <div class="relative aspect-[4/5] bg-linen">
+  {/* The shelf's 4:5 well (src/styles/shelf.css); the photograph is contained,
+      never cropped, so the whole loop and the tassels stay visible. */}
+  <div class="shelf-card__photo">
     <img
       src={design.image.path}
       srcset={srcset}
-      sizes={srcset ? "(min-width: 1024px) 23vw, (min-width: 768px) 31vw, 48vw" : undefined}
+      sizes={srcset ? "(min-width: 1280px) 300px, (min-width: 1024px) 23vw, (min-width: 768px) 31vw, calc(50vw - 28px)" : undefined}
       width={design.image.width}
       height={design.image.height}
       alt={design.image.alt}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
-      class="pointer-events-none absolute inset-0 h-full w-full object-contain"
+      class="shelf-card__img shelf-card__img--contain pointer-events-none"
     />
-    <span class="pointer-events-none absolute left-2 top-2 rounded-full bg-paper/95 px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] text-ink">
-      {design.code}
-    </span>
     {!isListedGarland(design) && (
       <span class="pointer-events-none absolute right-2 top-2 rounded-full bg-ink px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-paper">
         Draft
@@ -63,22 +62,20 @@ const quoteHref = garlandEnquiryHref({ code: design.code, quantity: 1, occasion:
     )}
   </div>
 
-  <div class="flex flex-1 flex-col px-3 pb-3 pt-2.5">
-    {/* The name is the link (crawlable text); its hit area covers the whole card, so there is one link and one tab stop. */}
-    <h3 class="text-[14px] font-semibold leading-snug text-ink group-hover:text-berry">
-      <a href={href} data-journey-link class="garland-card__link">{design.title}<span class="sr-only">, design {design.code}</span></a>
+  <div class="shelf-card__facts">
+    {/* The name is the link (crawlable text); its hit area covers the whole card, so there is one link and one tab stop. The design code sits beside the name. */}
+    <h3 class="shelf-card__name">
+      <a href={href} data-journey-link class="garland-card__link">{design.title}<span class="sr-only">, design {design.code}</span></a><span class="shelf-card__code" data-garland-code aria-hidden="true">{design.code}</span>
     </h3>
-    {filterLabels && <p class="mt-1 text-[11px] text-moss">{filterLabels}</p>}
-    <p class="mt-1.5 text-[13px] font-semibold text-ink">{price ?? QUOTE_ONLY_PRICE_LABEL}</p>
+    {filterLabels && <p class="shelf-card__identity">{filterLabels} garland</p>}
+  </div>
 
+  <div class="shelf-card__buy">
+    <p class="shelf-card__price">{price ?? QUOTE_ONLY_PRICE_LABEL}</p>
     {
       cart ? (
-        <a
-          href={href}
-          data-journey-link
-          class="relative z-20 mt-3 inline-flex min-h-[44px] items-center justify-center rounded-full border border-ink px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink transition hover:bg-ink hover:text-paper"
-        >
-          Choose & add to cart
+        <a href={href} data-journey-link class="shelf-card__basket garland-card__action">
+          Choose and add to cart
         </a>
       ) : (
         <a
@@ -87,7 +84,8 @@ const quoteHref = garlandEnquiryHref({ code: design.code, quantity: 1, occasion:
           rel="noopener noreferrer"
           data-garland-quote={design.code}
           data-product-enquiry
-          class="relative z-20 mt-3 inline-flex min-h-[44px] items-center justify-center rounded-full bg-berry px-3 text-center text-[11px] font-semibold leading-tight text-white transition hover:bg-berry-deep"
+          aria-label={`${QUOTE_ONLY_ENQUIRE_LABEL} about ${design.title}, design ${design.code}`}
+          class="shelf-card__enquire garland-card__action"
         >
           {QUOTE_ONLY_ENQUIRE_LABEL}
         </a>
@@ -97,6 +95,16 @@ const quoteHref = garlandEnquiryHref({ code: design.code, quantity: 1, occasion:
 </article>
 
 <style>
+  .garland-card {
+    position: relative;
+  }
+  .garland-card__action {
+    position: relative;
+    z-index: 20;
+  }
+  .garland-card__link {
+    text-decoration: none;
+  }
   .garland-card__link::after {
     content: "";
     position: absolute;
@@ -107,7 +115,7 @@ const quoteHref = garlandEnquiryHref({ code: design.code, quantity: 1, occasion:
     outline: none;
   }
   article:has(.garland-card__link:focus-visible) {
-    outline: 2px solid var(--color-berry);
-    outline-offset: 2px;
+    outline: 2px solid var(--color-ink);
+    outline-offset: 4px;
   }
 </style>

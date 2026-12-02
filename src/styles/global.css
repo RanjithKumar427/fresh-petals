@@ -10,6 +10,7 @@
 @import "@fontsource-variable/fraunces/wght.css";
 @import "@fontsource-variable/fraunces/wght-italic.css";
 @import "@fontsource-variable/jost/wght.css";
+@import "./shelf.css";
 
 /* ---------------------------------------------------------------------
    Petal & Sage design tokens (12 Oct 2026). Five named colours and white:

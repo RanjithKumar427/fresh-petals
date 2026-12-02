@@ -75,7 +75,7 @@ const landing = {
   noindex={noindex}
   jsonLd={noindex ? [] : jsonLd}
 >
-  <main class="bg-ivory" data-garland-collection={collection.key} data-track-list={`garlands/${collection.key}`}>
+  <main class="bg-ivory" data-catalogue data-garland-collection={collection.key} data-track-list={`garlands/${collection.key}`}>
     <section class="px-5 py-10 md:px-8 md:py-16">
       <div class="mx-auto max-w-7xl">
         <div class="collection-head mb-8 md:mb-10">
@@ -119,7 +119,7 @@ const landing = {
               <a href="/custom-orders" class="inline-flex min-h-[44px] items-center rounded-full border border-ink px-6 text-sm font-semibold text-ink">Custom orders</a>
             </p>
           ) : (
-            <div class="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4" data-collection-grid>
+            <div class="fp-shelf-grid" data-collection-grid>
               {garlands.map((product, index) => <GarlandCard product={product} eager={index < 4} />)}
             </div>
           )

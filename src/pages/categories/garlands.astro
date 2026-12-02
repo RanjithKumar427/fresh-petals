@@ -61,7 +61,7 @@ const breadcrumbJsonLd = {
   noindex={noindex}
   jsonLd={noindex ? [] : [breadcrumbJsonLd]}
 >
-  <main class="bg-ivory" data-track-list="garlands">
+  <main class="bg-ivory" data-catalogue data-track-list="garlands">
     <section class="px-5 py-10 md:px-8 md:py-16">
       <div class="mx-auto max-w-7xl">
         <div class="collection-head mb-10 md:mb-14">
@@ -111,9 +111,12 @@ const breadcrumbJsonLd = {
 
         {
           otherProducts.length > 0 ? (
-            <div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+            <ul class="fp-shelf-grid" role="list" data-shelf-list data-garland-other-orders>
               {otherProducts.map((product) => (
-                <ProductCard
+                <li><ProductCard
+                  variant="shelf"
+                  well="portrait"
+                  imageSizes="(min-width: 1280px) 300px, (min-width: 1024px) 23vw, (min-width: 768px) 31vw, calc(50vw - 28px)"
                   id={product.id}
                   name={product.name}
                   image={product.image}
@@ -124,9 +127,9 @@ const breadcrumbJsonLd = {
                   description={product.description}
                   slug={product.slug}
                   isAvailable={product.isAvailable}
-                />
+                /></li>
               ))}
-            </div>
+            </ul>
           ) : garlands.length > 0 ? null : (
             <div class="rounded-[28px] border border-line bg-linen p-8 text-center md:p-12">
               <p class="text-[10px] font-semibold uppercase tracking-[0.28em] text-rose-deep">Available on request</p>

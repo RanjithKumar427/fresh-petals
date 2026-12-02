@@ -105,8 +105,8 @@ export const CATEGORY_LANDING: Record<string, LandingContent> = {
       `Rose, lily and mixed-flower bouquets for delivery in ${CITY_COUNT} cities across India, wrapped or in a vase, box or basket as each design records. Price for your date on WhatsApp.`,
     h1: "Flower bouquets for delivery",
     intro: [
-      "Every bouquet we list: rose bouquets, lily bouquets and bouquets of other flowers, for delivery in the cities we serve across India, including Bengaluru and Hyderabad. Most are wrapped; some come in a vase, a box or a basket, as each design's record says. They are grouped by the flowers recorded for each design; a bouquet with both roses and lilies appears under both.",
-      "For a quick quote, choose the recipient city and add your preferred date and the locality or pincode, then send the enquiry on WhatsApp; recipient details can follow. We confirm the flowers available that day, delivery timing and the final total including delivery before you pay.",
+      "Every bouquet we deliver, each listed once: rose, lily and other flower designs for the cities we serve across India, including Bengaluru and Hyderabad. Most are wrapped; some come in a vase, a box or a basket.",
+      "Prices are confirmed on WhatsApp: choose the recipient city, enquire about a bouquet with your date and locality or pincode, and we confirm the flowers available that day, delivery timing and the final total before you pay.",
     ],
     faqs: [
       {
@@ -156,7 +156,7 @@ export const CATEGORY_LANDING: Record<string, LandingContent> = {
       {
         question: "How is this page different from the bouquet collection?",
         answer:
-          "The bouquet collection lists every bouquet, grouped by the flowers recorded for each, with selection help. This page lists every fresh-flower product that is public — bouquets and also flower boxes, baskets and stems — grouped by how it is presented. A design on either page is ordered the same way.",
+          "The bouquet collection lists every bouquet once, with filters by flower, occasion and colour. This page lists every fresh-flower product that is public — bouquets and also flower boxes, baskets and stems — grouped by how it is presented. A design on either page is ordered the same way.",
       },
       {
         question: "Why do most designs show no price?",
