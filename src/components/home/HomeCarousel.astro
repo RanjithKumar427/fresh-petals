@@ -34,6 +34,12 @@ const { slides } = Astro.props;
 ---
 
 <section class="hero" aria-roledescription="carousel" aria-label="Fresh Petals collections" data-home-carousel>
+  <!-- While the entrance is due (html.studio-due, set before paint) the stage
+       is sticky inside a bounded track: native scroll through the runway
+       drives the camera (src/scripts/heroEntrance.ts). Otherwise the runway
+       is not rendered and the stage is the ordinary static hero. -->
+  <div class="hero__track" data-hero-track>
+  <div class="hero__stage" data-hero-stage>
   <div class="hero__viewport" data-hero-viewport aria-live="polite">
     {slides.map((slide, index) => {
       const Heading = index === 0 ? "h1" : "h2";
@@ -111,6 +117,9 @@ const { slides } = Astro.props;
       </button>
     </div>
   )}
+  </div>
+  <div class="hero__runway" aria-hidden="true" data-hero-runway></div>
+  </div>
 </section>
 
 <script>
@@ -180,6 +189,19 @@ const { slides } = Astro.props;
   .hero {
     --scene-ink: #33241e;
     --scene-rose: #772a3b;
+    background: #f5ede1;
+  }
+  /* Scroll travel for the entrance camera, added below the stage. */
+  .hero { --hero-travel: 400px; }
+  .hero__runway { display: none; }
+  :global(html.studio-due) .hero__stage {
+    position: sticky;
+    top: var(--hero-stage-top, var(--header-h));
+    z-index: 2;
+  }
+  :global(html.studio-due) .hero__runway {
+    display: block;
+    height: var(--hero-travel);
     background: #f5ede1;
   }
   .hero__viewport { display: grid; touch-action: pan-y; }
@@ -341,6 +363,7 @@ const { slides } = Astro.props;
   .hero__arrow:focus-visible, .hero__dot:focus-visible { outline: 2px solid var(--scene-rose); outline-offset: -3px; }
 
   @media (min-width: 760px) {
+    .hero { --hero-travel: 560px; }
     .hero__slide { height: clamp(500px, 44vw, 700px); }
     .hero__img { object-position: var(--focus); }
     .hero__slide[data-hero-slide="bouquets"] .hero__img { inset-block-start: 0; height: 100%; }
