@@ -89,9 +89,12 @@ jobs:
           echo '== catalogue shelf' >> "$RUNNER_TEMP/home.txt"
           node scripts/audit/catalogue-shelf-browser.mjs "$url" --shots="$RUNNER_TEMP/shots/catalogue-shelf" >> "$RUNNER_TEMP/home.txt" 2>&1
           catalogue=$?
+          echo '== release journeys' >> "$RUNNER_TEMP/home.txt"
+          node scripts/audit/release-journeys-browser.mjs "$url" --shots="$RUNNER_TEMP/shots/release" >> "$RUNNER_TEMP/home.txt" 2>&1
+          release=$?
           set -e
           cat "$RUNNER_TEMP/home.txt"
-          conclusion=$([ $layout -eq 0 ] && [ $journeys -eq 0 ] && [ $sitewide -eq 0 ] && [ $petals -eq 0 ] && [ $shelf -eq 0 ] && [ $catalogue -eq 0 ] && echo success || echo failure)
+          conclusion=$([ $layout -eq 0 ] && [ $journeys -eq 0 ] && [ $sitewide -eq 0 ] && [ $petals -eq 0 ] && [ $shelf -eq 0 ] && [ $catalogue -eq 0 ] && [ $release -eq 0 ] && echo success || echo failure)
           jq -n --arg sha "$GITHUB_SHA" --arg c "$conclusion" --arg t "$(tail -c 60000 "$RUNNER_TEMP/home.txt")" \
             '{name:"Homepage preview checks", head_sha:$sha, status:"completed", conclusion:$c, output:{title:"Homepage on the preview Worker (fixture data)", summary:($t|split("\n")|map(select(test("passed")))|join(" / ")), text:("```\n"+$t+"\n```")}}' \
             | gh api "repos/$GITHUB_REPOSITORY/check-runs" --input - > /dev/null
