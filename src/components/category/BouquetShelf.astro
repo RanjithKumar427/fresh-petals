@@ -309,7 +309,8 @@ const FEATURE_SIZES = "(min-width: 1280px) 624px, (min-width: 1024px) 48vw, (min
     addEventListener("popstate", () => {
       state = read();
       render();
-      if (flowerAnchor(location.hash)) toShelf();
+      // An anchor navigation (#roses) jumps, as an anchor would.
+      if (flowerAnchor(location.hash)) toShelf(true);
     });
 
     // The recipient city: the site's one choice, edited in the header's picker.

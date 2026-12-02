@@ -41,6 +41,14 @@ export async function runBrowserChecks(base, { playwright, chrome } = {}) {
   }
   const origin = new URL(base).origin;
   try {
+    // A new Worker version takes a short while to reach every edge: until it
+    // does, a request can get the previous version's page with this version's
+    // scripts missing. Wait (up to 90s) until the bouquet list served is the shelf.
+    for (let attempt = 0; attempt < 18; attempt++) {
+      const html = await fetch(`${origin}/categories/bouquets?propagation=${Date.now()}`, { cache: 'no-store' }).then((r) => r.text(), () => '');
+      if (html.includes('data-shelf-grid')) break;
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+    }
     // ---- 1. old ?occasion= filter link
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await ctx.route('**/*', (route) => (route.request().url().startsWith(origin + '/') || route.request().url().startsWith('data:') ? route.continue() : route.abort()));
