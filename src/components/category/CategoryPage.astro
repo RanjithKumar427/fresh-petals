@@ -228,7 +228,7 @@ const listingJsonLd = {
         {
           shelf ? (
             <div class="space-y-14">
-              <BouquetShelf products={shelf.products} feature={shelf.feature} journey={contextualJourney} helpHref={helpHref} />
+              <BouquetShelf products={shelf.products} catalogue={products} feature={shelf.feature} journey={contextualJourney} helpHref={helpHref} />
               {category.slug === "bouquets" && groups.some((group) => guidanceFor(group.id)) && (
                 // The former group anchors (#roses, #lilies, #mixed) land here
                 // without scripts: each flower's designs, named and linked. With

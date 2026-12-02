@@ -66,6 +66,21 @@ try {
     const col = a.w;
     const ok = f.feature && Math.abs(f.w - (2 * col + (b.x - a.x - col))) <= 2 && a.y === f.y && b.y === f.y && c.y > f.y && c.x === a.x && d.x === b.x && Math.abs(f.y + f.h - (c.y + c.h)) <= 2 && e.x === f.x && e.y > c.y + c.h - 2;
     check('1440 opening: feature spans columns 1–2 and rows 1–2; products 2–5 fill the right 2×2; product 6 starts the next row', ok, JSON.stringify(layout.items.slice(0, 6).map((i) => [i.slug, i.x, i.y, i.w, i.h])));
+    const feat = await page.evaluate(() => {
+      const item = document.querySelector('[data-feature]');
+      const r = (sel) => { const b = item.querySelector(sel).getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height), bottom: Math.round(b.bottom) }; };
+      const li = item.getBoundingClientRect();
+      const img = item.querySelector('.shelf-card__img');
+      return { photo: r('.shelf-card__photo'), img: r('.shelf-card__img'), name: r('.shelf-card__name'), facts: r('.shelf-card__facts'), price: r('.shelf-card__price'), basket: r('.shelf-card__basket'), enquire: r('.shelf-card__enquire'), liBottom: Math.round(li.bottom), fit: getComputedStyle(img).objectFit, natural: [img.naturalWidth, img.naturalHeight] };
+    });
+    check('1440 feature: the photograph is square at about 628×628 and shows the whole source (no crop)', Math.abs(feat.photo.w - feat.photo.h) <= 1 && Math.abs(feat.photo.w - 628) <= 4 && feat.img.w === feat.photo.w && feat.img.h === feat.photo.h && feat.natural[0] === feat.natural[1], JSON.stringify({ photo: feat.photo, img: feat.img, natural: feat.natural }));
+    check('1440 feature: one full-width stack — name within 40px of the photograph, then identity, price, Add to basket, Enquire on WhatsApp; spare height after it', feat.name.y - feat.photo.bottom <= 40 && feat.name.y > feat.photo.bottom && [feat.facts, feat.basket, feat.enquire].every((b) => b.x === feat.photo.x && Math.abs(b.w - feat.photo.w) <= 1) && feat.facts.bottom <= feat.price.y && feat.price.bottom <= feat.basket.y && feat.basket.bottom <= feat.enquire.y && feat.enquire.h <= 46 && feat.liBottom - feat.enquire.bottom > 40, JSON.stringify({ gap: feat.name.y - feat.photo.bottom, enquire: feat.enquire, liBottom: feat.liBottom }));
+    // No hover magnification; Save is an outline control with a 44px target.
+    await page.locator('[data-feature] .shelf-card__photo').hover(); await page.waitForTimeout(800);
+    const still = await page.evaluate(() => ({ transform: getComputedStyle(document.querySelector('[data-feature] .shelf-card__img')).transform, save: (() => { const b = document.querySelector('[data-feature] [data-save-toggle]'); const r = b.getBoundingClientRect(); const cs = getComputedStyle(b); return { w: Math.round(r.width), h: Math.round(r.height), bg: cs.backgroundColor, shadow: cs.boxShadow, disc: !!b.querySelector('.fp-save-visual') }; })() }));
+    check('no hover zoom on shelf photographs; Save is a 44px outline control without a disc or shadow', still.transform === 'none' && still.save.w >= 44 && still.save.h >= 44 && /rgba\(0, 0, 0, 0\)|transparent/.test(still.save.bg) && still.save.shadow === 'none' && !still.save.disc, JSON.stringify(still));
+    const type = await page.evaluate(() => { const n = getComputedStyle(document.querySelector('.shelf-card__name')); const i = getComputedStyle(document.querySelector('.shelf-card__identity')); const pr = getComputedStyle(document.querySelector('.shelf-card__price')); return { nameFont: n.fontFamily.split(',')[0], nameSize: parseFloat(n.fontSize), idFont: i.fontFamily.split(',')[0], idWeight: i.fontWeight, priceWeight: pr.fontWeight, prices: [...document.querySelector('[data-shop-item]').querySelectorAll('[data-card-price]')].length }; });
+    check('type: names in the house serif at 19–21px, identity in the brand sans, the price once in regular/medium weight', /Fraunces/.test(type.nameFont) && type.nameSize >= 19 && type.nameSize <= 21 && /Jost/.test(type.idFont) && Number(type.priceWeight) <= 500 && type.prices === 1, JSON.stringify(type));
     check('1440 opening: the feature loads a source at least as wide as its slot (2× screen)', layout.natural >= layout.rendered * 1.5, `${layout.src} (${layout.natural}w) for ${layout.rendered}px`);
     const toolbar = await page.evaluate(() => ['[data-shelf-toggle]', '[data-shop-count]', '[data-shelf-city]', '[data-shelf-sort]'].map((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && r.width > 0 ? Math.round(r.top) : null; }));
     check('1440 toolbar: Filters, result count, Recipient city and Sort on one line', toolbar.every((t) => t !== null && Math.abs(t - toolbar[0]) < 16), JSON.stringify(toolbar));
@@ -119,6 +134,9 @@ try {
     await chip(page, 'flower', 'roses').click();
     let s = await shelf(page);
     check(`Roses: ${roses} designs${dual ? `, ${dual} among them` : ''}; feature span off; #flower=roses`, s.shown.length === roses && (!dual || s.shown.includes(dual)) && !s.featured && s.hash === '#flower=roses' && s.count === `Showing ${roses} of ${s.total} bouquets`, `${s.count} ${s.hash}`);
+    const order = await page.evaluate(() => [...document.querySelectorAll('[data-shop-item]')].filter((i) => !i.hidden).map((i) => Number(i.dataset.order)));
+    const firstVisible = await page.evaluate(() => [...document.querySelectorAll('[data-shop-item]')].find((i) => !i.hidden)?.dataset.slug);
+    check('filtered: catalogue order (the feature loses its promotion and its span)', order.every((n, k) => k === 0 || n > order[k - 1]) && !s.featured, `${firstVisible} first; order ${order.slice(0, 6).join(',')}…`);
     await chip(page, 'flower', 'roses').click();
     await chip(page, 'flower', 'lilies').click();
     s = await shelf(page);
@@ -166,8 +184,8 @@ try {
     check('Name A–Z: DOM order alphabetical, feature span off, #sort=name', JSON.stringify(names) === JSON.stringify(sorted) && !s.featured && s.hash === '#sort=name', `${names.slice(0, 3).join(', ')} … ${s.hash}`);
     await page.locator('[data-shelf-sort]').selectOption('featured');
     s = await shelf(page);
-    const first = await page.evaluate(() => document.querySelector('[data-shop-item]')?.hasAttribute('data-feature'));
-    check('back to Featured: the feature first and spanning again', s.featured && first && !/=/.test(s.hash), s.hash);
+    const first = await page.evaluate(() => { const all = [...document.querySelectorAll('[data-shop-item]')]; const rest = all.slice(1).map((i) => Number(i.dataset.order)); return all[0]?.hasAttribute('data-feature') && rest.every((n, k) => k === 0 || n > rest[k - 1]); });
+    check('back to Featured: the feature promoted and spanning again; the rest in catalogue order', s.featured && first && !/=/.test(s.hash), s.hash);
     // Legacy addresses.
     await page.goto(`${PAGE}?occasion=birthday&utm_source=audit`, { waitUntil: 'networkidle' });
     s = await shelf(page);
@@ -186,6 +204,26 @@ try {
     s = await shelf(page);
     check('guide link “Bouquets with lilies”: the shelf shows lilies', s.pressed === 'flower:lilies' && s.hash === '#flower=lilies', s.hash);
     check('filters: no script errors', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // 3b. The toolbar sticks under the site header while the shelf is in view and is released at its end.
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    const { ctx } = await context({ width, height });
+    const page = await ctx.newPage();
+    await page.goto(PAGE, { waitUntil: 'networkidle' });
+    const at = (y) => page.evaluate((top) => { scrollTo({ top, behavior: 'instant' }); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => { const header = document.querySelector('.site-header').getBoundingClientRect().bottom; const bar = document.querySelector('[data-shelf-bar]').getBoundingClientRect(); const grid = document.querySelector('[data-shelf-grid]').getBoundingClientRect(); const sticky = [...document.querySelectorAll('body *')].filter((e) => getComputedStyle(e).position === 'sticky' && e.getBoundingClientRect().top < header + 80 && e.getBoundingClientRect().bottom > 0).map((e) => e.className.toString().split(' ')[0]); r({ header: Math.round(header), barTop: Math.round(bar.top), barBottom: Math.round(bar.bottom), gridBottom: Math.round(grid.bottom), sticky }); }))); }, y);
+    const gridTop = await page.evaluate(() => document.querySelector('[data-shelf-grid]').getBoundingClientRect().top + scrollY);
+    const gridEnd = await page.evaluate(() => document.querySelector('[data-shelf-grid]').getBoundingClientRect().bottom + scrollY);
+    const mid = await at(gridTop + 1500);
+    const deep = await at(gridEnd - height / 2);
+    const after = await at(gridEnd + 400);
+    check(`${width}: the toolbar sticks directly under the site header through the shelf (one sticky bar besides the header)`, Math.abs(mid.barTop - mid.header) <= 1 && Math.abs(deep.barTop - deep.header) <= 1 && mid.sticky.filter((c) => c !== 'site-header').length === 1, JSON.stringify({ mid, deep }));
+    check(`${width}: released at the shelf's end`, after.barBottom <= after.gridBottom + 2 && after.barTop < after.header, JSON.stringify(after));
+    await at(gridTop + 1500);
+    await page.locator('[data-shelf-toggle]').click();
+    const panel = await page.evaluate(() => { const r = document.querySelector('[data-shelf-panel]').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight }; });
+    check(`${width}: the filter panel opens in view from deep in the list`, panel.top > 0 && panel.top < panel.vh / 3 && panel.bottom <= panel.vh, JSON.stringify(panel));
     await ctx.close();
   }
 
@@ -208,6 +246,15 @@ try {
       await page.waitForTimeout(300);
       await page.screenshot({ path: `${shots}/phone-rows-${width}.png` });
     }
+    const bar = await page.evaluate(() => { const r = (s) => { const e = document.querySelector(s); const b = e.getBoundingClientRect(); return b.width ? { top: Math.round(b.top), bottom: Math.round(b.bottom), right: Math.round(b.right) } : null; }; const bar = document.querySelector('[data-shelf-bar]').getBoundingClientRect(); const count = [...document.querySelectorAll('.shelf-bar__count-short, [data-shelf-count-narrow]')].find((e) => e.getClientRects().length); return { bar: Math.round(bar.height), toggle: r('[data-shelf-toggle]'), city: r('[data-shelf-city]'), count: count ? { text: count.textContent.trim(), size: parseFloat(getComputedStyle(count).fontSize) } : null, name: parseFloat(getComputedStyle(document.querySelector('.shelf-card__name')).fontSize) }; });
+    check(`${width}: one toolbar row (Filter and sort + compact city), the count legible; names at 16–18px`, bar.bar <= 60 && bar.toggle && bar.city && bar.city.top >= bar.toggle.top - 8 && bar.city.bottom <= bar.toggle.bottom + 8 && bar.count && bar.count.size >= 12 && /bouquets/.test(bar.count.text) && bar.name >= 16 && bar.name <= 18, JSON.stringify(bar));
+    // A long recipient city name: no clipping, no second row, no overflow.
+    await page.evaluate(() => { localStorage.setItem('fresh_petals_destination_city', 'thiruvananthapuram'); localStorage.setItem('fresh_petals_destination_confirmed', 'thiruvananthapuram'); });
+    await page.reload({ waitUntil: 'networkidle' });
+    const long = await page.evaluate(() => { const c = document.querySelector('[data-shelf-city]'); const l = c.querySelector('[data-shelf-city-label]'); const r = c.getBoundingClientRect(); return { text: l.textContent, right: Math.round(r.right), vw: innerWidth, clipped: l.scrollHeight > l.clientHeight + 1 || l.scrollWidth > l.clientWidth + 1, bar: Math.round(document.querySelector('[data-shelf-bar]').getBoundingClientRect().height), overflow: document.documentElement.scrollWidth - innerWidth }; });
+    check(`${width}: "Thiruvananthapuram" fits the city control without clipping or a second bar row`, long.text === 'Thiruvananthapuram' && !long.clipped && long.right <= long.vw && long.bar <= 60 && long.overflow <= 0, JSON.stringify(long));
+    await page.evaluate(() => { localStorage.removeItem('fresh_petals_destination_city'); localStorage.removeItem('fresh_petals_destination_confirmed'); });
+    await page.reload({ waitUntil: 'networkidle' });
     await page.locator('[data-shelf-toggle]').tap();
     const panel = await page.evaluate(() => ({ open: !document.querySelector('[data-shelf-panel]').hidden, sortRadios: [...document.querySelectorAll('[data-shelf-sort-radio]')].filter((r) => r.closest('fieldset').getClientRects().length).length, facets: [...document.querySelectorAll('[data-shelf-facet]')].filter((f) => !f.hidden).map((f) => f.dataset.shelfFacet) }));
     check(`${width}: "Filter and sort" opens one panel with Sort and the facets`, panel.open && panel.sortRadios === 2 && panel.facets.includes('flower'), JSON.stringify(panel));
@@ -291,7 +338,9 @@ try {
     const back = await page.evaluate(() => document.activeElement?.hasAttribute('data-shelf-toggle') && document.querySelector('[data-shelf-panel]').hidden);
     check('keyboard: Enter opens the panel and moves focus into it, Tab moves through its controls, Space toggles a chip, Escape closes it and returns focus', open && inside && Boolean(first) && s.pressed === 'flower:lilies' && back, `${first} ${s.pressed} back=${back}`);
     const order = await page.evaluate(() => { const item = [...document.querySelectorAll('[data-shop-item]')].find((i) => !i.hidden); return [...item.querySelectorAll('a, button')].filter((e) => e.tabIndex >= 0).map((e) => e.getAttribute('aria-label') ?? e.textContent.trim()); });
-    check('keyboard order in a card: save, name, Enquire on WhatsApp, Add to basket (the photograph is not a second stop)', order.length === 4 && /^Save /.test(order[0]) && /^Enquire on WhatsApp about /.test(order[2]) && /^Add .* to basket$/.test(order[3]), order.join(' | '));
+    check('keyboard order in a card matches the visual order: save, name, Add to basket, Enquire on WhatsApp (the photograph is not a second stop)', order.length === 4 && /^Save /.test(order[0]) && /^Add .* to basket$/.test(order[2]) && /^Enquire on WhatsApp about /.test(order[3]), order.join(' | '));
+    const visual = await page.evaluate(() => { const item = [...document.querySelectorAll('[data-shop-item]')].find((i) => !i.hidden); const b = item.querySelector('.shelf-card__basket').getBoundingClientRect(); const e = item.querySelector('.shelf-card__enquire').getBoundingClientRect(); const p = item.querySelector('.shelf-card__price').getBoundingClientRect(); return { price: p.bottom <= b.top, basket: b.bottom <= e.top, label: [item.querySelector('.shelf-card__basket').textContent.trim(), item.querySelector('.shelf-card__enquire').textContent.trim()] }; });
+    check('visual order: the price, then the outlined "Add to basket", then the solid "Enquire on WhatsApp" (sentence case)', visual.price && visual.basket && visual.label[0] === 'Add to basket' && visual.label[1] === 'Enquire on WhatsApp', JSON.stringify(visual));
     await ctx.close();
   }
 
