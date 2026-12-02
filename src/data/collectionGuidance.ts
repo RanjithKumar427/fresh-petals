@@ -99,7 +99,7 @@ export type GroupGuidance = { intro: string; links: { href: string; label: strin
  */
 export const BOUQUET_GROUP_GUIDANCE: Record<string, GroupGuidance> = {
   roses: {
-    intro: "Every bouquet whose recorded flowers include roses, from all-rose designs to mixed bouquets with a few roses. A design that also has lilies is listed under lilies too. Compare the flowers listed for each, then tell us on WhatsApp if you want the colour changed.",
+    intro: "Every bouquet whose recorded flowers include roses, from all-rose designs to mixed bouquets with a few roses. A design that also has lilies is counted under lilies too. Compare the flowers listed for each, then tell us on WhatsApp if you want the colour changed.",
     links: [
       { href: "/occasions/anniversary", label: "Anniversary flowers" },
       { href: "/occasions/birthday", label: "Birthday flowers" },

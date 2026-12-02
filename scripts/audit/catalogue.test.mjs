@@ -62,11 +62,11 @@ test('rose and lily groups come from recorded flowers, overlap, and every bouque
   assert.equal(range.recordsFlower({ name: 'Lily Dream', flowerTypes: [] }, 'lilies'), false);
   // The five lily bouquets in the Bouquets category the old page missed are listed under lilies.
   for (const slug of ['lily-calm', 'little-lilly-prayer', 'love-at-first-sight', 'pink-lily-wish', 'white-silence']) assert(slugs(by.lilies).includes(slug), slug);
-  // The page states the overlap and the unique total; the client filter counts distinct products.
-  const component = readFileSync('src/components/category/CategoryPage.astro', 'utf8');
-  assert(/data-group-overlap/.test(component) && /listed in both groups/.test(component));
-  const script = readFileSync('src/components/occasion/ShopFilters.astro', 'utf8');
-  assert(/const distinct = /.test(script) && /distinct\(scoped\.filter\(\(item\) => !item\.hidden\)\)/.test(script));
+  // The bouquet shelf lists each bouquet once; a design with roses and lilies matches either flower filter
+  // (src/data/bouquetShelf.ts flowerKeys, src/utils/bouquetShelf.ts matchesShelf).
+  const shelf = readFileSync('src/components/category/BouquetShelf.astro', 'utf8');
+  assert(/items\.map\(\(\{ product, data, flowers \}\)/.test(shelf) && /data-flowers=\{flowers\.join\(" "\)\}/.test(shelf));
+  assert(!/data-group-overlap|listed in both groups/.test(readFileSync('src/components/category/CategoryPage.astro', 'utf8')));
 });
 
 test('editorial selections stay small and labelled: homepage four, featured eight, city "Featured bouquets", 24-item city pages', () => {

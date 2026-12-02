@@ -1,9 +1,10 @@
 ---
 // /categories/bouquets — every public bouquet, rendered on request. The list
 // is the full eligible range (src/data/catalogueRange.ts bouquetRange over
-// this deployment's public catalogue), not the featured shortlist; it is
-// grouped by the flowers recorded for each design (#roses, #lilies, #mixed),
-// and the rose and lily groups overlap. Each bouquet's occasions come from
+// this deployment's public catalogue), not the featured shortlist, shown
+// once each on one shelf (src/components/category/BouquetShelf.astro) that
+// filters by recorded flower (#roses, #lilies, #mixed still work), occasion,
+// colour and budget. Each bouquet's occasions come from
 // the admin's "Suitable occasions", so the occasion filter, its counts and
 // ?occasion=… links are current in the HTML itself; the CDN keeps a copy
 // (occasion index tag) that a save changing an assignment purges

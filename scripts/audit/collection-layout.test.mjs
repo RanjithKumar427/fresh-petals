@@ -15,14 +15,16 @@ test('F1: collection headers start the title and introduction together', () => {
   }
 });
 
-test('F2: bouquet cards follow each group heading; the named-design lists come after the cards', () => {
+test('F2: the bouquet list is one shelf; the named-design lists by flower come after the cards', () => {
   const page = read('src/components/category/CategoryPage.astro');
-  const group = page.slice(page.indexOf('data-shop-group'), page.indexOf('data-shop-empty'));
-  assert(!/bouquetLine\(/.test(group), 'no per-design list between a group heading and its photographs');
-  const after = page.slice(page.indexOf('data-shop-empty'));
-  assert(/data-group-guidance=\{group\.id\}/.test(after) && /bouquetLine\(product\)/.test(after));
-  // Rose, lily and other jump links, and the unique total, stay.
-  assert(/href=\{`#\$\{group\.id\}`\} data-group-link/.test(page) && /data-group-overlap/.test(page) && /listed in both groups/.test(page));
+  const shelf = page.indexOf('<BouquetShelf');
+  const guide = page.indexOf('data-group-guidance-all');
+  assert(shelf > 0 && guide > shelf, 'the guide follows the shelf');
+  // The former group anchors land on the guide without scripts; the shelf reads them as a flower with scripts.
+  assert(/<div id=\{group\.id\}[^>]*data-group-guidance=\{group\.id\}/.test(page) && /bouquetLine\(product\)/.test(page.slice(guide)));
+  assert(!/data-group-link|data-group-overlap|data-shop-group/.test(page), 'no grouped grids, group jump row or overlap copy');
+  const script = read('src/components/category/BouquetShelf.astro');
+  assert(/flowerAnchor\(location\.hash\)/.test(script) && /flowerAnchor\(url\.hash\)/.test(script));
 });
 
 test('F3–F4: one row per filter group; group links count the visible placements', () => {
@@ -72,13 +74,28 @@ test('F7: every empty range says whether it is sold; enquiries only where the in
   assert(/emptyCopy\.cta && emptyCopy\.draft/.test(page) && /whatsappLink\(emptyCopy\.draft\)/.test(page));
 });
 
-test('F4: the lower guide follows the filters, and group jumps keep the filter address', () => {
-  const page = read('src/components/category/CategoryPage.astro');
-  assert(/data-group-jump=\{group\.id\}/.test(page) && /data-guide-slug=\{product\.slug\}/.test(page) && /data-guide-filtered hidden/.test(page));
-  const filters = read('src/components/occasion/ShopFilters.astro');
-  assert(/\[data-group-guidance\]/.test(filters) && /entry\.hidden = !group \|\| group\.hidden/.test(filters));
-  assert(/line\.hidden = !visibleSlugs\.has/.test(filters));
-  assert(/target\.hidden \|\| target\.closest\("\[hidden\]"\)/.test(filters), 'a jump never lands on a hidden group');
+test('F4: the bouquet shelf: feature span only in the unfiltered Featured view; one DOM order; no city selector on cards', () => {
+  const shelf = read('src/components/category/BouquetShelf.astro');
+  // Catalogue order is captured before the feature is promoted; promotion and span go together.
+  assert(/data-order=\{catalogue\.indexOf\(product\)\}/.test(shelf) && /const promote = hasFeature && showsFeature\(state\)/.test(shelf) && /grid\.toggleAttribute\("data-featured", promote\)/.test(shelf));
+  assert(/promote \? byFeatured : byCatalogue/.test(shelf));
+  assert(/grid-column: 1 \/ span 2;\s*grid-row: 1 \/ span 2;/.test(shelf) && /repeat\(4, minmax\(0, 1fr\)\)/.test(shelf) && /repeat\(3, minmax\(0, 1fr\)\)/.test(shelf) && /repeat\(2, minmax\(0, 1fr\)\)/.test(shelf));
+  assert(/grid\.append\(\.\.\.ordered\)/.test(shelf), 'sorting reorders the DOM, so keyboard order follows the visible order');
+  const card = read('src/components/ProductCard.astro');
+  const shelfCard = card.slice(card.indexOf('{variant === "shelf" && ('), card.indexOf('{variant !== "shelf" && ('));
+  assert(!/data-destination-control|DestinationCity/.test(shelfCard), 'no city selector on a card');
+  assert(/data-product-enquiry\s*data-enquiry-text=\{finalMessage\}/.test(shelfCard) && /href=\{enquiryFallbackHref\}/.test(shelfCard), 'the same gated enquiry as the grid card');
+  // Visual and keyboard order: price, the outlined basket action, then the one solid enquiry.
+  assert(shelfCard.indexOf('shelf-card__price') < shelfCard.indexOf('shelf-card__basket') && shelfCard.indexOf('shelf-card__basket') < shelfCard.indexOf('shelf-card__enquire') && !/View bouquet|priceBadge/.test(shelfCard));
+  // The large card's photograph stays square: no expanding photo row or split facts/actions.
+  // The shared presentation lives in one stylesheet (src/styles/shelf.css), used by every opted-in listing.
+  const css = read('src/styles/shelf.css');
+  assert(!/aspect-ratio: auto/.test(css) && !/shelf-card--feature \{\s*display: grid/.test(css) && /\.shelf-card__photo \{[^}]*aspect-ratio: 1;/.test(css));
+  assert(!/group-hover:scale|shelf-card:hover \.shelf-card__img/.test(shelfCard + css), 'no hover zoom on the shelf');
+  assert(/@import "\.\/shelf\.css";/.test(read('src/styles/global.css')));
+  // Opted-in listings: the category pages, garlands (main and flower routes) and the corporate examples.
+  assert(/variant="shelf"/.test(read('src/components/category/CategoryPage.astro')) && /fp-shelf-grid/.test(read('src/components/GarlandListing.astro')) && /fp-shelf-grid/.test(read('src/pages/categories/garlands/[flower].astro')) && /shelf-card/.test(read('src/components/GarlandCard.astro')) && /fp-shelf-grid/.test(read('src/pages/categories/corporate-floral-gifting.astro')));
+  assert(/html:has\(main\[data-catalogue\]\) \.site-header/.test(css), 'opaque pinned header on catalogue pages');
 });
 
 test('filter links carry the served address: no trailing slash from a prerendered path', () => {

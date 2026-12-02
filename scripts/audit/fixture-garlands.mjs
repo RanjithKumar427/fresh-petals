@@ -32,6 +32,9 @@ try {
     const product = (await pool.query("UPDATE products SET status='published' WHERE slug=$1 RETURNING id", [design.slug])).rows[0];
     if (!product) continue;
     await pool.query("UPDATE garland_details SET photo_permission='granted', sample_verified=true WHERE product_id=$1", [product.id]);
+    // The design's recorded flower filters (src/data/garlandDrafts.json), so the
+    // flower collections (/categories/garlands/rose …) are built for the fixture.
+    for (const filter of design.filters ?? []) await pool.query('INSERT INTO product_garland_filters (product_id, filter) VALUES ($1, $2) ON CONFLICT DO NOTHING', [product.id, filter]);
     const exists = await pool.query('SELECT 1 FROM product_images WHERE product_id=$1', [product.id]);
     if (exists.rowCount) continue;
     const media = (await pool.query("INSERT INTO media (filename,bucket,path,url,folder,mime_type,width,height,alt_text,source) VALUES ($1,'media',$2,$3,'products','image/webp',800,1000,$4,'seed') RETURNING id",
