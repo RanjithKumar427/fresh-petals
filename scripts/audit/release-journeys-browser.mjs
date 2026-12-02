@@ -116,7 +116,7 @@ try {
       await page.waitForTimeout(2500);
       const sent = log.garland.at(-1) ?? '';
       const draft = lines(log.drafts.at(-1) ?? '');
-      check(`${width}: the garland enquiry carries ${first.code}, quantity and the city to /garland-enquiry; the draft names the code and Bengaluru once`, new URL(sent || 'https://x/').searchParams.get('code') === first.code && /quantity=1/.test(sent) && draft.some((l) => l.includes(first.code)) && draft.filter((l) => /^Recipient city:/.test(l)).join() === 'Recipient city: Bengaluru', `${sent} | ${draft.join(' | ')}`);
+      check(`${width}: the garland enquiry carries ${first.code}, quantity and the city to /garland-enquiry; the draft names the code and Bengaluru once`, new URL(sent || 'https://x/').searchParams.get('code') === first.code && new URL(sent || "https://x/").searchParams.get("qty") === "1" && draft.some((l) => l.includes(first.code)) && draft.filter((l) => /^Recipient city:/.test(l)).join() === 'Recipient city: Bengaluru', `${sent} | ${draft.join(' | ')}`);
       const unavailable = await page.request.get(`${base}/garland-enquiry?code=FP-G999&quantity=1&city=bengaluru`, { maxRedirects: 0 });
       const location = unavailable.headers()['location'] ?? '';
       check(`${width}: an unavailable code returns to the garland list naming it`, /\/categories\/garlands\?unavailable=FP-G999/.test(location), `${unavailable.status()} ${location}`);
