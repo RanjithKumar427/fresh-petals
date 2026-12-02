@@ -146,7 +146,7 @@ export async function runBrowserChecks(base, { playwright, chrome } = {}) {
         distinct: new Set(shown.map((i) => i.dataset.slug)).size, total: new Set(items.map((i) => i.dataset.slug)).size, cards: items.length,
         pressed: [...document.querySelectorAll('[data-filter-value][aria-pressed="true"]')].map((c) => `${c.dataset.filterGroup}:${c.dataset.filterValue}`).sort().join(','),
         featured: document.querySelector('[data-shelf-grid]').hasAttribute('data-featured'),
-        guide: [...document.querySelectorAll('[data-group-guidance]')].map((g) => g.id),
+        guide: [...document.querySelectorAll('[data-group-guidance]')].map((g) => g.id || g.dataset.flowerAnchor),
         empty: !document.querySelector('[data-shop-empty]').hidden,
         barTop: Math.round(document.querySelector('[data-shelf-bar]').getBoundingClientRect().top),
       };
@@ -164,7 +164,9 @@ export async function runBrowserChecks(base, { playwright, chrome } = {}) {
     // A guide link selects that flower on the shelf and brings the shelf into view.
     await gp.click('[data-shelf-done]');
     await gp.locator('[data-group-jump="lilies"]').scrollIntoViewIfNeeded();
-    await gp.click('[data-group-jump="lilies"]'); await gp.waitForTimeout(900);
+    await gp.click('[data-group-jump="lilies"]');
+    // The shelf is reached by a smooth scroll: wait until it comes to rest.
+    await gp.evaluate(() => new Promise((done) => { let y = -1, still = 0; const t = setInterval(() => { if (Math.abs(scrollY - y) < 1) { if (++still >= 5) { clearInterval(t); done(); } } else { still = 0; y = scrollY; } }, 60); setTimeout(() => { clearInterval(t); done(); }, 8000); }));
     g = await shelf();
     check('guide link "Bouquets with lilies": lilies on the shelf, the shelf in view', g.pressed === 'flower:lilies' && g.hash === '#flower=lilies' && countOk(g) && g.barTop >= -2 && g.barTop < 844, `${g.hash} "${g.count}" bar ${g.barTop}`);
     await gp.reload({ waitUntil: 'load' }); await gp.waitForTimeout(250);
