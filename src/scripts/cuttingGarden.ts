@@ -45,17 +45,40 @@ function campaignGeometry(slide: HTMLElement, image: HTMLImageElement) {
   return mesh;
 }
 
-function curvedShoot() {
-  const geo = new T.PlaneGeometry(1, 1, 7, 14);
+function curvedShoot(near = false) {
+  const geo = new T.PlaneGeometry(1, 1, near ? 44 : 7, near ? 24 : 14);
+  // Relief is centered on leaves in the eucalyptus photograph. Each turns
+  // toward the light independently while remaining attached to its stem.
+  const blades = [
+    [0.09, 0.24, 0.055, 0.08],
+    [0.21, 0.47, 0.11, 0.14],
+    [0.37, 0.33, 0.076, 0.1],
+    [0.38, 0.64, 0.078, 0.12],
+    [0.54, 0.76, 0.085, 0.14],
+    [0.52, 0.36, 0.062, 0.11],
+    [0.71, 0.44, 0.064, 0.09],
+    [0.76, 0.81, 0.06, 0.12],
+    [0.86, 0.62, 0.067, 0.14],
+    [0.92, 0.9, 0.053, 0.076],
+  ];
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       y = p.getY(i) + 0.5;
+    let relief = 0;
+    if (near) {
+      blades.forEach(([u, v, rx, ry], index) => {
+        const dx = (x + 0.5 - u) / rx;
+        const dy = (y - v) / ry;
+        const curvature = Math.max(0, 1 - dx * dx - dy * dy);
+        relief += curvature * (0.075 + 0.038 * dx * (index % 2 ? 1 : -1));
+      });
+    }
     p.setXYZ(
       i,
       x + 0.04 * y * y,
       y,
-      0.12 * Math.sin(3 * y) + 0.15 * x * x + 0.055 * x * y,
+      0.12 * Math.sin(3 * y) + 0.15 * x * x + 0.055 * x * y + relief,
     );
   }
   geo.computeVertexNormals();
@@ -301,7 +324,19 @@ export function createGarden(
   vase(-4.95, 0.63, 0.84);
   vase(-1.42, 0.22, 0.54);
   // A single near spray crosses the sightline during the turn.
-  plant(-0.41, 0.46, 2.3, 1.2, -0.68, true);
+  const nearLeaves = new T.MeshStandardMaterial({
+    map: textures.leaf,
+    color: 0xc7cdb3,
+    roughness: 0.86,
+    alphaTest: 0.4,
+    alphaToCoverage: true,
+    side: T.DoubleSide,
+  });
+  const foreground = new T.Mesh(curvedShoot(true), nearLeaves);
+  foreground.position.set(-0.39, 0.44, 2.34);
+  foreground.rotation.set(-0.027, -0.68, -0.221);
+  foreground.scale.set(1.71, 1.18, 0.84);
+  scene.add(foreground);
   plant(-3.11, 0.05, 4.51, 1.6, 0.62);
   const focusDistance = { value: 4.2 };
   for (const leaf of [false, true]) {
@@ -409,6 +444,10 @@ export function createGarden(
     new T.Vector3(0, eyeY, -1),
   ]);
   const aim = new T.Vector3();
+  // This point is where the stems meet the table. The campaign photograph
+  // crops there. Keep that join just below the screen during the last turn.
+  const stemOrigin = new T.Vector3(phone ? 0.05 : 0.83, surface, 0);
+  const screenPoint = new T.Vector3();
   let previousTime = 0;
   let slowSeconds = 0;
   function draw(progress: number, time: number) {
@@ -432,6 +471,15 @@ export function createGarden(
     path.getPoint(progress, camera.position);
     look.getPoint(progress, aim);
     camera.lookAt(aim);
+    if (progress > 0.72 && progress < 1) {
+      camera.updateMatrixWorld();
+      const cutoff = screenPoint.copy(stemOrigin).project(camera).y;
+      const lift = T.MathUtils.clamp((cutoff + 1.024) * 1.05, 0, 0.42);
+      const engage = T.MathUtils.smoothstep(progress, 0.72, 0.81);
+      const release = 1 - T.MathUtils.smoothstep(progress, 0.99, 1);
+      aim.y += lift * engage * release;
+      camera.lookAt(aim);
+    }
     focusDistance.value = T.MathUtils.lerp(
       4.2,
       endZ,
