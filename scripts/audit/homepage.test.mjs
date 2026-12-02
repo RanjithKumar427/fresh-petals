@@ -23,7 +23,7 @@ test('homepage hero carousel and photo navigation', () => {
 
   const index = read('src/pages/index.astro');
   const slides = [
-    ['Fresh flowers, beautifully wrapped.', 'Shop bouquets', '"/categories/bouquets"'],
+    ['Fresh flowers", emphasis: "worth giving.', 'Shop bouquets', '"/categories/bouquets"'],
     ['Garlands for the wedding day.', 'Explore wedding garlands', '"/categories/garlands"'],
     ['Fresh flowers for your pooja.', 'Shop pooja flowers', 'POOJA_FLOWERS_LINK.href'],
     ['Flowers for your new car.', 'Explore car decoration', 'CAR_DECORATION_LINK.href'],
@@ -35,22 +35,22 @@ test('homepage hero carousel and photo navigation', () => {
     at = found;
   }
   assert(/slug === slug && isProductPhotograph\(product\)/.test(index), 'photographs only from public products with their own photograph');
-  // Slides 1–3: the category campaign art (1672×941, already the live homepage's category imagery); car: an approved product photograph.
-  for (const name of ['hero-bouquets', 'hero-garlands', 'hero-pooja']) assert(index.includes(`...campaignSlide("${name}"`), name);
+  // The opening has separate art-directed crops; the other slides use the existing category or product imagery.
+  assert(/mobileImage: .*rose-studio-phone-440/.test(index) && /media="\(max-width: 759px\)"/.test(hero));
+  for (const name of ['hero-garlands', 'hero-pooja']) assert(index.includes(`...campaignSlide("${name}"`), name);
   assert(/image: slideImage\(photographed\("gerbera-rose-ribbon-car-decoration"/.test(index));
   assert(/<source type="image\/avif"/.test(hero) && /<source type="image\/webp"/.test(hero));
-  // Shortcuts: campaign print crops for the two categories; Subscriptions the jasmine plan's own approved photograph.
-  assert(/label: "Wedding Garlands", image: campaignPrint\("hero-garlands"\)/.test(index) && /label: "Pooja Flowers", image: campaignPrint\("hero-pooja"\)/.test(index) && /"Subscriptions", photographed\("jasmine-malli-subscription"\)/.test(index));
+  // The two category tiles use their respective campaign print crops.
+  assert(/label: "Wedding Garlands", image: campaignPrint\("hero-garlands"\)/.test(index) && /label: "Pooja Flowers", image: campaignPrint\("hero-pooja"\)/.test(index));
 
-  // Photo navigation: eight circles in order, each only while its page lists products.
-  const nav = ['"Bouquets"', '"Birthday"', '"Anniversary"', '"Wedding Garlands"', '"Pooja Flowers"', '"Car Decoration"', '"Corporate Gifting"', '"Subscriptions"'];
+  // Four core collection links. Occasion and specialist routes have separate sections.
+  const nav = ['"Bouquets"', '"Wedding Garlands"', '"Pooja Flowers"', '"Car Decoration"'];
   const start = index.indexOf('const photoNav');
   const block = index.slice(start, index.indexOf("];", start));
   const positions = nav.map((label) => block.indexOf(label));
   assert(positions.every((p, i) => p >= 0 && (i === 0 || p > positions[i - 1])), JSON.stringify(positions));
-  assert(/hasOccasion\("\/occasions\/birthday"\)/.test(index) && /hasOccasion\("\/occasions\/anniversary"\)/.test(index));
   const photoNav = read('src/components/home/HomePhotoNav.astro');
-  assert(/overflow-x: auto/.test(photoNav) && /alt=""/.test(photoNav) && !/<script/.test(photoNav), 'one swipeable row; each photo and label one link; no script');
+  assert(/grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/.test(photoNav) && /alt=""/.test(photoNav) && !/<script/.test(photoNav), 'responsive grid, each photo and label one link, server rendered');
   assert(/FIRST_OCCASIONS = \["\/occasions\/birthday", "\/occasions\/anniversary", "\/occasions\/wedding", "\/occasions\/housewarming"\]/.test(index));
 });
 
@@ -60,7 +60,7 @@ test('homepage coverage, more services, FAQ and footer routes', () => {
   const ordering = read('src/components/home/HowOrdering.astro');
   assert(!/data-home-coverage/.test(ordering), 'coverage is not repeated in the ordering section');
   const index = read('src/pages/index.astro');
-  assert(index.indexOf('<HomeCoverage') > index.indexOf('<HomeCarousel') && index.indexOf('<HomeCoverage') < index.indexOf('<RangeBouquets'));
+  assert(index.indexOf('<HomeCoverage') > index.indexOf('<HomeMoreServices') && index.indexOf('<HomeCoverage') < index.indexOf('<HowOrdering'));
   assert(index.indexOf('<HomeMoreServices') > index.indexOf('<RangeGarlands') && index.indexOf('<HomeMoreServices') < index.indexOf('<HowOrdering'));
   for (const title of ['"Pooja Flowers"', '"Car Decoration"', '"Corporate Gifting"', '"Flower Subscriptions"', '"Fresh Flower Decoration"']) assert(index.includes(`title: ${title}`), title);
   assert(/\.\.\.\(decorationPublished \? \[\{ href: "\/categories\/events", title: "Fresh Flower Decoration"/.test(index), 'décor only while published');
@@ -154,7 +154,7 @@ test('homepage metadata: national title, a real social image and truthful struct
   assert(/image="\/images\/og-home\.jpg"/.test(index) && existsSync('public/images/og-home.jpg'));
   assert(/organizationNode\(Astro\.site\), websiteNode\(Astro\.site\)/.test(index) && !/Product"|AggregateRating|LocalBusiness/.test(index));
   assert(/export const prerender = true;/.test(index) && /loadOccasionMembership\(/.test(index));
-  const order = ['<HomePhotoNav', '<HomeCarousel', '<RangeBouquets', 'id="home-occasion-title"', '<RangeGarlands', '<HowOrdering'].map((tag) => index.indexOf(tag));
+  const order = ['<HomeCarousel', '<RangeBouquets', '<HomePhotoNav', 'id="home-occasion-title"', '<RangeGarlands', '<HowOrdering'].map((tag) => index.indexOf(tag));
   assert(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), JSON.stringify(order));
 });
 
@@ -213,21 +213,16 @@ test('preview validation: old filter links are checked as static pages plus real
   assert(/npm install --no-save --no-package-lock playwright-core@/.test(preview) && !/playwright/.test(production));
 });
 
-test('homepage rose petals: two moments, decorative, once per tab session, still for reduced motion and JavaScript off', () => {
+test('homepage entrance and featured petal: decorative, once per tab session, still for reduced motion and JavaScript off', () => {
   const hero = read('src/components/home/HomeCarousel.astro');
-  assert(/\{index === 0 && \(\s*<div class="hero__petals" aria-hidden="true" hidden data-hero-petals>/.test(hero), 'slide 1 only; hidden layer in the markup (still hero without scripts)');
-  assert(/data-src="\/images\/petals\/petal-blush\.svg"/.test(hero) && !/<img class="hero__petal"[^>]* src=/.test(hero), 'artwork fetched only when the scene starts');
-  assert(/const HERO_KEY = "fp-petals-hero";/.test(hero) && /prefers-reduced-motion: no-preference/.test(hero) && /document\.addEventListener\("fp:petals-landing", \(\) => \{\s*landingBegun = true;\s*clearPetals\(\);/.test(hero));
-  assert(/current = target;\s*clearPetals\(\);/.test(hero), 'a slide change clears the scene');
-  const start = hero.slice(hero.indexOf('async function startPetals()'), hero.indexOf('const heroImage ='));
-  assert(/if \(!petalLayer \|\| petalPending \|\|/.test(start) && /petalPending = true;/.test(start) && /finally \{\s*petalPending = false;/.test(start), 'one run in flight while the artwork decodes');
-  assert(/img\.decode\(\)\.then\(\(\) => true, \(\) => \{/.test(start) && /setTimeout\(\(\) => resolve\(false\), 600\)/.test(start), 'bounded wait: ready only on a successful decode, a timeout or a failed decode is not ready');
-  assert(/if \(!blushReady \|\| run !== petalRun \|\| landingBegun \|\| current !== 0 \|\| !heroInView \|\| sessionFlag\(HERO_KEY\) \|\| !motionAllowed\(\) \|\| document\.visibilityState !== "visible"\) return;/.test(start), 'blush ready and still eligible before anything shows');
-  const flag = start.indexOf('sessionFlag(HERO_KEY, true)');
-  assert(flag > start.indexOf('blush.animate(') && flag > start.indexOf('if (!blushReady') && flag < start.indexOf('cream.animate('), 'marked played as the eligible blush animation starts');
-  assert(start.indexOf('petalLayer.hidden = false') > start.indexOf('if (!blushReady'), 'layer revealed only once the blush petal is ready');
-  assert(/paths\.cream && creamReady/.test(start), 'cream petal only if it decoded in time');
-  assert(/pointer-events: none;/.test(hero) && /\.hero__petals \{\s*position: absolute;/.test(hero));
+  const flags = read('src/scripts/inline/page-flags.js');
+  const scene = read('src/scripts/heroEntrance.ts');
+  const opening = read('src/components/home/StudioEntrance.astro');
+  assert(hero.includes('index === 0 && <StudioEntrance href={slide.href}'));
+  assert(opening.includes('class="set" aria-hidden="true"'));
+  assert(opening.includes('data-explore') && opening.includes('data-skip'));
+  assert(flags.includes('fp-studio-visited') && flags.includes('prefers-reduced-motion'));
+  assert(scene.includes('hero.decode()') && scene.includes('webglcontextlost') && scene.includes("import('./cuttingGarden')"));
   const bouquets = read('src/components/home/RangeBouquets.astro');
   assert(/<span class="bq-petal" aria-hidden="true" data-bq-petal>/.test(bouquets) && /src="\/images\/petals\/petal-blush\.svg" alt=""/.test(bouquets));
   assert(/const CLEAR = 12;/.test(bouquets) && /overlaps\(p, l, CLEAR\)/.test(bouquets) && /\.bq-petal__shadow/.test(bouquets), 'settled petal: turned artwork and shadow measured, 12px clear of View all, else not shown');
