@@ -3,7 +3,7 @@
 == release-journeys-browser
 PASS 1440 wheel: paused at the midpoint (0.5), Shop bouquets opens the bouquet collection — https://onlyfreshpetals.in/categories/bouquets
 PASS 1440: card below the first row (Colourful Confession), no city: nothing sent; city step; Bengaluru → the unsent draft names that bouquet and Bengaluru once, with date and locality fields; place kept — Hi Fresh Petals, I'd like to enquire about Colourful Confession (mixed flower bouquet). | Quantity: 1 | Link: https://onlyfreshpetals.in/products/colourful-confession | Recipient city: Bengaluru | Preferred delivery date:  | Locality or pincode:  |  | Please share the prices and availability for these selections.
-PASS 390 touch: paused at the midpoint (0.463), Shop bouquets opens the bouquet collection — https://onlyfreshpetals.in/categories/bouquets
+PASS 390 touch: paused at the midpoint (0.467), Shop bouquets opens the bouquet collection — https://onlyfreshpetals.in/categories/bouquets
 PASS 390: card below the first row (Cloud Nine Blue), no city: nothing sent; city step; Bengaluru → the unsent draft names that bouquet and Bengaluru once, with date and locality fields; place kept — Hi Fresh Petals, I'd like to enquire about Cloud Nine Blue (blue gypsophila bouquet). | Quantity: 1 | Link: https://onlyfreshpetals.in/products/cloud-nine-blue | Recipient city: Bengaluru | Preferred delivery date:  | Locality or pincode:  |  | Please share the prices and availability for these selections.
 PASS 1440: the Rose filter link (/categories/garlands/rose) lists rose designs with their codes — ["FP-G001","FP-G002","FP-G003","FP-G004","FP-G005","FP-G006","FP-G026","FP-G027","FP-G028","FP-G029","FP-G030","FP-G031","FP-G032","FP-G033","FP-G034","FP-G036","FP-G037","FP-G038","FP-G039","FP-G040","FP-G041","FP-G042","FP-G043","FP-G044","FP-G045","FP-G046","FP-G047","FP-G048","FP-G049","FP-G050","FP-G051","FP-G052","FP-G053","FP-G054","FP-G055","FP-G056","FP-G057","FP-G058","FP-G059","FP-G060","FP-G061","FP-G062","FP-G063","FP-G064","FP-G065","FP-G066","FP-G067","FP-G068","FP-G069","FP-G070"
 PASS 1440: garland photographs contained (whole loop and tassels); fixture-only images named — FP-G001: approved photo; FP-G002: approved photo; FP-G003: approved photo; FP-G004: approved photo; FP-G005: approved photo; FP-G006: approved photo; FP-G026: approved photo; FP-G027: approved photo; FP-G028: approved photo; FP-G029: approved photo; FP-G030: approved photo; FP-G031: approved photo; FP-G032: approved photo; FP-G033: approved photo; FP-G034: approved photo; FP-G036: approved photo; FP-G037: approved photo; FP-G038: approved photo; FP-G039: approved photo; FP-G040: approved photo; 
@@ -149,19 +149,19 @@ PASS pooja card 3 (Jasmine / Malli Subscription), no city: the city step, then t
 50/50 catalogue shelf checks passed on https://onlyfreshpetals.in
 == home-petals-browser
 PASS opening 1440: renderer ready; "Scroll to explore", Shop bouquets and Skip usable; runway 560px — Scroll to explore ↓ | {"state":"ready","progress":0,"hidden":false,"y":0,"stageTop":77,"runway":560,"due":true,"focus":"BODY","intro":1,"copyInert":true}
-PASS 1440 wheel: a small scroll advances the camera and fades the intro; a pause holds; reversing moves it back; focus untouched — small 0.088 pause 0.089 deeper 0.38 back 0.179; stage top 77
+PASS 1440 wheel: a small scroll advances the camera and fades the intro; a pause holds; reversing moves it back; focus untouched — small 0.088 pause 0.089 deeper 0.355 back 0.179; stage top 77
 PASS 1440: mid-run the scene fills the hero, no horizontal overflow — {"set":"1","canvas":true,"overflow":0}
 PASS 1440 fling: reaches Featured flower bouquets; scene complete, track removed once, no jump or gap — release jump [0]; featured top -693; {"state":"complete","progress":1,"hidden":true,"y":1460,"stageTop":-1383,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false}
 PASS 1440: scrolling back shows the settled hero; a repeat view is static (no track) — {"state":"complete","progress":1,"hidden":true,"y":0,"stageTop":77,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false} | {"state":null,"progress":0,"hidden":true,"y":0,"stageTop":77,"runway":0,"due":false,"focus":"BODY","intro":1,"copyInert":false}
 PASS opening 390: renderer ready; "Scroll to explore", Shop bouquets and Skip usable; runway 400px — Scroll to explore ↓ | {"state":"ready","progress":0,"hidden":false,"y":0,"stageTop":110,"runway":400,"due":true,"focus":"BODY","intro":1,"copyInert":true}
-PASS 390 touch: a small scroll advances the camera and fades the intro; a pause holds; reversing moves it back; focus untouched — small 0.085 pause 0.085 deeper 0.434 back 0.16; stage top 72
+PASS 390 touch: a small scroll advances the camera and fades the intro; a pause holds; reversing moves it back; focus untouched — small 0.085 pause 0.085 deeper 0.434 back 0.198; stage top 72
 PASS 390: mid-run the scene fills the hero, no horizontal overflow — {"set":"1","canvas":true,"overflow":0}
-PASS 390 fling: reaches Featured flower bouquets; scene complete, track removed once, no jump or gap — release jump [0]; featured top 558; {"state":"complete","progress":1,"hidden":true,"y":116,"stageTop":-6,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false}
+PASS 390 fling: reaches Featured flower bouquets; scene complete, track removed once, no jump or gap — release jump [0]; featured top 541; {"state":"complete","progress":1,"hidden":true,"y":133,"stageTop":-23,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false}
 PASS 390: scrolling back shows the settled hero; a repeat view is static (no track) — {"state":"complete","progress":1,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false} | {"state":null,"progress":0,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BODY","intro":1,"copyInert":false}
 PASS opening 320: renderer ready; "Scroll to explore", Shop bouquets and Skip usable; runway 400px — Scroll to explore ↓ | {"state":"ready","progress":0,"hidden":false,"y":0,"stageTop":110,"runway":400,"due":true,"focus":"BODY","intro":1,"copyInert":true}
-PASS 320 touch: a small scroll advances the camera and fades the intro; a pause holds; reversing moves it back; focus untouched — small 0.09 pause 0.09 deeper 0.454 back 0.18; stage top 70
+PASS 320 touch: a small scroll advances the camera and fades the intro; a pause holds; reversing moves it back; focus untouched — small 0.09 pause 0.09 deeper 0.454 back 0.218; stage top 70
 PASS 320: mid-run the scene fills the hero, no horizontal overflow — {"set":"1","canvas":true,"overflow":0}
-PASS 320 fling: reaches Featured flower bouquets; scene complete, track removed once, no jump or gap — release jump [0]; featured top 458; {"state":"complete","progress":1,"hidden":true,"y":179,"stageTop":-69,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false}
+PASS 320 fling: reaches Featured flower bouquets; scene complete, track removed once, no jump or gap — release jump [0]; featured top 442; {"state":"complete","progress":1,"hidden":true,"y":195,"stageTop":-85,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false}
 PASS 320: scrolling back shows the settled hero; a repeat view is static (no track) — {"state":"complete","progress":1,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false} | {"state":null,"progress":0,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BODY","intro":1,"copyInert":false}
 PASS 1440 wheel, artwork loading: 40px of early scrolling scrolls the page and fades the intro; the entrance stays; a pause holds and a reversal goes back — early 40px 0.071 paused 0.071 reversed 0.036 before 0.089
 PASS 1440 wheel: the artwork arrives mid-track and the scene opens at the current pose, without another gesture — {"state":"ready","progress":0.089,"goal":0.08928571428571429,"y":50,"set":"1"}
@@ -170,20 +170,20 @@ PASS 1440 wheel: a fling through the track while loading reaches the catalogue a
 PASS 390 touch, artwork loading: 40px of early scrolling scrolls the page and fades the intro; the entrance stays; a pause holds and a reversal goes back — early 27px 0.061 paused 0.061 reversed 0.049 before 0.085
 PASS 390 touch: the artwork arrives mid-track and the scene opens at the current pose, without another gesture — {"state":"ready","progress":0.085,"goal":0.0853932584269663,"y":38,"set":"1"}
 PASS 390: after the artwork arrives the pose holds while the visitor rests — 0.085 → 0.085
-PASS 390 touch: a fling through the track while loading reaches the catalogue and stays put when the artwork arrives — {"y":2577,"featured":-1903} → {"y":2577,"featured":-1903,"hidden":true}
+PASS 390 touch: a fling through the track while loading reaches the catalogue and stays put when the artwork arrives — {"y":2552,"featured":-1878} → {"y":2552,"featured":-1878,"hidden":true}
 PASS 1440 wheel: paused at the midpoint, one "Shop bouquets" link is visible, unfaded and reachable by keyboard — {"progress":0.5,"visibleLinks":1,"inView":true,"opacity":1,"inert":false,"href":"/categories/bouquets","reached":true}
 PASS 1440: Enter on it opens the bouquet collection — https://onlyfreshpetals.in/categories/bouquets
-PASS 390 touch: paused at the midpoint, one "Shop bouquets" link is visible, unfaded and reachable by keyboard — {"progress":0.47,"visibleLinks":1,"inView":true,"opacity":1,"inert":false,"href":"/categories/bouquets","reached":true}
+PASS 390 touch: paused at the midpoint, one "Shop bouquets" link is visible, unfaded and reachable by keyboard — {"progress":0.461,"visibleLinks":1,"inView":true,"opacity":1,"inert":false,"href":"/categories/bouquets","reached":true}
 PASS 390: Enter on it opens the bouquet collection — https://onlyfreshpetals.in/categories/bouquets
-PASS scroll to the end and stop (1440): scene ends once; the hero stays in place; copy live — during {"p":0.837,"y":480} → {"state":"complete","progress":1,"hidden":true,"y":0,"stageTop":77,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false} focusShop=false
+PASS scroll to the end and stop (1440): scene ends once; the hero stays in place; copy live — during {"p":0.844,"y":480} → {"state":"complete","progress":1,"hidden":true,"y":0,"stageTop":77,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false} focusShop=false
 PASS Skip during travel (1440): scene ends once; the hero stays in place; copy live; focus on Shop bouquets — during {"p":0.429,"y":0} → {"state":"ended","progress":0.429,"hidden":true,"y":0,"stageTop":77,"runway":0,"due":false,"focus":"A","intro":0,"copyInert":false} focusShop=true
 PASS Skip before travel (390): scene ends once; the hero stays in place; copy live; focus on Shop bouquets — during {"p":0,"y":0} → {"state":"ended","progress":0,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"A","intro":1,"copyInert":false} focusShop=true
-PASS keyboard: Scroll to explore (1440): scene ends once; the hero stays in place; copy live; focus on Shop bouquets — during {"p":0.112,"y":86} → {"state":"complete","progress":1,"hidden":true,"y":0,"stageTop":77,"runway":0,"due":false,"focus":"A","intro":0,"copyInert":false} focusShop=true
+PASS keyboard: Scroll to explore (1440): scene ends once; the hero stays in place; copy live; focus on Shop bouquets — during {"p":0.112,"y":85} → {"state":"complete","progress":1,"hidden":true,"y":0,"stageTop":77,"runway":0,"due":false,"focus":"A","intro":0,"copyInert":false} focusShop=true
 PASS 390 horizontal swipe: next slide, scene ended, hero in place, no vertical scroll — slide 1 {"state":"ended","progress":0,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BODY","intro":1,"copyInert":false}
 PASS next: static hero, no track, shopping available — {"state":"ended","progress":0,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BUTTON","intro":1,"copyInert":false}
 PASS failure: static hero, no track, shopping available — {"state":"ended","progress":0,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BODY","intro":1,"copyInert":false}
 PASS slow: static hero, no track, shopping available — {"state":"ended","progress":0,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BODY","intro":1,"copyInert":false}
-PASS pending: static hero, no track, shopping available — {"state":"ended","progress":0.526,"hidden":true,"y":45,"stageTop":65,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false}
+PASS pending: static hero, no track, shopping available — {"state":"ended","progress":0.521,"hidden":true,"y":45,"stageTop":65,"runway":0,"due":false,"focus":"BODY","intro":0,"copyInert":false}
 PASS reduced: static hero, no track, shopping available — {"state":null,"progress":0,"hidden":true,"y":0,"stageTop":110,"runway":0,"due":false,"focus":"BODY","intro":1,"copyInert":false}
 PASS nojs: static hero, no track, shopping available — {"runway":"none"}
 PASS no JS: qualified delivery and bouquet links above the fold
@@ -266,21 +266,20 @@ PASS Hyderabad hub: no 2-hour section, title or claim
 PASS product enquiry: blocked without a city, then the normal draft with the chosen city (no 2-hour text) — Hi Fresh Petals, I'd like to enquire about Red Affair (red rose bouquet). | Quantity: 1 | Link: https://onlyfreshpetals.in/products/red-affair | Recipient city: Bengaluru | Preferred delivery date:  | Locality or pincode:  |  | Please share the prices and avai
 16/16 sitewide checks passed on https://onlyfreshpetals.in
 == phone recording
-node:internal/modules/run_main:107
-    triggerUncaughtException(
-    ^
-
-browserContext.newPage: Executable doesn't exist at /home/runner/.cache/ms-playwright/ffmpeg-1011/ffmpeg-linux
-╔═════════════════════════════════════════════════════════════════════════╗
-║ Looks like Playwright Test or Playwright was just installed or updated. ║
-║ Please run the following command to download new browsers:              ║
-║                                                                         ║
-║     npx playwright install                                              ║
-║                                                                         ║
-║ <3 Playwright Team                                                      ║
-╚═════════════════════════════════════════════════════════════════════════╝
-    at /home/runner/work/fresh-petals/fresh-petals/scripts/audit/release-recording.mjs:19:24 {
-  name: 'Error'
-}
-
-Node.js v24.22.3
+cold homepage
+paused at progress 0.472
+bouquet shelf
+filtered to roses
+city step
+draft intercepted: Hi Fresh Petals, I'd like to enquire about Colourful Confession (mixed flower bouquet). | Quantity: 1 | Link: https://onlyfreshpetals.in/products/colourful-confession | Recipient city: Bengaluru
+garlands
+car decoration
+2026-12-02T21:07:31.180Z cold homepage
+2026-12-02T21:07:49.184Z paused at progress 0.472
+2026-12-02T21:07:51.581Z bouquet shelf
+2026-12-02T21:07:57.081Z filtered to roses
+2026-12-02T21:07:59.657Z city step
+2026-12-02T21:08:03.140Z draft intercepted: Hi Fresh Petals, I'd like to enquire about Colourful Confession (mixed flower bouquet). | Quantity: 1 | Link: https://onlyfreshpetals.in/products/colourful-confession | Recipient city: Bengaluru
+2026-12-02T21:08:05.460Z garlands
+2026-12-02T21:08:09.618Z car decoration
+777574587b5b2f166a7e46c143016f34.webm release-phone-390x844.webm
