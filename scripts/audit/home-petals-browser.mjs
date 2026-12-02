@@ -160,7 +160,8 @@ try {
     const ctx = await context({ width: 360, height: 640 }, { reducedMotion: action === 'reduced' ? 'reduce' : 'no-preference', javaScriptEnabled: action !== 'nojs' });
     if (action === 'failure') await ctx.route('**/bouquet-volume-*.webp', (route) => route.abort());
     if (action === 'slow' || action === 'pending') await ctx.route('**/bouquet-volume-*.webp', async (route) => { await new Promise((r) => setTimeout(r, 4900)); await route.abort().catch(() => {}); });
-    const p = await ctx.newPage(); await p.goto(base, { waitUntil: 'domcontentloaded' });
+    // Without JS, wait for the stylesheet (before it applies, an unstyled div reads as display: block).
+    const p = await ctx.newPage(); await p.goto(base, { waitUntil: action === 'nojs' ? 'load' : 'domcontentloaded' });
     if (action === 'next') { await ready(p); await p.locator('[data-hero-next]').tap(); }
     if (action === 'pending') { await p.waitForTimeout(500); await touchScroll(p, 150); }
     const ended = action === 'nojs' ? true : await settled(p);
