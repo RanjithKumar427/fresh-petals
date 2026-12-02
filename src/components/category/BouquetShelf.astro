@@ -259,7 +259,19 @@ const FEATURE_SIZES = "(min-width: 1280px) 624px, (min-width: 1024px) 48vw, (min
     };
     // The toolbar just under the sticky header (the content above the shelf never changes height).
     const shelfTop = () => Math.max(0, bar.getBoundingClientRect().top + scrollY - (document.querySelector<HTMLElement>(".site-header")?.getBoundingClientRect().height ?? 0) - 8);
-    const toShelf = (instant = false) => scrollTo({ top: shelfTop(), behavior: instant || matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    const toShelf = (instant = false) => {
+      const smooth = !instant && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      scrollTo({ top: shelfTop(), behavior: smooth ? "smooth" : "instant" });
+      // A smooth scroll can land a little off while images settle: finish exactly.
+      if (smooth) addEventListener("scrollend", () => { if (Math.abs(scrollY - shelfTop()) > 2) scrollTo({ top: shelfTop(), behavior: "instant" }); }, { once: true });
+    };
+    // With scripts, #roses, #lilies and #mixed mean that flower on the shelf,
+    // so the guide entries below give up those ids: the browser has no other
+    // target to scroll to. Without scripts they stay the anchors' landing.
+    for (const id of ["roses", "lilies", "mixed"]) {
+      const entry = document.getElementById(id);
+      if (entry && !root.contains(entry)) { entry.dataset.flowerAnchor = id; entry.removeAttribute("id"); }
+    }
 
     root.addEventListener("click", (event) => {
       const target = event.target as Element;

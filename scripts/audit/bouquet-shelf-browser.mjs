@@ -181,6 +181,8 @@ try {
     // The guide's flower links filter the shelf in place.
     await page.goto(PAGE, { waitUntil: 'networkidle' });
     await page.locator('[data-group-jump="lilies"]').click(); await page.waitForTimeout(400);
+    const guideIds = await page.evaluate(() => ['roses', 'lilies', 'mixed'].filter((id) => document.getElementById(id)).length);
+    check('with scripts the guide gives up the flower ids (the browser has no second target for #lilies)', guideIds === 0, String(guideIds));
     s = await shelf(page);
     check('guide link “Bouquets with lilies”: the shelf shows lilies', s.pressed === 'flower:lilies' && s.hash === '#flower=lilies', s.hash);
     check('filters: no script errors', errors.length === 0, errors.join(' | '));
