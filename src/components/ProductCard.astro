@@ -7,7 +7,8 @@ import { journeyHref, journeyLines, type Journey } from "../utils/journey";
 import { QUOTE_ONLY_CLOSING, isQuoteOnlyLabel } from "../shared/quoteOnly";
 import { hasQuoteBrief, quoteBriefLines } from "../utils/quoteBrief";
 import { productCatalog } from "../data/productCatalog";
-import { categoryLabel, enquiryConfirmLine, enquiryQuantityLine, identityInSentence, productIdentity } from "../data/productSupply";
+import { categoryLabel, enquiryConfirmLine, enquiryQuantityLine, identityInSentence, productIdentity, sellingUnit } from "../data/productSupply";
+import { FULFILMENT_COPY, carDecorationFacts } from "../data/carDecoration";
 import { bouquetFlowers, bouquetPresentation } from "../data/collectionGuidance";
 
 type PriceType = "fixed" | "from" | "market" | "quote";
@@ -37,6 +38,8 @@ interface Props {
   feature?: boolean;
   /** `sizes` for the photograph's slot (shelf cards). */
   imageSizes?: string;
+  /** Shelf cards: the photograph well, square (default) or 4:5 for ranges photographed in portrait. */
+  well?: "square" | "portrait";
 }
 
 const {
@@ -55,6 +58,7 @@ const {
   variant = "grid",
   feature = false,
   imageSizes,
+  well = "square",
 } = Astro.props;
 
 const whatsappNumber = "919652012274";
@@ -127,12 +131,25 @@ const shelfIdentity = identity ?? (record ? bouquetFlowers(record) : null);
 const recordedPresentation = record ? bouquetPresentation(record) : null;
 const containerWord = recordedPresentation?.match(/(box|basket|vase)\b/i)?.[1];
 const shelfPresentation = recordedPresentation && !/^in (bouquet |plain )?wrapping$/i.test(recordedPresentation) && !(containerWord && new RegExp(`\\b${containerWord}`, "i").test(shelfIdentity ?? "")) ? recordedPresentation.charAt(0).toUpperCase() + recordedPresentation.slice(1) : null;
+// Range facts under the identity: a car decoration's fulfilment and vehicle
+// (src/data/carDecoration.ts), else the recorded selling unit or plan cadence.
+const car = slug ? carDecorationFacts(slug) : undefined;
+const shelfFacts = car
+  ? [FULFILMENT_COPY[car.fulfilment].label, `For ${car.vehicle.charAt(0).toLowerCase()}${car.vehicle.slice(1)}`]
+  : [record && sellingUnit(record)].filter((fact): fact is string => Boolean(fact));
+// A shelf identity falls back to the product type, never to nothing.
+const shelfIdentityLine = shelfIdentity ?? categoryLabel(category);
+// The photograph is shown whole: cover only when its shape matches the well.
+const wellRatio = well === "portrait" ? 0.8 : 1;
+const photoRatio = dimensions?.width && dimensions?.height ? dimensions.width / dimensions.height : wellRatio;
+const shelfFit = Math.abs(photoRatio - wellRatio) <= 0.03 ? "cover" : "contain";
+const shelfConcept = concept || Boolean(car?.concept);
 // The large card also offers the original file, so a wide slot is never filled from the 720w variant.
 const shelfSrcset = srcset && feature && dimensions?.width ? `${srcset}, ${image} ${dimensions.width}w` : srcset;
 ---
 
 {variant === "shelf" && (
-<article class:list={["shelf-card", feature && "shelf-card--feature"]} data-shelf-card>
+<article class:list={["shelf-card", feature && "shelf-card--feature", well === "portrait" && "shelf-card--portrait"]} data-shelf-card>
   {/* The photograph as recorded: square, uncropped, on the shelf's warm-paper
       well. No hover zoom; the photo and the name open the same product. */}
   <div class="shelf-card__photo" data-shelf-photo>
@@ -147,14 +164,14 @@ const shelfSrcset = srcset && feature && dimensions?.width ? `${srcset}, ${image
         loading={feature ? "eager" : "lazy"}
         fetchpriority={feature ? "high" : undefined}
         decoding="async"
-        class="shelf-card__img"
+        class:list={["shelf-card__img", shelfFit === "contain" && "shelf-card__img--contain"]}
       />
       {!isAvailable && (
         <span class="shelf-card__unavailable">
           <span>Unavailable</span>
         </span>
       )}
-      {concept && <span class="shelf-card__concept" data-concept-image>Concept image</span>}
+      {shelfConcept && <span class="shelf-card__concept" data-concept-image>Concept image</span>}
     </a>
     {slug && (
       <button type="button" data-save-toggle data-save-id={slug} aria-label={`Save ${name}`} aria-pressed="false" class="fp-save-btn shelf-card__save">
@@ -165,8 +182,9 @@ const shelfSrcset = srcset && feature && dimensions?.width ? `${srcset}, ${image
   </div>
   <div class="shelf-card__facts">
     <h3 class="shelf-card__name"><a href={productUrl} data-journey-link>{name}</a></h3>
-    {shelfIdentity && <p class="shelf-card__identity" data-card-identity>{shelfIdentity}</p>}
+    {shelfIdentityLine && <p class="shelf-card__identity" data-card-identity>{shelfIdentityLine}</p>}
     {shelfPresentation && <p class="shelf-card__presentation" data-card-presentation>{shelfPresentation}</p>}
+    {shelfFacts.map((fact) => <p class="shelf-card__fact" data-card-fact>{fact}</p>)}
   </div>
   {/* Price once, then the quiet basket action, then the one solid enquiry:
       the same order on screen and for the keyboard. */}
@@ -517,232 +535,7 @@ const shelfSrcset = srcset && feature && dimensions?.width ? `${srcset}, ${image
 </script>
 
 <style>
-  /* The bouquet shelf card (src/components/category/BouquetShelf.astro):
-     a square photograph on a warm-paper well, a fine rule, the name in the
-     house serif, the flower identity and presentation, a second rule, then
-     the price and the two actions. Ordinary cards push the buying area to
-     the bottom so it lines up across a row; the large card's extra height
-     falls after its content. */
-  .shelf-card {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-width: 0;
-  }
-  .shelf-card__photo {
-    position: relative;
-    aspect-ratio: 1;
-    overflow: hidden;
-    background: #efe7dc;
-  }
-  .shelf-card__photo-link {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-  .shelf-card__img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .shelf-card__unavailable {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgb(0 0 0 / 0.45);
-  }
-  .shelf-card__unavailable span {
-    border-radius: 999px;
-    background: var(--color-paper);
-    padding: 0.5rem 1rem;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--color-ink);
-  }
-  .shelf-card__concept {
-    position: absolute;
-    bottom: 0.75rem;
-    left: 0.75rem;
-    border-radius: 999px;
-    background: rgb(28 37 31 / 0.85);
-    padding: 0.25rem 0.75rem;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #fff;
-  }
-  /* Save: an outline heart, no disc or shadow; 44px target, filled when saved. */
-  .shelf-card__save {
-    position: absolute;
-    top: 0;
-    right: 0;
-    z-index: 2;
-    display: flex;
-    width: 44px;
-    height: 44px;
-    align-items: center;
-    justify-content: center;
-    border: 0;
-    background: transparent;
-    color: var(--color-ink);
-    cursor: pointer;
-  }
-  .shelf-card__save svg {
-    width: 20px;
-    height: 20px;
-  }
-  .shelf-card__save.is-saved {
-    color: var(--color-berry);
-  }
-  .shelf-card__save:focus-visible {
-    outline: 2px solid var(--color-ink);
-    outline-offset: -6px;
-    border-radius: 8px;
-  }
-  .shelf-card__facts {
-    margin-top: 0.75rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--color-line);
-  }
-  .shelf-card__name {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 17px;
-    font-weight: 400;
-    line-height: 1.25;
-    letter-spacing: -0.005em;
-    color: var(--color-ink);
-    overflow-wrap: anywhere;
-  }
-  .shelf-card__name a {
-    text-decoration: none;
-  }
-  .shelf-card__name a:hover {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.18em;
-  }
-  .shelf-card__name a:focus-visible {
-    outline: 2px solid var(--color-ink);
-    outline-offset: 2px;
-  }
-  .shelf-card__identity {
-    margin-top: 0.3rem;
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 1.4;
-    color: var(--color-ink);
-    overflow-wrap: anywhere;
-  }
-  .shelf-card__presentation {
-    margin-top: 0.15rem;
-    font-size: 12.5px;
-    font-weight: 400;
-    line-height: 1.4;
-    color: var(--color-moss);
-    overflow-wrap: anywhere;
-  }
-  .shelf-card__buy {
-    display: grid;
-    gap: 0.5rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--color-line);
-  }
-  /* The buying area sits at the bottom, level across a row; only the large
-     card, while it spans two rows, keeps its stack together and leaves the
-     spare height after it. */
-  .shelf-card__buy {
-    margin-top: auto;
-  }
-  .shelf-card__facts {
-    margin-bottom: 0.75rem;
-  }
-  @media (min-width: 1024px) {
-    :global([data-shelf-grid][data-featured]) .shelf-card--feature .shelf-card__facts {
-      margin-bottom: 0;
-    }
-    :global([data-shelf-grid][data-featured]) .shelf-card--feature .shelf-card__buy {
-      margin-top: 0.75rem;
-    }
-  }
-  .shelf-card__price {
-    margin: 0 0 0.15rem;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--color-ink);
-  }
-  .shelf-card__enquire,
-  .shelf-card__basket {
-    display: inline-flex;
-    min-height: 44px;
-    width: 100%;
-    align-items: center;
-    justify-content: center;
-    border-radius: 6px;
-    padding: 0.5rem 0.75rem;
-    text-align: center;
-    font-size: 13.5px;
-    font-weight: 500;
-    line-height: 1.2;
-    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
-  }
-  .shelf-card__basket {
-    border: 1px solid var(--color-line-strong);
-    background: transparent;
-    color: var(--color-ink);
-    cursor: pointer;
-  }
-  .shelf-card__basket:hover {
-    border-color: var(--color-ink);
-  }
-  .shelf-card__enquire {
-    border: 1px solid var(--color-berry);
-    background: var(--color-berry);
-    color: #fff;
-    text-decoration: none;
-  }
-  .shelf-card__enquire:hover {
-    border-color: var(--color-berry-deep);
-    background: var(--color-berry-deep);
-  }
-  .shelf-card__enquire:focus-visible,
-  .shelf-card__basket:focus-visible {
-    outline: 2px solid var(--color-ink);
-    outline-offset: 2px;
-  }
-  .shelf-card__enquire.is-off,
-  .shelf-card__basket.is-off {
-    pointer-events: none;
-    background: var(--color-linen);
-    border-color: var(--color-line);
-    color: var(--color-moss);
-  }
-  .shelf-card__added {
-    margin-top: 0.25rem;
-    border-radius: 6px;
-    background: var(--color-mint-soft);
-    padding: 0.4rem 0.75rem;
-    text-align: center;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--color-ink);
-  }
-  @media (min-width: 768px) {
-    .shelf-card__name {
-      font-size: 19px;
-    }
-  }
-  @media (min-width: 1024px) {
-    .shelf-card__name {
-      font-size: 20px;
-    }
-  }
+  /* The shelf card's styles are global: src/styles/shelf.css. */
 
   /* P1.5 (Phase 1 discovery hardening) -- same fill-pop animation
      DiscoveryPostCard.astro and products/[slug].astro already define in

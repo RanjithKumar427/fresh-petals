@@ -88,8 +88,14 @@ test('F4: the bouquet shelf: feature span only in the unfiltered Featured view; 
   // Visual and keyboard order: price, the outlined basket action, then the one solid enquiry.
   assert(shelfCard.indexOf('shelf-card__price') < shelfCard.indexOf('shelf-card__basket') && shelfCard.indexOf('shelf-card__basket') < shelfCard.indexOf('shelf-card__enquire') && !/View bouquet|priceBadge/.test(shelfCard));
   // The large card's photograph stays square: no expanding photo row or split facts/actions.
-  assert(!/aspect-ratio: auto/.test(card) && !/shelf-card--feature \{\s*display: grid/.test(card) && /\.shelf-card__photo \{[^}]*aspect-ratio: 1;/.test(card));
-  assert(!/group-hover:scale|shelf-card:hover \.shelf-card__img/.test(shelfCard + card.slice(card.indexOf('.shelf-card {'))), 'no hover zoom on the shelf');
+  // The shared presentation lives in one stylesheet (src/styles/shelf.css), used by every opted-in listing.
+  const css = read('src/styles/shelf.css');
+  assert(!/aspect-ratio: auto/.test(css) && !/shelf-card--feature \{\s*display: grid/.test(css) && /\.shelf-card__photo \{[^}]*aspect-ratio: 1;/.test(css));
+  assert(!/group-hover:scale|shelf-card:hover \.shelf-card__img/.test(shelfCard + css), 'no hover zoom on the shelf');
+  assert(/@import "\.\/shelf\.css";/.test(read('src/styles/global.css')));
+  // Opted-in listings: the category pages, garlands (main and flower routes) and the corporate examples.
+  assert(/variant="shelf"/.test(read('src/components/category/CategoryPage.astro')) && /fp-shelf-grid/.test(read('src/components/GarlandListing.astro')) && /fp-shelf-grid/.test(read('src/pages/categories/garlands/[flower].astro')) && /shelf-card/.test(read('src/components/GarlandCard.astro')) && /fp-shelf-grid/.test(read('src/pages/categories/corporate-floral-gifting.astro')));
+  assert(/html:has\(main\[data-catalogue\]\) \.site-header/.test(css), 'opaque pinned header on catalogue pages');
 });
 
 test('filter links carry the served address: no trailing slash from a prerendered path', () => {

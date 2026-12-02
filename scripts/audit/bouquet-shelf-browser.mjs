@@ -363,14 +363,14 @@ try {
     await ctx.close();
   }
 
-  // 8. Another collection with the shared card keeps its grid card.
+  // 8. Listings outside the catalogue keep the grid card: a product page's related products.
   {
     const { ctx } = await context({ width: 1440, height: 900 });
     const page = await ctx.newPage();
     const errors = []; page.on('pageerror', (error) => errors.push(error.message));
-    const response = await page.goto(`${base}/categories/rose`, { waitUntil: 'networkidle' });
-    const other = await page.evaluate(() => ({ shelf: !!document.querySelector('[data-shelf]'), shelfCards: document.querySelectorAll('[data-shelf-card]').length, cards: document.querySelectorAll('article.fp-card').length, basket: document.querySelectorAll('article.fp-card [data-add-to-cart]').length, enquire: document.querySelectorAll('article.fp-card [data-whatsapp-order-link]').length, view: document.querySelectorAll('article.fp-card a[data-journey-link]').length }));
-    check('/categories/rose: unchanged grid cards (no shelf), each with view, basket and enquiry', response.status() === 200 && !other.shelf && other.shelfCards === 0 && other.cards > 0 && other.basket === other.cards && other.enquire === other.cards && other.view >= other.cards * 2 && errors.length === 0, JSON.stringify(other));
+    const response = await page.goto(`${base}/products/red-affair${/^https:/.test(base) ? '' : '/'}`, { waitUntil: 'networkidle' });
+    const other = await page.evaluate(() => ({ shelfCards: document.querySelectorAll('[data-shelf-card]').length, cards: document.querySelectorAll('article.fp-card').length, basket: document.querySelectorAll('article.fp-card [data-add-to-cart]').length, enquire: document.querySelectorAll('article.fp-card [data-whatsapp-order-link]').length }));
+    check('product page related products: unchanged grid cards (not the shelf), each with basket and enquiry', response.status() === 200 && other.shelfCards === 0 && other.cards > 0 && other.basket === other.cards && other.enquire === other.cards && errors.length === 0, JSON.stringify(other));
     await ctx.close();
   }
 } finally {

@@ -43,10 +43,15 @@ export async function runBrowserChecks(base, { playwright, chrome } = {}) {
   try {
     // A new Worker version takes a short while to reach every edge: until it
     // does, a request can get the previous version's page with this version's
-    // scripts missing. Wait (up to 90s) until the bouquet list served is the shelf.
-    for (let attempt = 0; attempt < 18; attempt++) {
+    // scripts missing. Wait (up to 3 minutes) until the published revision is
+    // this commit and every script the bouquet list loads answers 200.
+    const want = process.env.GITHUB_SHA;
+    for (let attempt = 0; attempt < 36; attempt++) {
+      const state = await fetch(`${origin}/_publish/state.json?propagation=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json(), () => ({}));
       const html = await fetch(`${origin}/categories/bouquets?propagation=${Date.now()}`, { cache: 'no-store' }).then((r) => r.text(), () => '');
-      if (html.includes('data-shelf-grid')) break;
+      const scripts = [...html.matchAll(/<script[^>]+src="(\/_astro\/[^"]+)"/g)].map((m) => m[1]);
+      const loaded = scripts.length > 0 && (await Promise.all(scripts.map((src) => fetch(origin + src, { cache: 'no-store' }).then((r) => r.ok, () => false)))).every(Boolean);
+      if ((!want || state.revision === want) && html.includes('data-shelf-grid') && loaded) break;
       await new Promise((resolve) => setTimeout(resolve, 5000));
     }
     // ---- 1. old ?occasion= filter link

@@ -194,6 +194,17 @@ const KIND_QUANTITY: Record<ProductKind, string | null> = {
   vehicle: "One vehicle. Tell us the vehicle and how many, and we confirm the size and flowers in the quote.",
 };
 
+/**
+ * The recorded selling unit or plan cadence, in a few words, for a listing
+ * card ("Sold by the stem.", "One flower box each week, …"): the first
+ * sentence of the product's own quantity record, or null where none is
+ * recorded (a design is one of itself; a generic "tell us how much" is not a unit).
+ */
+export function sellingUnit(product: Pick<Product, "slug">): string | null {
+  const basis = QUANTITY_BASIS[product.slug];
+  return basis ? basis.split(/(?<=\.)\s/)[0] : null;
+}
+
 /** The quantity line, or null where one unit is the product itself (a bouquet, an arrangement, a dried bunch). */
 export function quantityBasis(product: Pick<Product, "slug" | "category" | "flowerTypes">): string | null {
   return QUANTITY_BASIS[product.slug] ?? KIND_QUANTITY[productKind(product)];
