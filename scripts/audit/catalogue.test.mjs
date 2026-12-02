@@ -65,7 +65,7 @@ test('rose and lily groups come from recorded flowers, overlap, and every bouque
   // The bouquet shelf lists each bouquet once; a design with roses and lilies matches either flower filter
   // (src/data/bouquetShelf.ts flowerKeys, src/utils/bouquetShelf.ts matchesShelf).
   const shelf = readFileSync('src/components/category/BouquetShelf.astro', 'utf8');
-  assert(/items\.map\(\(\{ product, data, flowers \}, index\)/.test(shelf) && /data-flowers=\{flowers\.join\(" "\)\}/.test(shelf));
+  assert(/items\.map\(\(\{ product, data, flowers \}\)/.test(shelf) && /data-flowers=\{flowers\.join\(" "\)\}/.test(shelf));
   assert(!/data-group-overlap|listed in both groups/.test(readFileSync('src/components/category/CategoryPage.astro', 'utf8')));
 });
 

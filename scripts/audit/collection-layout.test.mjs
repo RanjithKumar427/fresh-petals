@@ -76,14 +76,20 @@ test('F7: every empty range says whether it is sold; enquiries only where the in
 
 test('F4: the bouquet shelf: feature span only in the unfiltered Featured view; one DOM order; no city selector on cards', () => {
   const shelf = read('src/components/category/BouquetShelf.astro');
-  assert(/grid\.toggleAttribute\("data-featured", hasFeature && showsFeature\(state\)\)/.test(shelf));
+  // Catalogue order is captured before the feature is promoted; promotion and span go together.
+  assert(/data-order=\{catalogue\.indexOf\(product\)\}/.test(shelf) && /const promote = hasFeature && showsFeature\(state\)/.test(shelf) && /grid\.toggleAttribute\("data-featured", promote\)/.test(shelf));
+  assert(/promote \? byFeatured : byCatalogue/.test(shelf));
   assert(/grid-column: 1 \/ span 2;\s*grid-row: 1 \/ span 2;/.test(shelf) && /repeat\(4, minmax\(0, 1fr\)\)/.test(shelf) && /repeat\(3, minmax\(0, 1fr\)\)/.test(shelf) && /repeat\(2, minmax\(0, 1fr\)\)/.test(shelf));
   assert(/grid\.append\(\.\.\.ordered\)/.test(shelf), 'sorting reorders the DOM, so keyboard order follows the visible order');
   const card = read('src/components/ProductCard.astro');
   const shelfCard = card.slice(card.indexOf('{variant === "shelf" && ('), card.indexOf('{variant !== "shelf" && ('));
   assert(!/data-destination-control|DestinationCity/.test(shelfCard), 'no city selector on a card');
   assert(/data-product-enquiry\s*data-enquiry-text=\{finalMessage\}/.test(shelfCard) && /href=\{enquiryFallbackHref\}/.test(shelfCard), 'the same gated enquiry as the grid card');
-  assert(shelfCard.indexOf('shelf-card__enquire') < shelfCard.indexOf('shelf-card__basket') && !/View bouquet|priceBadge/.test(shelfCard));
+  // Visual and keyboard order: price, the outlined basket action, then the one solid enquiry.
+  assert(shelfCard.indexOf('shelf-card__price') < shelfCard.indexOf('shelf-card__basket') && shelfCard.indexOf('shelf-card__basket') < shelfCard.indexOf('shelf-card__enquire') && !/View bouquet|priceBadge/.test(shelfCard));
+  // The large card's photograph stays square: no expanding photo row or split facts/actions.
+  assert(!/aspect-ratio: auto/.test(card) && !/shelf-card--feature \{\s*display: grid/.test(card) && /\.shelf-card__photo \{[^}]*aspect-ratio: 1;/.test(card));
+  assert(!/group-hover:scale|shelf-card:hover \.shelf-card__img/.test(shelfCard + card.slice(card.indexOf('.shelf-card {'))), 'no hover zoom on the shelf');
 });
 
 test('filter links carry the served address: no trailing slash from a prerendered path', () => {
