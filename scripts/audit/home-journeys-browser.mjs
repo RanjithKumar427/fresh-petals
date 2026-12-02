@@ -12,7 +12,7 @@
 // home → bouquet → quick quote (blocked without a city, then the unsent draft
 // after choosing one); home → garland; search; basket; home → Bengaluru
 // 2-hour details; keyboard focus, carousel controls, tab order and stable
-// height; swipe, the independently scrolling photo row and the city selector
+// height; swipe, the collection grid and the city selector
 // at 320px. Needs playwright-core and Google Chrome.
 import { chromium } from 'playwright-core';
 
@@ -55,26 +55,26 @@ try {
     const codes = await Promise.all(hrefs.map(async (href) => [href, (await ctx.request.get(`${base}${href.split('#')[0]}`)).status()]));
     const bad = codes.filter(([, code]) => code !== 200);
     check('no JS: every primary homepage link returns 200', hrefs.length >= 12 && bad.length === 0, `${hrefs.length} links${bad.length ? ` | ${JSON.stringify(bad)}` : ''}`);
-    const nav = await page.$$eval('[data-home-photo-link]', (as) => as.map((a) => [a.textContent.trim(), a.getAttribute('href')]));
-    const expected = [['Bouquets', '/categories/bouquets'], ['Birthday', '/occasions/birthday'], ['Anniversary', '/occasions/anniversary'], ['Wedding Garlands', '/categories/garlands'], ['Pooja Flowers', '/categories/pooja-flowers'], ['Car Decoration', '/categories/car-decoration'], ['Corporate Gifting', '/categories/corporate-floral-gifting'], ['Subscriptions', '/categories/subscriptions']];
-    check('no JS: the eight photo links, in order, each photo and label one link', JSON.stringify(nav) === JSON.stringify(expected), nav.map((n) => n.join(' → ')).join(' | '));
+    const nav = await page.$$eval('[data-home-photo-link]', (as) => as.map((a) => [a.textContent.replace(/→/g, '').trim(), a.getAttribute('href')]));
+    const expected = [['Bouquets', '/categories/bouquets'], ['Wedding Garlands', '/categories/garlands'], ['Pooja Flowers', '/categories/pooja-flowers'], ['Car Decoration', '/categories/car-decoration']];
+    check('no JS: the four core collection links, in order', JSON.stringify(nav) === JSON.stringify(expected), nav.map((n) => n.join(' → ')).join(' | '));
     const shown = await page.$$eval('[data-hero-slide]', (els) => els.map((el) => [el.getAttribute('data-hero-slide'), getComputedStyle(el).display !== 'none']));
     check('no JS: the hero opens on slide 1 only', shown[0]?.[1] === true && shown.slice(1).every(([, visible]) => !visible), JSON.stringify(shown));
-    const actions = await page.$$eval('[data-hero-slide]', (els) => els.map((el) => [el.querySelector('h1, h2')?.textContent.trim(), el.querySelector('[data-hero-action]')?.textContent.trim(), el.querySelector('[data-hero-action]')?.getAttribute('href')]));
+    const actions = await page.$$eval('[data-hero-slide]', (els) => els.map((el) => [el.querySelector('h1, h2')?.textContent.trim(), el.querySelector('[data-hero-action]')?.textContent.replace(/→/g, '').trim(), el.querySelector('[data-hero-action]')?.getAttribute('href')]));
     check('slides: headlines, actions and destinations', JSON.stringify(actions) === JSON.stringify([
-      ['Fresh flowers, beautifully wrapped.', 'Shop bouquets', '/categories/bouquets'],
+      ['Fresh flowers worth giving.', 'Shop bouquets', '/categories/bouquets'],
       ['Garlands for the wedding day.', 'Explore wedding garlands', '/categories/garlands'],
       ['Fresh flowers for your pooja.', 'Shop pooja flowers', '/categories/pooja-flowers'],
       ['Flowers for your new car.', 'Explore car decoration', '/categories/car-decoration'],
     ]), JSON.stringify(actions));
     const h1 = await page.$$eval('main h1', (els) => els.map((el) => el.textContent.trim()));
-    check('one H1, on slide 1', h1.length === 1 && h1[0] === 'Fresh flowers, beautifully wrapped.', h1.join(' | '));
+    check('one H1, on slide 1', h1.length === 1 && h1[0] === 'Fresh flowers worth giving.', h1.join(' | '));
     const city = await page.locator('[data-header-city]:visible').first().getAttribute('href');
     const cityText = (await page.locator('[data-header-city]:visible').first().innerText()).replace(/\s+/g, ' ').trim();
     check('no JS: "Recipient city" control is a link to the city list', city === '/locations' && /^Recipient city:? Choose city/.test(cityText), `${city} | ${cityText}`);
     const coverage = await page.$$eval('[data-home-coverage]', (els) => els.map((el) => el.textContent.replace(/\s+/g, ' ').trim()));
     const coverageAll = await page.evaluate(() => (document.querySelector('main').textContent.match(/service cities/g) ?? []).length);
-    check('no JS: coverage stated once under the hero, apart from the 2-hour offer', coverage.length === 1 && /\d+ service cities across India/.test(coverage[0]) && /confirmed on WhatsApp/.test(coverage[0]) && !/2-hour/.test(coverage[0]) && coverageAll === 1, coverage[0]);
+    check('no JS: coverage stated once, apart from the 2-hour offer', coverage.length === 1 && /\d+ service cities across India/.test(coverage[0]) && /confirmed on WhatsApp/.test(coverage[0]) && !/2-hour/.test(coverage[0]) && coverageAll === 1, coverage[0]);
     const more = await page.$$eval('[data-home-more-link]', (as) => as.map((a) => [a.querySelector('.more__name').textContent.replace(/→/, '').trim(), a.getAttribute('href')]));
     const moreCodes = await Promise.all(more.map(async ([, href]) => (await ctx.request.get(`${base}${href}`)).status()));
     const moreExpected = ['Pooja Flowers', 'Car Decoration', 'Corporate Gifting', 'Flower Subscriptions'];
@@ -191,6 +191,13 @@ try {
     await ctx.route(/^https:\/\/([a-z0-9-]+\.)?(google-analytics\.com|googletagmanager\.com|analytics\.google\.com|wa\.me)\//, (route) => route.fulfill({ status: 204, body: '' }));
     const page = await ctx.newPage();
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    // This journey checks the settled carousel's tab order. Enter it by keyboard.
+    const skip = page.locator('[data-skip]');
+    if (await skip.isVisible()) {
+      await skip.focus();
+      await page.keyboard.press('Enter');
+      check('keyboard: skipping the studio focuses Shop bouquets', await page.locator('[data-home-shop]').evaluate(a => a === document.activeElement));
+    }
     let found = null;
     for (let i = 0; i < 40 && !found; i++) {
       await page.keyboard.press('Tab');
@@ -202,12 +209,13 @@ try {
     const h0 = await height();
     // Tab order: slide 1's links, then the controls; hidden slides' links are skipped.
     const order = [];
-    await page.locator('[data-home-photo-link]').last().focus();
+    await page.locator('[data-home-shop]').focus();
+    await page.keyboard.press('Shift+Tab');
     for (let i = 0; i < 8; i++) {
       await page.keyboard.press('Tab');
       order.push(await page.evaluate(() => document.activeElement?.getAttribute('href') ?? document.activeElement?.getAttribute('aria-label') ?? ''));
     }
-    check('keyboard: slide 1 links, then previous, the four selectors and next', JSON.stringify(order.slice(0, 7)) === JSON.stringify(['/categories/bouquets', '/locations/bengaluru#two-hour-delivery', 'Previous slide', 'Show slide 1: Bouquets', 'Show slide 2: Wedding garlands', 'Show slide 3: Pooja flowers', 'Show slide 4: Car decoration']), order.join(' | '));
+    check('keyboard: slide 1 links, then previous, the four selectors and next', JSON.stringify(order) === JSON.stringify(['/categories/bouquets', '/locations/bengaluru#two-hour-delivery', 'Previous slide', 'Show slide 1: Bouquets', 'Show slide 2: Wedding garlands', 'Show slide 3: Pooja flowers', 'Show slide 4: Car decoration', 'Next slide']), order.join(' | '));
     await page.locator('[data-hero-next]').focus();
     await page.keyboard.press('Enter');
     const afterNext = await active();
@@ -235,7 +243,7 @@ try {
     await ctx.close();
   }
 
-  // 5. Phone: swipe, the photo row scrolls on its own, and the city selector.
+  // 5. Phone: swipe, the collection grid fits, and the city selector.
   {
     const { ctx } = await phone({ width: 320, height: 640 });
     const page = await ctx.newPage();
@@ -250,28 +258,25 @@ try {
     const left = await active();
     await swipe(60, 260);
     check('swipe: left shows the next slide, right the previous', left === 1 && (await active()) === 0, `${left}`);
-    const row = await page.$eval('[data-home-photo-nav] ul', (ul) => {
-      const before = window.scrollX;
-      ul.scrollLeft = 200;
-      return { scrolls: ul.scrollWidth > ul.clientWidth, moved: ul.scrollLeft > 0, page: document.documentElement.scrollWidth - window.innerWidth, pageX: window.scrollX - before };
-    });
-    check('photo row scrolls on its own, no page overflow at 320px', row.scrolls && row.moved && row.page === 0 && row.pageX === 0, JSON.stringify(row));
-    const partial = await page.$$eval('[data-home-photo-link]', (as) => as.some((a) => { const r = a.getBoundingClientRect(); return r.left < window.innerWidth && r.right > window.innerWidth; }));
-    const labels = await page.$$eval('.pnav__label', (els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
-    check('photo row: a partial next tile as a scroll cue; labels at least 12px', partial && labels.every((size) => size >= 12), `${labels.join(',')}`);
-    // The last tile: reachable by touch (swipe the row to its end, then tap) and by keyboard.
-    const lastHref = await page.locator('[data-home-photo-link]').last().getAttribute('href');
-    await page.$eval('[data-home-photo-nav] ul', (ul) => ul.scrollTo({ left: ul.scrollWidth, behavior: 'instant' }));
-    const lastBox = await page.locator('[data-home-photo-link]').last().boundingBox();
+    const bounds = await page.$$eval('[data-home-photo-link]', (links) => links.map((link) => {
+      const rect = link.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, height: rect.height };
+    }));
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check('collection grid: all links fit at 320px with tappable targets', bounds.length === 4 && overflow === 0 && bounds.every(({ left, right, height }) => left >= 0 && right <= 320 && height >= 44));
+    const last = page.locator('[data-home-photo-link]').last();
+    const lastHref = await last.getAttribute('href');
+    await last.scrollIntoViewIfNeeded();
+    const lastBox = await last.boundingBox();
     const lastShown = lastBox && lastBox.x >= 0 && lastBox.x + lastBox.width <= 320;
-    await page.touchscreen.tap(lastBox.x + lastBox.width / 2, lastBox.y + lastBox.height / 2);
+    await last.tap();
     await page.waitForURL(new RegExp(`${lastHref}/?$`));
-    check('photo row: the last tile scrolls fully into view and opens by touch', lastShown, `${lastHref} at x ${Math.round(lastBox.x)}–${Math.round(lastBox.x + lastBox.width)}`);
+    check('collection grid: the last link opens by touch', lastShown, `${lastHref} at x ${Math.round(lastBox.x)}–${Math.round(lastBox.x + lastBox.width)}`);
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     await page.locator('[data-home-photo-link]').nth(-2).focus();
     await page.keyboard.press('Tab');
     const keyed = await page.evaluate(() => { const a = document.activeElement; const r = a.getBoundingClientRect(); return { href: a.getAttribute('href'), left: Math.round(r.left), right: Math.round(r.right) }; });
-    check('photo row: Tab reaches the last tile and scrolls it into view', keyed.href === lastHref && keyed.left >= 0 && keyed.right <= 320, JSON.stringify(keyed));
+    check('collection grid: Tab reaches the last link', keyed.href === lastHref && keyed.left >= 0 && keyed.right <= 320, JSON.stringify(keyed));
     await page.keyboard.press('Enter');
     await page.waitForURL(new RegExp(`${lastHref}/?$`));
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });

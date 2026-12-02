@@ -1,5 +1,5 @@
 ---
-// Featured bouquets, directly after occasions. Four designs (an editorial
+// Featured bouquets, directly after the hero. Four designs (an editorial
 // shortlist from src/data/launchCatalogue.ts); "View all" opens the bouquet
 // list, which holds every public bouquet, and `totalCount` is that list's size.
 // Each card has one action, "View bouquet": the product page holds the quick
@@ -32,7 +32,7 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
     <div class="chapter__inner">
       <header class="chapter__head">
         <h2 id="bouquets-title" class="chapter__title">Featured flower bouquets</h2>
-        <p class="chapter__lede">Roses, lilies and mixed flowers, each quoted on WhatsApp.</p>
+        <p class="chapter__lede">Roses, lilies and mixed bouquets.</p>
         <a href="/categories/bouquets" class="chapter__cta" data-all-bouquets-link>{`View all ${totalCount}`}<span class="chapter__cta-noun">{totalCount === 1 ? " bouquet" : " bouquets"}</span> <span aria-hidden="true">→</span></a>
         <span class="bq-petal" aria-hidden="true" data-bq-petal>
           <span class="bq-petal__shadow"></span>
@@ -79,7 +79,7 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
     margin: 0;
   }
   .bq__item { display: flex; flex-direction: column; min-width: 0; }
-  .bq__photo { display: block; aspect-ratio: 4 / 5; border-radius: 18px 18px 18px 4px; }
+  .bq__photo { display: block; aspect-ratio: 4 / 5; border-radius: 2px 2px 32px 2px; }
   .bq__photo img { transition: transform 0.7s var(--ease-premium); }
   .bq__item:hover .bq__photo img { transform: scale(1.035); }
   .bq__info { padding-top: 0.8rem; }
@@ -92,9 +92,14 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
   .bq__item:has(.bq__name a:focus-visible) { outline: 2px solid var(--color-rose-deep); outline-offset: 6px; border-radius: 18px; }
   .bq__flowers { margin: 0.3rem 0 0; color: var(--color-moss); font-size: 0.82rem; line-height: 1.4; }
   .bq__price { margin: 0.45rem 0 0; font-size: 0.95rem; font-weight: 600; color: var(--color-ink); }
-  .bq__view { display: inline-flex; justify-content: center; align-items: center; margin-top: auto; min-height: 44px; padding: 0.5rem 0.9rem; border: 1px solid color-mix(in srgb, var(--color-ink) 35%, transparent); border-radius: 999px; color: var(--color-ink); font-size: 0.85rem; font-weight: 600; transition: background-color 0.2s, border-color 0.2s, color 0.2s; }
+  .bq__view { display: inline-flex; justify-content: center; align-items: center; margin-top: auto; min-height: 44px; padding: 0.5rem 0.9rem; border: 1px solid color-mix(in srgb, var(--color-ink) 35%, transparent); border-radius: 2px 2px 14px; color: var(--color-ink); font-size: 0.85rem; font-weight: 600; transition: background-color 0.2s, border-color 0.2s, color 0.2s; }
   .bq__info { margin-bottom: 0.7rem; }
   .bq__item:hover .bq__view { border-color: var(--color-berry); background: var(--color-berry); color: #fff; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bq__photo img { transition: none; }
+    .bq__item:hover .bq__photo img { transform: none; }
+  }
 
   @media (min-width: 1024px) {
     .bq__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem 1.5rem; }
@@ -153,6 +158,7 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
           if (entry.boundingClientRect.top < 0) {
             observer.disconnect();
             petal.dataset.state = "settled";
+            window.removeEventListener("scroll", onScroll);
           }
           return;
         }
@@ -189,7 +195,14 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
         ], { duration: 900, easing: "cubic-bezier(.3,0,.3,1)", fill: "backwards" });
         glide.finished.then(() => (petal.dataset.state = "settled"), () => (petal.dataset.state = "settled"));
       }, { rootMargin: "0px 0px -12% 0px" });
-      observer.observe(heading);
+      // On a tall screen the heading can already be visible on arrival.
+      // Wait for the shopper to approach it before starting its motion.
+      let observing = false;
+      const observeOnApproach = () => {
+        if (observing || window.scrollY <= 0) return;
+        observing = true;
+        observer.observe(heading);
+      };
       // A jump from above the heading to below it never intersects it, so
       // the observer is silent: settle in place instead.
       const passed = () => {
@@ -200,6 +213,7 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
       };
       let pending = false;
       const onScroll = () => {
+        observeOnApproach();
         if (pending) return;
         pending = true;
         requestAnimationFrame(() => {
@@ -208,6 +222,7 @@ const flowerLine = (product: EditProduct) => (product.flowerTypes ?? []).slice(0
         });
       };
       window.addEventListener("scroll", onScroll, { passive: true });
+      observeOnApproach();
     }
   }
 </script>

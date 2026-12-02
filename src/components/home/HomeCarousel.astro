@@ -1,25 +1,11 @@
 ---
-// Homepage hero: a manual four-slide carousel. Each slide is one approved
-// product photograph across the full width, with live HTML text and one
-// action over it. The first slide is server-rendered and complete without
-// JavaScript (its heading is the page's H1); the others are rendered hidden
-// and their photographs load lazily, so without scripts the page opens on
-// slide 1 and nothing else.
-//
-// Every photograph covers the slide edge to edge, cropped per slide for wide
-// screens and phones (`focus`, `focusMobile`). The text sits over it; where
-// a photograph needs it, a scrim in the slide's own backdrop colour (sampled
-// from the photograph) keeps the text legible, at a strength set per slide.
-// The approved originals are square or portrait and at most 1254 px wide, so
-// on wide screens they are enlarged to fill the width.
-//
-// Controls: previous / next, four labelled slide selectors and touch swipe.
-// Inactive slides are `hidden`, so their links leave the tab order and the
-// accessibility tree. Left / Right arrows move between slides while focus is
-// on a control. No autoplay.
+// The opening campaign and existing category images share one manual
+// carousel. The first slide and its links render without JavaScript.
+import StudioEntrance from "./StudioEntrance.astro";
 export type HeroSlide = {
   id: string;
   headline: string;
+  emphasis?: string;
   action: string;
   href: string;
   /** Short name for the slide selector ("Show slide 2: Wedding garlands"). */
@@ -27,6 +13,8 @@ export type HeroSlide = {
   image?: { src: string; srcset?: string; width?: number; height?: number; alt: string };
   /** Campaign art (src/data/heroCampaignImages.json): AVIF and WebP srcsets in a <picture>. */
   picture?: { avif: string; webp: string };
+  /** Art-directed opening crop for smaller screens. */
+  mobileImage?: string;
   /** object-position on wide screens / on phones. */
   focus?: string;
   focusMobile?: string;
@@ -60,7 +48,8 @@ const { slides } = Astro.props;
           data-hero-slide={slide.id}
         >
           {slide.image && (
-            <picture>
+            <picture class="hero__art">
+              {slide.mobileImage && <source media="(max-width: 759px)" type="image/webp" srcset={slide.mobileImage} sizes="100vw" />}
               {slide.picture && <source type="image/avif" srcset={slide.picture.avif} sizes="(max-width: 759px) 210vw, 100vw" />}
               {slide.picture && <source type="image/webp" srcset={slide.picture.webp} sizes="(max-width: 759px) 210vw, 100vw" />}
             <img
@@ -73,27 +62,19 @@ const { slides } = Astro.props;
               alt={slide.image.alt}
               loading={index === 0 ? "eager" : "lazy"}
               fetchpriority={index === 0 ? "high" : undefined}
-              decoding={index === 0 ? "sync" : "async"}
+              decoding="async"
               data-home-hero-image={index === 0 ? "" : undefined}
             />
             </picture>
           )}
-          {index === 0 && (
-            <div class="hero__scene" aria-hidden="true" hidden data-hero-scene>
-              <canvas class="hero__canvas"></canvas>
-            </div>
-          )}
-          {index === 0 && <div class="hero__haze" aria-hidden="true" data-hero-haze></div>}
           <div class="hero__scrim" aria-hidden="true"></div>
-          {index === 0 && (
-            <div class="hero__scene hero__scene--front" aria-hidden="true" hidden data-hero-scene-front>
-              <canvas class="hero__canvas"></canvas>
-            </div>
-          )}
+          {index === 0 && <StudioEntrance href={slide.href} />}
           <div class="hero__copy">
-            <Heading class="hero__title fp-serif">{slide.headline}</Heading>
+            <Heading class="hero__title fp-serif">
+              {slide.headline}{slide.emphasis && <><span>{" "}</span><em>{slide.emphasis}</em></>}
+            </Heading>
             <a href={slide.href} class="hero__action" data-home-shop={index === 0 ? "" : undefined} data-hero-action>
-              {slide.action}
+              {slide.action}<span aria-hidden="true">→</span>
             </a>
             {index === 0 && (
               <p class="hero__express">
@@ -121,7 +102,7 @@ const { slides } = Astro.props;
             aria-current={index === 0 ? "true" : undefined}
             data-hero-dot={index}
           >
-            <span aria-hidden="true"></span>
+            <span class="hero__mark" aria-hidden="true"></span><span class="hero__selector-label">{slide.label}</span>
           </button>
         ))}
       </div>
@@ -133,6 +114,7 @@ const { slides } = Astro.props;
 </section>
 
 <script>
+  import { mountStudio } from "../../scripts/heroEntrance";
   for (const root of document.querySelectorAll<HTMLElement>("[data-home-carousel]")) {
     const slides = [...root.querySelectorAll<HTMLElement>("[data-hero-slide]")];
     const dots = [...root.querySelectorAll<HTMLButtonElement>("[data-hero-dot]")];
@@ -149,146 +131,10 @@ const { slides } = Astro.props;
       window.setTimeout(() => slides[target].classList.remove("is-entering"), 500);
       dots.forEach((dot, index) => (index === target ? dot.setAttribute("aria-current", "true") : dot.removeAttribute("aria-current")));
       current = target;
-      endScene("slide");
+      endScene();
     };
 
-    // Entrance (slide 1 only, once per tab session): the bouquet through a
-    // light warm haze with petals already in the air, a diagonal breeze that
-    // clears it, settling into the still hero by about 4.5 s (renderer in
-    // src/scripts/heroEntrance.ts, loaded only when it is going to play).
-    // The first-paint haze is CSS (html.hero-intro, set before paint by
-    // src/scripts/inline/page-flags.js), so the arrival needs no script; the
-    // renderer takes it over on its first frame, and if the renderer cannot
-    // start in time the haze clears on its own and the hero stays still.
-    // Never with reduced motion or without JavaScript. Ends (with a short
-    // fade) on a slide change, a scroll away from the hero, the tab being
-    // hidden, the featured landing beginning or a resize; marked played when
-    // its first frame is drawn. The headline and both links sit above it and
-    // work throughout; the scene has no pointer events.
-    const SCENE_KEY = "fp-hero-entrance";
-    const html = document.documentElement;
-    const sceneHost = slides[0].querySelector<HTMLElement>("[data-hero-scene]");
-    const sceneCanvas = sceneHost?.querySelector("canvas") ?? null;
-    // In-front petals on a second canvas above the scrim (still under the copy
-    // and the controls), so they keep their colour where the scrim is strong.
-    const frontHost = slides[0].querySelector<HTMLElement>("[data-hero-scene-front]");
-    const frontCanvas = frontHost?.querySelector("canvas") ?? null;
-    const heroImage = slides[0].querySelector<HTMLImageElement>("img");
-    type SceneHandle = { end(reason: "slide" | "scroll" | "hidden" | "landing" | "resize"): void };
-    let scene: SceneHandle | null = null;
-    let scenePending = false;
-    let sceneDone = false;
-    const sessionFlag = (key: string, set = false) => {
-      try {
-        if (set) sessionStorage.setItem(key, "1");
-        return sessionStorage.getItem(key) === "1";
-      } catch {
-        return set;
-      }
-    };
-    const motionAllowed = () => window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
-    // The first-paint haze goes (fading) once the scene will not play or has ended.
-    const clearHaze = () => {
-      html.classList.add("hero-intro-done");
-    };
-    const endScene = (reason: "slide" | "scroll" | "hidden" | "landing" | "resize") => {
-      sceneDone = true;
-      scene?.end(reason);
-      scene = null;
-      clearHaze();
-    };
-    // Once the featured landing has begun, the hero scene ends (or never starts).
-    let landingBegun = false;
-    document.addEventListener("fp:petals-landing", () => {
-      landingBegun = true;
-      endScene("landing");
-    });
-    const heroBox = () => slides[0].getBoundingClientRect();
-    const inView = () => {
-      const r = heroBox();
-      return r.top > -r.height * 0.25 && r.bottom > 0 && r.top < window.innerHeight;
-    };
-    const eligible = () =>
-      !sceneDone && !landingBegun && current === 0 && motionAllowed() && document.visibilityState === "visible" && inView() && !sessionFlag(SCENE_KEY) && html.classList.contains("hero-intro");
-
-    async function startScene() {
-      if (scene || scenePending || !sceneHost || !sceneCanvas || !frontHost || !frontCanvas || !heroImage || !eligible()) return;
-      // The haze is at full strength for its first ~3.2 s (CSS); the renderer
-      // must take over before then (by 3 s from navigation), or the hero
-      // simply clears and stays still.
-      const deadline = 3000;
-      scenePending = true;
-      try {
-        // Clear of the headline's lines (not its whole box), both links and the controls.
-        const o = heroBox();
-        const title = slides[0].querySelector(".hero__title");
-        const lines = title ? (() => { const range = document.createRange(); range.selectNodeContents(title); return [...range.getClientRects()]; })() : [];
-        const avoid = [...lines, ...[...slides[0].querySelectorAll("[data-home-shop], .hero__express"), root.querySelector("[data-hero-controls]")]
-          .filter((el): el is Element => Boolean(el))
-          .map((el) => el.getBoundingClientRect())]
-          .map((r) => new DOMRect(r.left - o.left, r.top - o.top, r.width, r.height));
-        const { prepareScene } = await import("../../scripts/heroEntrance");
-        if (!eligible() || performance.now() > deadline) return clearHaze();
-        const prepared = await prepareScene({
-          slide: slides[0],
-          image: heroImage,
-          host: sceneHost,
-          canvas: sceneCanvas,
-          frontHost,
-          frontCanvas,
-          avoid,
-          maskSrc: "/images/hero/hero-bouquets-mask-836w.webp",
-          petalSrcs: { blush: "/images/petals/petal-blush.svg", cream: "/images/petals/petal-cream.svg" },
-          onBegin: () => {
-            // Playback has begun: marked played, the CSS haze handed over.
-            sessionFlag(SCENE_KEY, true);
-            html.classList.add("hero-live");
-            sceneHost.dataset.state = "playing";
-          },
-          onEnd: (reason) => {
-            sceneHost.dataset.state = "ended";
-            sceneHost.dataset.reason = reason;
-            scene = null;
-            sceneDone = true;
-            clearHaze();
-          },
-        });
-        // Renderer failure, artwork not ready in time, or no longer eligible:
-        // the static hero (the haze clears on its own).
-        if (!prepared || !eligible() || performance.now() > deadline + 300) return clearHaze();
-        scene = prepared;
-        prepared.start();
-      } catch {
-        clearHaze();
-      } finally {
-        scenePending = false;
-      }
-    }
-
-    if (sceneHost && heroImage && html.classList.contains("hero-intro") && motionAllowed() && !sessionFlag(SCENE_KEY)) {
-      const loaded = () => heroImage.complete && heroImage.naturalWidth > 0;
-      const tryStart = () => {
-        if (loaded()) void startScene();
-      };
-      if (loaded()) tryStart();
-      else heroImage.addEventListener("load", tryStart, { once: true });
-      heroImage.addEventListener("error", clearHaze, { once: true });
-      // A scroll away from the hero (even a quick one) ends the scene cleanly.
-      const onScroll = () => {
-        if (!scene) return;
-        const r = heroBox();
-        if (r.top < -r.height * 0.2 || !inView()) endScene("scroll");
-      };
-      window.addEventListener("scroll", onScroll, { passive: true });
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState !== "visible") endScene("hidden");
-      });
-      let width = window.innerWidth;
-      window.addEventListener("resize", () => {
-        if (window.innerWidth !== width && scene) endScene("resize");
-        width = window.innerWidth;
-      });
-    } else clearHaze();
+    const endScene = mountStudio(slides[0]);
 
     root.querySelector("[data-hero-prev]")?.addEventListener("click", () => show(current - 1));
     root.querySelector("[data-hero-next]")?.addEventListener("click", () => show(current + 1));
@@ -332,43 +178,30 @@ const { slides } = Astro.props;
 
 <style>
   .hero {
-    position: relative;
-    background: var(--color-ivory, #fbf8f1);
+    --scene-ink: #33241e;
+    --scene-rose: #772a3b;
+    background: #f5ede1;
   }
-  .hero__viewport {
-    display: grid;
-    touch-action: pan-y;
-  }
+  .hero__viewport { display: grid; touch-action: pan-y; }
   .hero__slide {
     grid-area: 1 / 1;
     position: relative;
+    isolation: isolate;
     overflow: hidden;
-    /* One height for every slide, so changing slide never moves the page. */
-    height: clamp(420px, 118vw, 540px);
+    height: clamp(478px, 132vw, 590px);
     background: var(--backdrop);
-    color: #1f3b31;
+    color: var(--scene-ink);
   }
   .hero__slide[hidden] {
     display: none;
   }
-  .hero__slide--dark {
-    color: #fbf8f1;
+  .hero__slide--dark { color: #fff7eb; }
+  .hero__slide.is-entering { animation: hero-in 420ms ease-out; }
+  @keyframes hero-in { from { opacity: 0.55; } }
+  .hero__art {
+    position: absolute;
+    inset: 0;
   }
-  .hero__slide.is-entering {
-    animation: hero-in 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  @keyframes hero-in {
-    from {
-      opacity: 0.35;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hero__slide.is-entering {
-      animation: none;
-    }
-  }
-
-  /* The photograph, edge to edge. */
   .hero__img {
     position: absolute;
     inset: 0;
@@ -377,17 +210,18 @@ const { slides } = Astro.props;
     object-fit: cover;
     object-position: var(--focus-m);
   }
-  /* Phones: text at the top, over a scrim that fades down into the photo. */
   .hero__scrim {
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--backdrop) var(--scrim-m), transparent) 0,
-      color-mix(in srgb, var(--backdrop) calc(var(--scrim-m) * 0.82), transparent) 40%,
-      transparent 66%
-    );
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--backdrop) var(--scrim-m), transparent) 18%, color-mix(in srgb, var(--backdrop) calc(var(--scrim-m) * 0.88), transparent) 40%, transparent 69%);
     pointer-events: none;
+  }
+  .hero__slide[data-hero-slide="bouquets"] .hero__img {
+    inset-block-start: 35%;
+    height: 65%;
+  }
+  .hero__slide[data-hero-slide="bouquets"] .hero__scrim {
+    background: linear-gradient(to bottom, #eadbc4 35%, rgb(234 219 196 / 0.92) 40%, transparent 61%);
   }
   .hero__copy {
     position: relative;
@@ -395,243 +229,143 @@ const { slides } = Astro.props;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.85rem;
-    padding: 1.2rem 16px 0;
+    gap: 0.75rem;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding: 1.45rem clamp(18px, 5vw, 72px) 0;
   }
   .hero__title {
     margin: 0;
-    max-width: 13ch;
-    font-size: clamp(1.95rem, 9.2vw, 2.6rem);
-    font-weight: 450;
-    line-height: 1.04;
-    letter-spacing: -0.02em;
+    max-width: 15ch;
+    font-size: clamp(2.4rem, 10.7vw, 3.65rem);
+    font-weight: 410;
+    line-height: 0.99;
+    letter-spacing: -0.037em;
     color: inherit;
-    text-wrap: balance;
+  }
+  .hero__title em {
+    display: block;
+    color: var(--scene-rose);
+    font-weight: 380;
   }
   .hero__action {
     display: inline-flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 1.3rem;
     min-height: 46px;
-    padding: 0 1.3rem;
-    border-radius: 2px;
-    background: #1f3b31;
-    color: #fbf8f1;
-    font-family: var(--font-display);
-    font-size: 1.05rem;
+    padding-inline: 1.05rem;
+    border-radius: 2px 2px 16px 2px;
+    background: var(--scene-rose);
+    color: #fff7eb;
+    font-size: 0.98rem;
+    font-weight: 500;
     text-decoration: none;
-    transition: background-color 0.2s;
+    transition: background-color 180ms ease;
   }
-  .hero__action:hover {
-    background: #162c24;
-  }
-  .hero__slide--dark .hero__action {
-    background: #fbf8f1;
-    color: #1f3b31;
-  }
-  .hero__slide--dark .hero__action:hover {
-    background: #fff;
-  }
-  .hero__action:focus-visible,
-  .hero__express a:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 3px;
-  }
-  .hero__slide--light .hero__action:focus-visible {
-    outline-color: #1f3b31;
-  }
-  /* The 2-hour link sits lowest, over the photograph on phones: its own
-     panel in the slide's backdrop keeps it legible on any crop. */
+  .hero__action:hover { background: #581d2d; }
+  .hero__slide--dark .hero__action { background: #fff7eb; color: #33241e; }
+  .hero__slide--dark .hero__action:hover { background: #f3e1cd; }
   .hero__express {
     display: flex;
     flex-direction: column;
-    margin: -0.2rem 0 0;
-    padding: 0 0.75rem 0.5rem;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--backdrop) 88%, transparent);
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
-    font-size: 0.8125rem;
-    line-height: 1.35;
+    margin: 0;
+    color: inherit;
+    font-size: 0.79rem;
+    line-height: 1.25;
   }
   .hero__express a {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     min-height: 44px;
+    font-size: 0.92rem;
+    font-weight: 530;
     color: inherit;
-    font-size: 0.95rem;
-    font-weight: 500;
     text-decoration: underline;
-    text-underline-offset: 0.22em;
+    text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
+    text-underline-offset: 0.24em;
   }
+  .hero__express a:hover { text-decoration-color: currentColor; }
+  .hero__action:focus-visible, .hero__express a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+  .hero__slide--light .hero__action:focus-visible { outline-color: var(--scene-rose); }
 
-  /* Entrance (slide 1): the canvas sits over the photograph and under the
-     scrim, the copy and the controls; out of layout, no pointer events. */
-  .hero__scene {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    transition: opacity 0.25s ease;
-  }
-  .hero__scene[hidden] {
-    display: none;
-  }
-  .hero__scene.is-ending {
-    opacity: 0;
-  }
-  .hero__canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-  /* First-paint haze: only while the entrance is due (html.hero-intro, set
-     before paint). The renderer takes it over on its first frame
-     (html.hero-live); if it cannot, the haze clears by itself. */
-  .hero__haze {
-    position: absolute;
-    inset: 0;
-    display: none;
-    background: rgb(250 238 228 / 0.42);
-    pointer-events: none;
-  }
-  :global(html.hero-intro) .hero__haze {
-    display: block;
-    animation: hero-haze-clear 0.9s ease 3.2s forwards;
-  }
-  :global(html.hero-intro.hero-intro-done) .hero__haze {
-    animation: hero-haze-clear 0.35s ease forwards;
-  }
-  :global(html.hero-intro.hero-live) .hero__haze {
-    display: none;
-  }
-  @keyframes hero-haze-clear {
-    to {
-      opacity: 0;
-      visibility: hidden;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hero__haze,
-    .hero__scene {
-      display: none !important;
-    }
-  }
-
-  /* Controls: one pill over the bottom of the slide, legible on any photograph. */
   .hero__controls {
-    position: absolute;
-    left: 50%;
-    bottom: 14px;
-    translate: -50% 0;
+    position: relative;
     z-index: 2;
     display: none;
     align-items: center;
-    border-radius: 999px;
-    background: rgb(251 248 241 / 0.92);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    box-shadow: 0 6px 20px -10px rgb(20 30 25 / 0.45);
-    color: #1f3b31;
+    justify-content: center;
+    gap: 0.1rem;
+    min-height: 49px;
+    color: var(--scene-ink);
+    border-bottom: 1px solid #dfd2c1;
+    padding-inline: 12px;
   }
-  :global(html.js) .hero__controls {
-    display: flex;
-  }
-  .hero__arrow,
-  .hero__dot {
-    display: inline-grid;
-    place-items: center;
-    height: 44px;
+  :global(html.js) .hero__controls { display: flex; }
+  .hero__arrow, .hero__dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
     padding: 0;
     border: 0;
     background: none;
     color: inherit;
     cursor: pointer;
   }
-  .hero__arrow {
-    width: 44px;
-    border-radius: 999px;
-  }
   .hero__arrow svg {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.6;
+    stroke-width: 1.5;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .hero__dots {
-    display: flex;
-  }
-  .hero__dot {
-    width: 34px;
-  }
-  .hero__dot span {
+  .hero__dots { display: flex; }
+  .hero__dot { gap: 0.6rem; }
+  .hero__mark {
     display: block;
-    width: 22px;
-    height: 3px;
-    border-radius: 2px;
-    background: rgb(31 59 49 / 0.3);
-    transition: background-color 0.2s, width 0.2s;
+    width: 6px;
+    height: 6px;
+    border: 1px solid #896852;
+    border-radius: 50%;
   }
-  .hero__dot[aria-current="true"] span {
-    width: 28px;
-    background: #1f3b31;
-  }
-  .hero__arrow:focus-visible,
-  .hero__dot:focus-visible {
-    outline: 2px solid #1f3b31;
-    outline-offset: -3px;
-  }
+  .hero__dot[aria-current="true"] .hero__mark { border-color: var(--scene-rose); background: var(--scene-rose); }
+  .hero__selector-label { display: none; }
+  .hero__arrow:hover, .hero__dot:hover, .hero__dot[aria-current="true"] { color: var(--scene-rose); }
+  .hero__arrow:focus-visible, .hero__dot:focus-visible { outline: 2px solid var(--scene-rose); outline-offset: -3px; }
 
-  @media (min-width: 480px) {
-    .hero__copy {
-      padding-inline: 24px;
-    }
-  }
-
-  /* Wider screens: text on the left, the scrim fading to the right. */
   @media (min-width: 760px) {
-    .hero__slide {
-      height: clamp(440px, 38vw, 560px);
-    }
-    .hero__img {
-      object-position: var(--focus);
-    }
+    .hero__slide { height: clamp(500px, 44vw, 700px); }
+    .hero__img { object-position: var(--focus); }
+    .hero__slide[data-hero-slide="bouquets"] .hero__img { inset-block-start: 0; height: 100%; }
     .hero__scrim {
-      background: linear-gradient(
-        to right,
-        color-mix(in srgb, var(--backdrop) var(--scrim), transparent) 0,
-        color-mix(in srgb, var(--backdrop) calc(var(--scrim) * 0.85), transparent) 36%,
-        transparent 64%
-      );
+      background: linear-gradient(to right, color-mix(in srgb, var(--backdrop) var(--scrim), transparent) 12%, color-mix(in srgb, var(--backdrop) var(--scrim), transparent) 33%, transparent 64%);
+    }
+    .hero__slide[data-hero-slide="bouquets"] .hero__scrim {
+      background: linear-gradient(to right, rgb(241 227 205 / 0.48), rgb(241 227 205 / 0.18) 32%, transparent 61%);
     }
     .hero__copy {
       justify-content: center;
       gap: 1.4rem;
       height: 100%;
-      max-width: 1440px;
-      margin: 0 auto;
-      padding: 0 clamp(32px, 6vw, 96px) 2.5rem;
+      padding-block: 0 1rem;
     }
-    .hero__title {
-      max-width: 12ch;
-      font-size: clamp(2.6rem, 5.2vw, 4.6rem);
-    }
-    .hero__express {
-      position: absolute;
-      left: clamp(32px, 6vw, 96px);
-      bottom: 1.1rem;
-      margin: 0;
-      padding: 0;
-      background: none;
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
-    .hero__controls {
-      left: auto;
-      right: clamp(16px, 3vw, 40px);
-      bottom: 18px;
-      translate: none;
-    }
+    .hero__title { font-size: clamp(3.1rem, 6.25vw, 6.2rem); }
+    .hero__action { padding-inline: 1.2rem; }
+    .hero__express { margin-top: 0.25rem; font-size: 0.86rem; }
+    .hero__express a { font-size: 1rem; }
+    .hero__controls { gap: 0.5rem; min-height: 56px; }
+    .hero__dots { gap: clamp(12px, 3vw, 48px); }
+    .hero__selector-label { display: inline; font-size: 0.9rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero__slide.is-entering { animation: none; }
+    .hero__action { transition: none; }
   }
 </style>

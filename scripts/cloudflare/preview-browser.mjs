@@ -29,14 +29,14 @@ export async function runBrowserChecks(base, { playwright, chrome } = {}) {
     chromium = mod.chromium ?? mod.default?.chromium;
     if (!chromium?.launch) throw new Error('playwright-core has no chromium.launch');
   } catch (error) {
-    check('browser available', false, `playwright-core not found (${error.message.split('\n')[0]}); browser checks NOT executed`);
+    check('browser available', false, `Browser checks NOT executed (playwright-core not found: ${error.message.split('\n')[0]})`);
     return results;
   }
   let browser;
   try {
     browser = await chromium.launch({ headless: true, executablePath: chrome ?? process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
   } catch (error) {
-    check('browser available', false, `Chrome did not start (${error.message.split('\n')[0]}); browser checks NOT executed`);
+    check('browser available', false, `Browser checks NOT executed (Chrome did not start: ${error.message.split('\n')[0]})`);
     return results;
   }
   const origin = new URL(base).origin;
