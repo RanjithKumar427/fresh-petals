@@ -104,7 +104,9 @@ const DELIVERY_TITLE_ALIASES: Partial<Record<string, string>> = {
 function deliveryHeadings(city: Pick<ServiceCity, "slug" | "name">): Pick<CityHub, "title" | "h1"> {
   const alias = DELIVERY_TITLE_ALIASES[city.slug];
   const titleCity = alias ? `${city.name} (${alias})` : city.name;
-  const specialty = city.slug === "vijayawada" ? " | Poola Mala" : "";
+  // City-specific offers kept in the title after the shared heading: Bengaluru's
+  // eligible 2-hour option (only there) and Vijayawada's poola mala.
+  const specialty = ({ bengaluru: " | 2-Hour Options", vijayawada: " | Poola Mala" } as Partial<Record<string, string>>)[city.slug] ?? "";
   return {
     title: `Flower Delivery in ${titleCity}${specialty} | Fresh Petals`,
     h1: `Flower delivery in ${city.name}`,

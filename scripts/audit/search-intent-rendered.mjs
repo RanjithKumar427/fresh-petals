@@ -130,7 +130,8 @@ for (const city of cities) {
   if (city.slug === "bengaluru") {
     check(pickup && express && /id="kr-market-pickup"/.test(response.text) && /id="two-hour-delivery"/.test(response.text), "Bengaluru shows KR Market pickup and the 2-hour option");
     check(/confirmed pre-orders only/.test(doc.text) && /eligible/.test(doc.text), "Bengaluru limits pickup to confirmed pre-orders and 2-hour to eligible orders");
-  } else check(!pickup && !express, `${path} makes no pickup or 2-hour claim`);
+    check(doc.title === "Flower Delivery in Bengaluru (Bangalore) | 2-Hour Options | Fresh Petals", `Bengaluru title keeps the 2-hour option (${doc.title})`);
+  } else check(!pickup && !express && !/2-Hour/i.test(doc.title), `${path} makes no pickup or 2-hour claim`);
   check(/locality or pincode/.test(doc.text) && /before you pay/.test(doc.text), `${path} says what to send and what is confirmed before paying`);
   doc.links.filter((link) => crawlable(link.href)).forEach((link) => linkTargets.add(pathOf(link.href)));
 }
