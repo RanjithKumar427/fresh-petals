@@ -29,7 +29,7 @@ import { bouquetLine, isVaseArrangement, poojaSections, presentationKind } from 
 import { productPhotoAlt } from "../../data/productPhotos";
 import { QUOTE_ONLY_ENQUIRE_LABEL, QUOTE_ONLY_PRICE_LABEL, isQuoteOnly } from "../../shared/quoteOnly";
 import { photoDimensions, photoVariants } from "../../data/photoManifest";
-import { bengaluruExpressEnquiryHref, cityEnquiryHref, productEnquiryDraft } from "../../utils/cityEnquiry";
+import { bengaluruExpressEnquiryHref, bengaluruPickupEnquiryHref, cityEnquiryHref, productEnquiryDraft } from "../../utils/cityEnquiry";
 import { BOUQUET_GUIDE, GARLAND_GUIDE, POOJA_GUIDE, SENDING_GUIDE, type Guide } from "../../data/guides";
 import { COLLECTIONS_LINK, indexableCategorySlugs } from "../../data/collectionNavigation";
 import { CAR_DECORATION_LINK, CORPORATE_FLORAL_GIFTING_LINK } from "../../data/navigation";
@@ -218,7 +218,7 @@ const moreCollections = catalogue.collections.length - tiles.length;
 const nearby = (hub.nearby ?? []).map((slug) => findCity(slug)).filter((other): other is NonNullable<typeof other> => !!other && hasHub(other) && other.slug !== city.slug);
 
 const path = `${LOCATIONS_PATH}/${city.slug}`;
-const enquiryHref = cityEnquiryHref(city.name);
+const enquiryHref = cityEnquiryHref(city.name, isBengaluru ? "Delivery locality or pincode" : undefined);
 const breadcrumbJsonLd = {
   "@type": "BreadcrumbList",
   itemListElement: [
@@ -229,8 +229,8 @@ const breadcrumbJsonLd = {
 };
 const steps = [
   { label: "Choose", detail: "Open a design from this page or from the collections and add it to your basket, or enquire about it directly." },
-  { label: "Tell us where and when", detail: `Your order is marked for ${city.name}. Add the date and the recipient's address when you send it. No pincode is needed to start.` },
-  { label: "We confirm on WhatsApp", detail: "Availability for your date, the price and the delivery charge are confirmed before you pay. Nothing is charged on this website." },
+  { label: "Tell us where and when", detail: isBengaluru ? "Send the date and the delivery locality or pincode, or tell us you want to collect your pre-order at KR Market." : `Your order is marked for ${city.name}. Add the date and the recipient's address when you send it. No pincode is needed to start.` },
+  { label: "We confirm on WhatsApp", detail: isBengaluru ? "Before you pay, we confirm availability, total price and delivery or pickup details." : "Availability for your date, the price and the delivery charge are confirmed before you pay. Nothing is charged on this website." },
 ];
 ---
 
@@ -254,23 +254,40 @@ const steps = [
               {hub.intro.map((paragraph) => <p>{paragraph}</p>)}
             </div>
             {isBengaluru && (
-              <a href="#two-hour-delivery" class="mt-3 inline-flex min-h-[44px] items-center font-semibold text-ink underline underline-offset-4">Check 2-hour flower delivery</a>
+              <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+                <a href="#bouquets" class="inline-flex min-h-[44px] items-center rounded-full bg-berry px-5 font-semibold text-white hover:bg-berry-deep">Browse bouquets</a>
+                <a href="#kr-market-pickup" class="inline-flex min-h-[44px] items-center font-semibold text-ink underline underline-offset-4">Pre-order pickup</a>
+                <a href="#two-hour-delivery" class="inline-flex min-h-[44px] items-center font-semibold text-ink underline underline-offset-4">Check 2-hour delivery</a>
+              </div>
             )}
           </div>
 
           <div class="rounded-[18px] border border-line bg-paper p-5 md:self-start md:p-6" data-city-order>
             <h2 class="fp-serif text-lg text-ink">Ordering for {city.name}</h2>
             <p class="mt-2 text-sm leading-6 text-moss">
-              {city.name} is one of {serviceCityCount()} cities we take orders for. Share the date and the address; we confirm availability, price and delivery details on WhatsApp.
+              {isBengaluru
+                ? "For delivery, send your chosen flowers, the date and the locality or pincode. We’ll confirm availability, timing and the total including delivery on WhatsApp."
+                : `${city.name} is one of ${serviceCityCount()} cities we take orders for. Share the date and the address; we confirm availability, price and delivery details on WhatsApp.`}
             </p>
-            <ul class="mt-3 space-y-2 text-sm leading-6 text-moss" data-city-ordering-points>
+            {!isBengaluru && <ul class="mt-3 space-y-2 text-sm leading-6 text-moss" data-city-ordering-points>
               {CITY_ORDERING_POINTS.map((point) => (
                 <li class="flex gap-2.5"><span class="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-berry"></span>{point}</li>
               ))}
-            </ul>
+            </ul>}
             <a href={enquiryHref} target="_blank" rel="noopener noreferrer" data-city-enquiry={city.slug} class="mt-4 inline-flex min-h-[48px] items-center justify-center rounded-full bg-berry px-6 text-sm font-semibold text-white transition hover:bg-berry-deep">
-              Ask about flowers for {city.name} on WhatsApp
+              {isBengaluru ? "Ask about delivery on WhatsApp" : `Ask about flowers for ${city.name} on WhatsApp`}
             </a>
+            {isBengaluru && (
+              <section id="kr-market-pickup" aria-labelledby="pickup-heading" class="mt-6 scroll-mt-28 border-t border-line pt-5">
+                <h2 id="pickup-heading" class="fp-serif text-lg text-ink">Pre-order pickup at KR Market</h2>
+                <p class="mt-2 text-sm leading-6 text-moss">
+                  Pickup is for confirmed pre-orders only. Tell us what you’d like and when you can collect it. We’ll share the pickup time and directions after confirming the order.
+                </p>
+                <a href={bengaluruPickupEnquiryHref()} target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex min-h-[44px] items-center text-sm font-semibold text-ink underline underline-offset-4 hover:text-berry">
+                  Ask about pickup on WhatsApp
+                </a>
+              </section>
+            )}
             {isBengaluru && (
               <section id="two-hour-delivery" aria-labelledby="two-hour-heading" class="mt-6 scroll-mt-28 border-t border-line pt-5">
                 <h2 id="two-hour-heading" class="fp-serif text-lg text-ink">2-hour flower delivery in Bengaluru</h2>
@@ -470,7 +487,8 @@ const steps = [
           ))}
         </ol>
         <p class="mt-6 max-w-3xl text-sm leading-7 text-moss">
-          We do not promise same-day or timed delivery on this website, and delivery charges are not fixed here: both are confirmed for your address and date on WhatsApp. {HUB_PHOTO_NOTE} Ordering for someone else? Read <a href={SENDING_GUIDE.path} class="font-semibold text-ink underline underline-offset-4">sending flowers to another city</a>.
+          {!isBengaluru && "We do not promise same-day or timed delivery on this website, and delivery charges are not fixed here: both are confirmed for your address and date on WhatsApp. "}
+          {HUB_PHOTO_NOTE} Ordering for someone else? Read <a href={SENDING_GUIDE.path} class="font-semibold text-ink underline underline-offset-4">sending flowers to another city</a>.
         </p>
         <div class="mt-6 flex flex-wrap gap-3">
           <a href={enquiryHref} target="_blank" rel="noopener noreferrer" data-city-enquiry={city.slug} class="inline-flex min-h-[48px] items-center justify-center rounded-full bg-berry px-6 text-sm font-semibold text-white transition hover:bg-berry-deep">

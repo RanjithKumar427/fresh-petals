@@ -8,9 +8,9 @@ import { quoteBriefLines } from "./quoteBrief";
 import { fittingEnquiryLines, isOnSiteFitting } from "./fittingEnquiry";
 
 /** A general enquiry for one city (the directory and the hub's own button). */
-export function cityEnquiryHref(cityName: string): string {
+export function cityEnquiryHref(cityName: string, deliveryDetail = "Delivery address"): string {
   return whatsappLink(
-    ["Hi Fresh Petals, I'd like to send flowers.", `Recipient city: ${cityName}`, "What I'm looking for (bouquet / garland / pooja flowers): ", "Date: ", "Delivery address: ", "", "Please confirm availability, the price and the delivery details."].join("\n")
+    ["Hi Fresh Petals, I'd like to send flowers.", `Recipient city: ${cityName}`, "What I'm looking for (bouquet / garland / pooja flowers): ", "Date: ", `${deliveryDetail}: `, "", "Please confirm availability, the price and the delivery details."].join("\n")
   );
 }
 
@@ -24,6 +24,17 @@ export function bengaluruExpressEnquiryHref(): string {
     "Needed by: ",
     "",
     "Please confirm availability, delivery timing and the total price.",
+  ].join("\n"));
+}
+
+/** A pre-order pickup enquiry from the Bengaluru hub. */
+export function bengaluruPickupEnquiryHref(): string {
+  return whatsappLink([
+    "Hi Fresh Petals, I'd like to pre-order flowers for pickup at KR Market, Bengaluru.",
+    "Flower or design: ",
+    "Preferred pickup date and time: ",
+    "",
+    "Please confirm availability, the total price and collection details.",
   ].join("\n"));
 }
 

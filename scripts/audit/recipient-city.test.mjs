@@ -78,5 +78,5 @@ test('general WhatsApp contact is unchanged: no gate on it', () => {
     assert.doesNotMatch(source, /data-product-enquiry|requireRecipientCity/, file);
   }
   const general = read('src/utils/cityEnquiry.ts');
-  assert.match(general, /export function cityEnquiryHref\(cityName: string\)/);
+  assert.match(general, /export function cityEnquiryHref\(cityName: string, deliveryDetail = "Delivery address"\)/);
 });

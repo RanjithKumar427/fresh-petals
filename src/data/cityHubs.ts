@@ -100,15 +100,12 @@ export const CITY_HUBS: CityHub[] = [
     slug: "bengaluru",
     title: "Bengaluru (Bangalore) Flower Delivery | 2-Hour Options | Fresh Petals",
     description:
-      "Shop bouquets, pooja flowers and garlands in Bengaluru (Bangalore). Ask about 2-hour flower delivery for eligible orders. Timing confirmed on WhatsApp.",
-    h1: "Flowers for delivery in Bengaluru",
-    updated: "2026-11-29",
+      "Order fresh flowers in Bengaluru for delivery or pre-order pickup at KR Market. Ask about 2-hour flower delivery for eligible orders. Timing confirmed on WhatsApp.",
+    h1: "Flower delivery in Bengaluru",
+    updated: "2026-12-03",
     emphasis: "Bouquets for gifts, wedding garlands and pooja flowers.",
-    // Neutral service wording only. Where the business began is not
-    // confirmed (docs/seo/release-3-evidence-and-content-briefs.md, item 8),
-    // so the page makes no origin claim for Bengaluru or anywhere else.
     intro: [
-      "Sending flowers to someone in Bengaluru? Choose a design below or browse the full catalogue for the city.",
+      "Order fresh flowers for delivery in Bengaluru or arrange pickup of a confirmed pre-order at KR Market.",
     ],
     sections: [
       {
@@ -171,7 +168,7 @@ export const CITY_HUBS: CityHub[] = [
       {
         question: "Do you deliver across Bengaluru?",
         answer:
-          "Bengaluru is one of the cities we take orders for. Send us the delivery address and the date on WhatsApp and we confirm whether we can deliver there on that date, and the delivery charge, before you pay.",
+          "Send your Bengaluru locality or pincode and the date on WhatsApp. We confirm whether we can deliver there on that date and the delivery charge before you pay.",
       },
       {
         question: "I searched for Bangalore. Is this the same place?",

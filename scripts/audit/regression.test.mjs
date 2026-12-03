@@ -596,7 +596,12 @@ test('recipient city: only an explicit choice, validated; browsing offers a city
   // City drafts: the general city enquiry names the page's city; a product draft names none until chosen.
   const city = load('src/utils/cityEnquiry.ts');
   const general = decodeURIComponent(city.cityEnquiryHref('Kochi'));
-  assert(general.startsWith('https://wa.me/919652012274?text=') && /Recipient city: Kochi/.test(general) && !/₹/.test(general));
+  assert(general.startsWith('https://wa.me/919652012274?text=') && /Recipient city: Kochi/.test(general) && /Delivery address:/.test(general) && !/₹/.test(general));
+  const delivery = new URL(city.cityEnquiryHref('Bengaluru', 'Delivery locality or pincode')).searchParams.get('text');
+  assert.match(delivery, /Recipient city: Bengaluru[\s\S]*Delivery locality or pincode:/);
+  const pickup = new URL(city.bengaluruPickupEnquiryHref()).searchParams.get('text');
+  assert.match(pickup, /pre-order flowers for pickup at KR Market, Bengaluru\.[\s\S]*Flower or design:[\s\S]*Preferred pickup date and time:/);
+  assert.doesNotMatch(pickup, /Delivery address|pincode|₹/);
   const express = new URL(city.bengaluruExpressEnquiryHref()).searchParams.get('text');
   assert(express.includes('2-hour flower delivery available') && express.includes('Recipient city: Bengaluru'));
   assert(express.includes('Delivery locality or pincode:') && express.includes('Needed by:'));

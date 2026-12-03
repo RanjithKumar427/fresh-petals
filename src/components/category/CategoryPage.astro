@@ -197,6 +197,9 @@ const listingJsonLd = {
             landing ? (
               <div class="max-w-3xl space-y-3 text-sm leading-7 text-moss md:text-base">
                 {landing.intro.map((paragraph) => <p>{paragraph}</p>)}
+                {category.slug === "bouquets" && (
+                  <p><a href="/locations/bengaluru" class="font-semibold text-ink underline underline-offset-4">Flower delivery in Bengaluru</a></p>
+                )}
                 {fromPrice !== null && (
                   <p class="font-semibold text-ink">
                     Prices on this page start from ₹{fromPrice}.{priceNote && ` ${priceNote}`} The final price is confirmed on WhatsApp before you pay.
