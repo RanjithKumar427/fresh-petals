@@ -1,0 +1,50 @@
+# One-off production verification for PR #21 (never merged). Read-only GETs and
+# browser journeys against https://onlyfreshpetals.in; WhatsApp, analytics and
+# enquiry writes are intercepted. Results as the check run "Search-intent live checks".
+name: Search-intent live checks
+on:
+  push:
+    branches: [audit/search-intent-live]
+permissions:
+  contents: read
+  checks: write
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      SITE: https://onlyfreshpetals.in
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm install --no-save --no-package-lock playwright-core@1.56.1
+      - name: Live checks
+        run: |
+          set +e
+          out="$RUNNER_TEMP/live.txt"
+          echo "== served revision" > "$out"
+          curl -fsS "$SITE/_publish/state.json" | jq -c '{revision, builtAt}' >> "$out"
+          echo "== HTTP robots headers on every sitemap city" >> "$out"
+          hdr=0; n=0
+          for u in $(curl -fsS "$SITE/sitemap.xml" | grep -o "<loc>$SITE/locations/[a-z-]*</loc>" | sed -E 's#</?loc>##g'); do
+            h=$(curl -sS -o /dev/null -D - "$u" | tr -d '\r')
+            code=$(echo "$h" | head -1 | awk '{print $2}')
+            xr=$(echo "$h" | grep -i '^x-robots-tag:' || true)
+            if [ "$code" != 200 ] || echo "$xr" | grep -qi noindex; then echo "FAIL $u $code $xr" >> "$out"; hdr=1; else n=$((n+1)); fi
+          done
+          echo "$n city URLs: 200, no noindex in X-Robots-Tag" >> "$out"
+          echo "== search-intent rendered" >> "$out"
+          node scripts/audit/search-intent-rendered.mjs "$SITE" >> "$out" 2>&1; r=$?
+          echo "== search-intent journeys" >> "$out"
+          node scripts/audit/search-intent-browser.mjs "$SITE" >> "$out" 2>&1; j=$?
+          echo "== sitewide" >> "$out"
+          node scripts/audit/sitewide-browser.mjs "$SITE" >> "$out" 2>&1; w=$?
+          echo "== release journeys" >> "$out"
+          node scripts/audit/release-journeys-browser.mjs "$SITE" >> "$out" 2>&1; l=$?
+          cat "$out"
+          c=$([ $hdr -eq 0 ] && [ $r -eq 0 ] && [ $j -eq 0 ] && [ $w -eq 0 ] && [ $l -eq 0 ] && echo success || echo failure)
+          jq -n --arg sha "$GITHUB_SHA" --arg c "$c" --rawfile t "$out" '{name:"Search-intent live checks", head_sha:$sha, status:"completed", conclusion:$c, output:{title:"Production checks", summary:($t|split("\n")|map(select(test("passed|city URLs|revision")))|join(" / ")), text:("```\n"+($t|.[-60000:])+"\n```")}}' | gh api "repos/$GITHUB_REPOSITORY/check-runs" --input - > /dev/null
+          [ "$c" = success ]
