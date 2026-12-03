@@ -250,7 +250,7 @@ export const GARLANDS_LANDING = {
   description:
     "Wedding garlands (poola mala, varmala, jaimala) made to order: rose, lotus, tuberose and designer designs with photographs. Price on WhatsApp.",
   intro:
-    "Wedding garlands (poola mala, varmala, jaimala) made to order for delivery across India. Filter by the main flower, open a design to see it in full, and enquire on WhatsApp with its design code. We confirm the flowers, length and price with you there. No pincode or delivery slot is needed to browse.",
+    "Wedding garlands (poola mala, varmala, jaimala) made to order for delivery across India. Filter by the main flower, open a design to see it in full, and enquire on WhatsApp with its design code. Tell us whether you need one garland or a matching pair; we confirm the flowers, length and price with you there. No pincode or delivery slot is needed to browse.",
   faqs: [
     {
       question: "How do I order a wedding garland?",
@@ -273,7 +273,7 @@ export const GARLANDS_LANDING = {
     { href: "/locations/bengaluru", label: "Garlands for Bengaluru" },
     { href: "/occasions/wedding", label: "Wedding flowers" },
     { href: "/categories/pooja-flowers", label: "Pooja flowers" },
-    { href: "/categories/car-decoration", label: "Car gajamala and wedding car decoration" },
+    { href: "/categories/car-decoration#garlands-delivered", label: "Ready-to-tie car garlands" },
     { href: "/custom-orders", label: "Custom orders" },
   ] satisfies LandingLink[],
 };

@@ -33,6 +33,7 @@ import { bengaluruExpressEnquiryHref, bengaluruPickupEnquiryHref, cityEnquiryHre
 import { BOUQUET_GUIDE, GARLAND_GUIDE, POOJA_GUIDE, SENDING_GUIDE, type Guide } from "../../data/guides";
 import { COLLECTIONS_LINK, indexableCategorySlugs } from "../../data/collectionNavigation";
 import { CAR_DECORATION_LINK, CORPORATE_FLORAL_GIFTING_LINK } from "../../data/navigation";
+import { carDecorationSections } from "../../data/carDecoration";
 import { loadCityCatalogue } from "../../server/services/CityCatalogue";
 
 // Prebuilt: every serviceable city has a root page, its authored hub where one
@@ -208,7 +209,38 @@ const reachable = (link: { href: string }) => !link.href.startsWith("/categories
 const sections = hub.sections
   .map((section) => ({ ...section, links: withGuides(section).filter(reachable), cards: section.sources.flatMap(cardsFor), complete: completeFor(section.collections) }))
   .filter((section) => section.cards.length > 0 || section.sources.every((source) => source.kind === "pooja"));
-const quickCollections = completeFor(["all-bouquets", "garlands", "pooja-flowers"]);
+// Crawlable links to the canonical collection pages, built only from
+// collections that list something. The city shop views (`/locations/<city>/shop?…`)
+// stay in the catalogue section below; robots.txt keeps them out of crawling.
+const published = new Map(catalogue.collections.map((collection) => [collection.id, collection]));
+const hasBouquetSection = sections.some((section) => section.id === "bouquets");
+const quickCollections = [
+  { id: "all-bouquets", label: "Browse bouquets" },
+  { id: "garlands", label: "Wedding garlands" },
+  { id: "pooja-flowers", label: "Pooja flowers" },
+].flatMap(({ id, label }) => {
+  const collection = published.get(id);
+  if (!collection) return [];
+  return [{ id, label, href: isBengaluru && id === "all-bouquets" && hasBouquetSection ? "#bouquets" : collection.href }];
+});
+// Vehicle flowers: link the ready-to-tie section when it lists a design.
+const carItems = published.get("car-decoration")?.items ?? [];
+const carSectionIds = new Set(carDecorationSections(carItems.map((item) => ({ slug: item.key }))).map((section) => section.id));
+// Shared by every city page, after its own links: the collections a visitor
+// to any city can choose from, each once.
+const sharedLinks = [
+  published.has("all-bouquets") && { href: "/categories/bouquets", label: "Flower bouquets" },
+  published.has("all-bouquets") && { href: "/occasions/birthday", label: "Birthday flowers" },
+  published.has("all-bouquets") && { href: "/occasions/anniversary", label: "Anniversary flowers" },
+  published.has("all-flowers") && { href: "/categories/all-flowers", label: "Fresh flowers by the stem, in a vase or a box" },
+  published.has("garlands") && { href: "/categories/garlands", label: "Wedding garlands" },
+  published.has("pooja-flowers") && { href: "/categories/pooja-flowers", label: "Pooja flowers and jasmine" },
+  carSectionIds.has("garlands-delivered")
+    ? { href: "/categories/car-decoration#garlands-delivered", label: "Ready-to-tie car garlands" }
+    : published.has("car-decoration") && { href: "/categories/car-decoration", label: "Car decoration" },
+  published.has("subscriptions") && { href: "/categories/subscriptions", label: "Flower subscriptions" },
+].filter((link): link is { href: string; label: string } => !!link);
+const relatedLinks = [...hub.links, ...sharedLinks].filter((link, index, all) => all.findIndex((other) => other.href === link.href) === index);
 const tiles = catalogue.collections.filter((collection) => collection.primary);
 // Every other collection, listed with its count, so the page links complete membership of all of them.
 const otherCollections = catalogue.collections.filter((collection) => !collection.primary);
@@ -256,11 +288,11 @@ const steps = [
             <nav aria-label={`Shop flowers for ${city.name}`} class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
               {quickCollections.map(({ id, href, label }) => (
                 <a
-                  href={isBengaluru && id === "all-bouquets" && sections.some((section) => section.id === "bouquets") ? "#bouquets" : href}
+                  href={href}
                   data-city-quick-collection={id}
                   class:list={["inline-flex min-h-[44px] items-center font-semibold", id === "all-bouquets" ? "rounded-full bg-berry px-5 text-white hover:bg-berry-deep" : "text-ink underline underline-offset-4"]}
                 >
-                  {id === "all-bouquets" ? "Browse bouquets" : label.replace(` in ${city.name}`, "")}
+                  {label}
                 </a>
               ))}
               {isBengaluru && (
@@ -532,7 +564,7 @@ const steps = [
         </div>
       </section>
     )}
-    <LandingDetails content={{ faqs: hub.faqs, links: hub.links }} />
+    <LandingDetails content={{ faqs: hub.faqs, links: relatedLinks }} />
   </main>
 </BaseLayout>
 

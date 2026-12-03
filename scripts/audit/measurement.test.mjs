@@ -8,7 +8,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
-import { buildReport, classifySource, comparablePeriods, parseArgs, parsePeriod } from '../seo/report.mjs';
+import { buildReport, classifySource, comparablePeriods, intentFamily, parseArgs, parsePeriod } from '../seo/report.mjs';
 
 const SOURCE = readFileSync('src/scripts/inline/analytics.js', 'utf8');
 const ORIGIN = 'https://onlyfreshpetals.in';
@@ -267,4 +267,22 @@ test('report: several pages for one query are a review candidate; enquiry rows a
     assert(/\| \/categories\/garlands\/rose \| 2 \| 0 \| not supplied \|/.test(text) && /1 event row\(s\) had an invalid count/.test(text));
     assert(/not a message sent or an order/.test(text));
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('report: search intent families follow the query-to-page map, brand and non-flower queries excluded', () => {
+  const city = (q) => /bengaluru|bangalore|hyderabad|mysuru/i.test(q);
+  const cases = {
+    'car gajamala': 'Vehicle flowers', 'wedding car flower decoration': 'Vehicle flowers',
+    'poola dandalu vijayawada': 'Wedding garlands', 'lotus varmala': 'Wedding garlands',
+    'corporate flower delivery bengaluru': 'Business gifting', 'bulk bouquets for employees': 'Business gifting',
+    'pre-order flowers kr market': 'Pickup or 2-hour (Bengaluru)', 'two-hour flower delivery bengaluru': 'Pickup or 2-hour (Bengaluru)',
+    'weekly flower delivery': 'Repeat deliveries', 'loose jasmine': 'Pooja flowers', 'puja flowers online': 'Pooja flowers',
+    'anniversary flowers chennai': 'Birthday or anniversary', 'hand-tied bouquet': 'Bouquet choice',
+    'fresh flowers online': 'Fresh flowers', 'flowers in bengaluru': 'City delivery', 'send flowers to hyderabad': 'City delivery',
+    'flowerbox': 'Fresh flowers', 'flowers in a box': 'Fresh flowers', 'flower gift box': 'Fresh flowers', 'monthly flowers': 'Repeat deliveries',
+    'flower shop near me': 'Other flower queries',
+  };
+  for (const [query, family] of Object.entries(cases)) assert.equal(intentFamily(query, city), family, query);
+  assert.equal(intentFamily('fresh petals', city), null);
+  assert.equal(intentFamily('cake delivery bengaluru', city), null);
 });

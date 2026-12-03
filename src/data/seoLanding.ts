@@ -128,7 +128,6 @@ export const CATEGORY_LANDING: Record<string, LandingContent> = {
     ],
     links: [
       { href: "/categories/all-flowers", label: "All flowers (the full catalogue)" },
-      { href: "/locations/bengaluru", label: "Bengaluru bouquet delivery" },
       { href: "/categories/sunflower", label: "Sunflower designs" },
       { href: "/categories/bouquets-with-vases", label: "Bouquets with a vase" },
       { href: "/guides/choosing-a-flower-bouquet", label: "How to choose a bouquet" },
@@ -140,9 +139,9 @@ export const CATEGORY_LANDING: Record<string, LandingContent> = {
   },
 
   "all-flowers": {
-    title: "Flowers Online | Bouquets, Lilies & Arrangements | Fresh Petals",
-    description: `Order flowers online for delivery in ${CITY_COUNT} cities across India: every bouquet, lily design and arrangement we list, grouped by how it is presented. Price and date confirmed on WhatsApp.`,
-    h1: "All Flowers",
+    title: "Fresh Flowers Online | Bouquets, Vases, Boxes & Stems | Fresh Petals",
+    description: `Order fresh flowers online for delivery in ${CITY_COUNT} cities across India: hand-tied bouquets, vase arrangements, flower boxes, baskets and stems, grouped by how they arrive. Price and date confirmed on WhatsApp.`,
+    h1: "All fresh flowers",
     intro: [
       "Browse fresh flowers online by how they arrive: hand-tied bouquets, arrangements in a vase, box or basket, and cut flowers by the stem. To compare bouquets by flower or colour, start with the bouquet collection.",
       `Choose a design, tell us the recipient city (we take orders for ${CITY_COUNT} cities) and the date, and send it on WhatsApp. We confirm what is available for that day, the price and the delivery details before you pay.`,
@@ -196,8 +195,9 @@ export const CATEGORY_LANDING: Record<string, LandingContent> = {
     links: [
       { href: "/guides/jasmine-pooja-flowers-and-gajra", label: "Jasmine, pooja flowers and gajra: which to order" },
       { href: "/categories/garlands", label: "Wedding garlands" },
-      { href: "/categories/car-decoration", label: "Vehicle pooja and car decoration" },
+      { href: "/categories/car-decoration#garlands-delivered", label: "New car pooja garlands, ready to tie" },
       { href: "/categories/subscriptions", label: "Flower subscriptions" },
+      { href: "/categories/floral-torans-and-strings", label: "Fresh flower torans and strings" },
       { href: "/categories/flowerbox", label: "Flower boxes" },
       { href: "/categories/baskets", label: "Flower baskets" },
       { href: "/occasions/wedding", label: "Wedding flowers" },
@@ -259,7 +259,7 @@ export const CATEGORY_LANDING: Record<string, LandingContent> = {
       "Flower subscription plans for regular deliveries at home. Delivery days, your city and the price are confirmed on WhatsApp; a custom plan can be discussed.",
     h1: "Flower Subscriptions",
     intro: [
-      "Regular fresh flowers for homes. The plans listed below are the ones available now; if none fits, a custom plan for a home, pooja or an event can be discussed on WhatsApp.",
+      "Regular fresh flowers for the home, or jasmine (malli) for pooja. Each plan below says how often it is delivered, or that the frequency is agreed with you on WhatsApp. If none fits, ask for a custom plan for a home, a pooja or an event.",
       "Choose a plan and send it on WhatsApp. We confirm your delivery days, start date, city and address, and price before the first delivery.",
     ],
     faqs: [
@@ -272,6 +272,7 @@ export const CATEGORY_LANDING: Record<string, LandingContent> = {
     ],
     links: [
       { href: "/categories/pooja-flowers", label: "Pooja flowers" },
+      { href: "/categories/jasmine", label: "Recurring jasmine (malli / mallige)" },
       { href: "/categories/flowerbox", label: "Flower boxes" },
       { href: "/categories/bouquets", label: "Flower bouquets" },
     ],
