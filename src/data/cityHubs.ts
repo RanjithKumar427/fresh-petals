@@ -85,15 +85,8 @@ const ANNIVERSARY: LandingLink = { href: "/occasions/anniversary", label: "Anniv
 const OCCASIONS: LandingLink = { href: "/occasions", label: "All occasions" };
 const CUSTOM: LandingLink = { href: "/custom-orders", label: "Custom orders" };
 
-/**
- * What decides whether an order can be made for a city, shown on every city
- * page beside the enquiry button. City-specific options appear separately.
- */
-export const CITY_ORDERING_POINTS: string[] = [
-  "The date comes first: bouquets and loose flowers depend on what the flower market has that day.",
-  "Share the full address with a landmark, and the recipient's phone number, so we can confirm delivery to that address.",
-  "The delivery charge depends on the address and timing, and is confirmed with the price before you pay.",
-];
+/** Last material update to the shopping and delivery information shared by every city page. */
+export const CITY_DELIVERY_CONTENT_UPDATED = "2026-12-03";
 
 export const CITY_HUBS: CityHub[] = [
   {
@@ -955,7 +948,7 @@ export const CITY_HUBS: CityHub[] = [
     updated: "2026-10-13",
     emphasis: "Three things settle a poola mala order: the design code, one or a pair, and the ceremony date.",
     intro: [
-      "A poola mala order for Vijayawada comes down to three answers, and this page takes them in turn: which design, how many, and for when. Every design on the site has a code such as FP-G001, and the code is how we know exactly which photograph you mean.",
+      "Ordering poola mala or poola dandalu for a wedding in Vijayawada? Pick a design, decide if you need one or a pair, and share the ceremony date. Each design has a code such as FP-G001 so we know exactly which photograph you mean.",
       "Prices are not shown for garlands. We send the price for your design and date on WhatsApp, and nothing is made until you confirm.",
     ],
     sections: [
@@ -1087,14 +1080,13 @@ export const HUB_PHOTO_NOTE =
 export function catalogueRoot(city: { slug: string; name: string; state: string }, cityCount: number): CityHub {
   return {
     slug: city.slug,
-    title: `Flowers for Delivery in ${city.name} | Bouquets, Garlands & Pooja Flowers | Fresh Petals`,
+    title: `Flower Delivery in ${city.name} | Fresh Petals`,
     description: `Order bouquets, wedding garlands and pooja flowers for delivery in ${city.name}, ${city.state}: the full Fresh Petals catalogue by collection. Price and date confirmed on WhatsApp.`,
-    h1: `Flowers for delivery in ${city.name}`,
-    updated: "2026-11-16",
-    emphasis: `${city.name} is one of the ${cityCount} cities we take orders for. Every collection in our catalogue can be requested for delivery here.`,
+    h1: `Flower delivery in ${city.name}`,
+    updated: CITY_DELIVERY_CONTENT_UPDATED,
+    emphasis: "Bouquets, wedding garlands and pooja flowers.",
     intro: [
-      `Choose from every collection below: bouquets, lilies, wedding garlands by flower group, pooja flowers and more. The catalogue is the same for every city we take orders for; whether particular flowers can be made for your date in ${city.name} is confirmed for each order.`,
-      "Send your choice on WhatsApp with the date and the recipient's address. We confirm availability for that date, the price and the delivery details before you pay.",
+      `Sending flowers to ${city.name}? Choose a design for a birthday, anniversary or ceremony and ask for a quote for your date and address. We take orders for ${cityCount} cities across India.`,
     ],
     sections: [],
     faqs: [

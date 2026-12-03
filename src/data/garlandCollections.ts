@@ -255,7 +255,7 @@ export const GARLANDS_LANDING = {
     {
       question: "How do I order a wedding garland?",
       answer:
-        "Open the design you like and tap Enquire on WhatsApp. The message carries the design code and quantity. We reply with availability for your date and the price, and nothing is made or charged until you confirm.",
+        "Open the design you like and tap Enquire on WhatsApp. The message carries the design code and quantity. Tell us whether you need a single garland or a matching pair for the bride and groom. We confirm the flowers, length, availability and price for your ceremony date.",
     },
     {
       question: "Where do you deliver garlands?",
