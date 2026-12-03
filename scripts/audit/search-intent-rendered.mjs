@@ -100,7 +100,9 @@ if (base.startsWith("https://")) {
   for (const [from, to] of [["/locations/bangalore", "/locations/bengaluru"], ["/locations/vizag", "/locations/visakhapatnam"], ["/locations/mysore", "/locations/mysuru"], ["/locations/gurgaon", "/locations/gurugram"], ["/locations/bengaluru/", "/locations/bengaluru"]]) {
     const response = await get(from);
     const location = response.location?.replace(/^https?:\/\/[^/]+/, "");
-    check([301, 308].includes(response.status) && location === to, `${from} redirects permanently to ${to} (${response.status} ${location})`);
+    // Aliases are the Worker's own permanent redirects; a trailing slash is Cloudflare's static-asset handling (307), with the canonical tag naming the clean URL.
+    const allowed = from.endsWith("/") ? [301, 307, 308] : [301, 308];
+    check(allowed.includes(response.status) && location === to, `${from} redirects to ${to} (${response.status} ${location})`);
   }
 }
 
