@@ -31,7 +31,29 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 /** A triage heuristic: below this many impressions a row is too thin to read a change from. */
 export const MIN_IMPRESSIONS = 30;
 const BRAND = /fresh\s*petals?|onlyfreshpetals|freshpetals/i;
-const COMMERCIAL = /flower|bouquet|garland|mala|varmala|jaimala|florist|rose|lotus|tuberose|jasmine|mallige|pooja|lily|lilies/i;
+const COMMERCIAL = /flower|bouquet|garland|mala|varmala|jaimala|dandalu|gajamala|florist|rose|lotus|tuberose|rajnigandha|jasmine|malli|mallige|gajra|toran|pooja|puja|lily|lilies/i;
+
+/**
+ * Search intent families (docs/seo/search-intents-2026-12.md): the page that
+ * should answer each, matched on non-brand query text. First match wins, so
+ * the narrower families come first. "City delivery" is any other flower query
+ * that names a city in the registry; the rest are "Other flower queries".
+ */
+export const INTENT_FAMILIES = [
+  { name: "Pickup or 2-hour (Bengaluru)", page: "/locations/bengaluru#kr-market-pickup", test: /kr\s*market|pick\s*-?up|collect|\b2[\s-]*h(ou)?r|two[\s-]*hour/i },
+  { name: "Vehicle flowers", page: "/categories/car-decoration", test: /gajamala|\bcar\b|vehicle|bonnet|\bbike\b|scooter/i },
+  { name: "Business gifting", page: "/categories/corporate-floral-gifting", test: /corporate|employee|client|office|business|bulk\s+bouquet/i },
+  { name: "Repeat deliveries", page: "/categories/subscriptions", test: /subscription|weekly|monthly|recurring|daily\s+(pooja|puja|flower)/i },
+  { name: "Wedding garlands", page: "/categories/garlands", test: /garland|\bmala\b|poola|varmala|jaimala|dandalu|rajnigandha/i },
+  { name: "Pooja flowers", page: "/categories/pooja-flowers", test: /pooja|puja|jasmine|malli|mallige|gajra|toran|loose\s+flower/i },
+  { name: "Birthday or anniversary", page: "/occasions/birthday · /occasions/anniversary", test: /birthday|anniversary/i },
+  { name: "Bouquet choice", page: "/categories/bouquets", test: /bouquet|hand[\s-]*tied|\brose|\blil(y|ies)|vase/i },
+  { name: "Fresh flowers", page: "/categories/all-flowers", test: /fresh\s+flower|flowers?\s+online|stem|flowers?\s*(gift\s+)?box|in\s+a\s+box|basket|cut\s+flower/i },
+];
+export function intentFamily(query, namesCity = () => false) {
+  if (BRAND.test(query) || !COMMERCIAL.test(query)) return null;
+  return INTENT_FAMILIES.find((family) => family.test.test(query))?.name ?? (namesCity(query) ? "City delivery" : "Other flower queries");
+}
 
 /**
  * Assistant sources, by exact normalised hostname (the GA4 session source).
@@ -245,6 +267,19 @@ export function buildReport({ dir, now = new Date(), currentPeriod = null, previ
 
   say("## Web search");
   compare("Non-brand queries", queries, queriesBefore, { filter: (q) => !BRAND.test(q), limit: 25 });
+
+  say("## Search intent families");
+  if (queries) {
+    say("Non-brand flower queries by the intent they express (docs/seo/search-intents-2026-12.md). The page named is the one meant to answer the family; which page Google actually showed is in the query-and-page section below.\n");
+    say("| Intent family | Page meant to answer it | Clicks | Impressions | CTR | Avg. position |");
+    say("|---|---|---:|---:|---:|---:|");
+    const named = [...INTENT_FAMILIES.map(({ name, page }) => ({ name, page })), { name: "City delivery", page: "/locations/<city>" }, { name: "Other flower queries", page: "–" }];
+    for (const { name, page } of named) {
+      const total = sum(queries.rows.filter((row) => intentFamily(row.key, namesAnySelected) === name));
+      say(`| ${name} | ${page} | ${total.clicks} | ${total.impressions} | ${ctr(total)} | ${pos(total)} |`);
+    }
+    say();
+  } else say("Not supplied.\n");
 
   say("## City names in query text");
   say(`City names (with their registry aliases) that appear in the query text: ${selected.map((city) => city.name).join(", ")}. This is what people typed, not where they were searching from. A query naming two cities is in both city rows and counted once in the total.\n`);

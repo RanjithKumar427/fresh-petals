@@ -43,6 +43,19 @@ Known limits to write down each time: the assistant's location is usually the ac
 | 19 | Practical | What happens if a flower in my bouquet order is not available on the day? |
 | 20 | Practical | Is it normal for an online florist in India to quote bouquet prices on WhatsApp instead of showing them? |
 
+### Added for the search-intent release (3 Dec 2026)
+
+Six more unbranded prompts for the intent families added in `search-intents-2026-12.md`. The last column is the page that should answer the prompt; record the page actually cited in the results table and compare.
+
+| # | Family | Prompt | Page meant to answer it |
+|---|---|---|---|
+| 21 | Vehicle | Where can I get a ready-to-tie flower garland (gajamala) for a new car delivery? | `/categories/car-decoration#garlands-delivered` |
+| 22 | Vehicle | Who can decorate a wedding car with fresh flowers at the venue, and what do they need to know for a quote? | `/categories/car-decoration#decorated-on-site` |
+| 23 | Business | Who can quote for 30 employee bouquets in Bengaluru with cards and delivery to two offices? | `/categories/corporate-floral-gifting` |
+| 24 | Business | How do I order client appreciation flowers in bulk in Bangalore? | `/categories/corporate-floral-gifting` |
+| 25 | Pickup or speed | Can I pre-order a bouquet and collect it at KR Market in Bengaluru? | `/locations/bengaluru#kr-market-pickup` |
+| 26 | Pickup or speed | How can I check whether flowers can be delivered within two hours in Bengaluru? | `/locations/bengaluru#two-hour-delivery` |
+
 ## Results template
 
 One row per prompt per engine per run. Copy the header for each run.
@@ -53,11 +66,11 @@ Run header: date and time (IST) · engine and model as displayed · search mode 
 |---|---|---|---|---|---|---|---|---|
 | 1 | | | | | | | | |
 
-Accuracy is checked against the site on the day: the 59 cities, quote-only bouquets and garlands, no same-day promise, no address or branch, ordering confirmed on WhatsApp before payment. An assistant that invents a delivery time, a price, a rating or a shop address for Fresh Petals is recorded as inaccurate even if the mention is favourable.
+Accuracy is checked against the site on the day: the 59 cities, quote-only bouquets and garlands, no same-day promise, no branch address (pickup at KR Market, Bengaluru, is for confirmed pre-orders only, with directions shared after confirmation), 2-hour delivery only for eligible Bengaluru orders and confirmed on WhatsApp, on-site car decoration only after the venue and date are confirmed, and ordering confirmed on WhatsApp before payment. An assistant that invents a delivery time, a price, a rating or a shop address for Fresh Petals is recorded as inaccurate even if the mention is favourable.
 
 ## What to report from a run
 
-Counts only, for that run: prompts with a brand mention, prompts with a citation, which pages were cited, and inaccuracies found. Do not turn twenty prompts into a percentage "share of voice", and do not compare engines run on different days.
+Counts only, for that run: prompts with a brand mention, prompts with a citation, which pages were cited, and inaccuracies found. Do not turn the prompts into a percentage "share of voice", and do not compare engines run on different days.
 
 ## Kept separate from this benchmark
 

@@ -3,7 +3,7 @@ import { loadPublicCatalogue } from "../server/services/PublicCatalogue";
 import { COLLECTIONS_LINK, indexableCategorySlugs } from "../data/collectionNavigation";
 import { NOINDEX_STATIC_PAGES } from "../data/seoLanding";
 import { LOCATIONS_PATH, hasHub, hubPath, publishedHubs, serviceableCities } from "../data/serviceCities";
-import { CITY_HUBS, cityHub } from "../data/cityHubs";
+import { CITY_DELIVERY_CONTENT_UPDATED, CITY_HUBS, cityHub } from "../data/cityHubs";
 import { GUIDES, GUIDES_PATH } from "../data/guides";
 import { IMAGE_SITEMAP_NS, productImages, urlEntry } from "../data/imageSitemap";
 import { CORPORATE_FLORAL_GIFTING_LINK } from "../data/navigation";
@@ -66,15 +66,14 @@ export const GET: APIRoute = async ({ site }) => {
   const paths = [...staticPages.filter((path) => !NOINDEX_STATIC_PAGES.has(path)), "/categories/bouquets", ...categoryPaths, ...productPaths];
 
   // The city directory and the published city pages only: a city without a
-  // page has no URL to list. Their <lastmod> is the date their content was
-  // last written (src/data/cityHubs.ts), not the time of the build.
+  // page has no URL to list. Dates reflect authored or shared city content.
   const hubs = publishedHubs().flatMap((city) => {
     const hub = cityHub(city.slug);
     const path = hubPath(city);
-    return hub && path ? [{ path, lastmod: hub.updated }] : [];
+    return hub && path ? [{ path, lastmod: hub.updated > CITY_DELIVERY_CONTENT_UPDATED ? hub.updated : CITY_DELIVERY_CONTENT_UPDATED }] : [];
   });
-  // Cities without an authored hub have a catalogue root (src/data/cityHubs.ts catalogueRoot): first published 14 Oct 2026, its copy last changed 16 Nov 2026.
-  const roots = serviceableCities().filter((city) => !hasHub(city)).map((city) => ({ path: `${LOCATIONS_PATH}/${city.slug}`, lastmod: "2026-11-16" }));
+  // Cities without an authored hub use the shared delivery and catalogue copy.
+  const roots = serviceableCities().filter((city) => !hasHub(city)).map((city) => ({ path: `${LOCATIONS_PATH}/${city.slug}`, lastmod: CITY_DELIVERY_CONTENT_UPDATED }));
   hubs.push(...roots);
   const latest = [...CITY_HUBS.map((hub) => hub.updated), ...(roots.length ? ["2026-10-14"] : [])].sort().at(-1);
   const cityEntries = [{ path: LOCATIONS_PATH, lastmod: latest }, ...hubs];

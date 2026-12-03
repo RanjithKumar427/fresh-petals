@@ -64,7 +64,7 @@ node scripts/seo/report.mjs C:\path\to\exports --out C:\path\to\review.md --curr
 
 Add `--city <slug>` (repeatable) to look at particular cities; without it every serviceable city in `src/data/serviceCities.ts`, with its aliases (Bangalore, Gurgaon …), is used.
 
-The report covers brand against non-brand queries, queries naming a service city, queries and landing pages with clicks, impressions, CTR and position, Web against Image search, devices, countries, queries shown with more than one page, enquiries and recorded orders by landing page, and visits from AI assistant hostnames. Anything not supplied is reported as not supplied, and a file missing a required column as not usable.
+The report covers brand against non-brand queries, non-brand flower queries by search intent family (`search-intents-2026-12.md`), queries naming a service city, queries and landing pages with clicks, impressions, CTR and position, Web against Image search, devices, countries, queries shown with more than one page, enquiries and recorded orders by landing page, and visits from AI assistant hostnames. Anything not supplied is reported as not supplied, and a file missing a required column as not usable.
 
 Reading it:
 
@@ -72,6 +72,8 @@ Reading it:
 - Rows under 30 impressions are marked: a triage heuristic, not a test.
 - Totals and averages are over the rows supplied, not the whole property. Average position is weighted by impressions over the rows that have a valid position; rows without one are counted and left out, never treated as position 0.
 - Query totals are lower than page totals because Search Console hides rare queries.
+- **Intent families** are matched on the query text, narrowest first (pickup or 2-hour, vehicle, business, repeat, garlands, pooja, birthday or anniversary, bouquet, fresh flowers); any other flower query naming a service city is "City delivery". The page column is the page meant to answer the family; whether Google showed it is in the query-by-page section.
+- **Search intent baseline:** for the release of 3 Dec 2026, export India Web (Search Console → Performance → Country: India) for the last 28 complete days before it, with Queries, Pages and a `query-pages.csv` from the API or Looker Studio. Compare a complete 28-day period after release with it. Average position for a family is a weighted average over a few queries; read the query rows before drawing anything from it.
 - **City rows** count city names typed in the query, not where the searcher was. A query naming two cities appears in both rows; the total counts it once.
 - Two pages for one query is a candidate to review, not a finding: it matters only when the query-by-page rows show the less suitable page taking the impressions. Separate Queries and Pages exports cannot show which page answered which query.
 - **AI assistants:** only exact hostnames count (`chatgpt.com`, `chat.openai.com`, `perplexity.ai`, `copilot.microsoft.com`, `gemini.google.com`, `claude.ai`, `meta.ai` and their listed variants). A lookalike or an `openai.com` page does not. Without a medium column the report says the provenance is unknown. Many assistant visits send no referrer, and no row shows that an assistant cited the site.

@@ -448,7 +448,7 @@ test('pooja and jasmine copy: no archived product presented as listed; no dangli
   assert(!anchors.has('boxes') && anchors.has('loose'));
   // Edited hubs carry today's date; untouched hubs keep theirs.
   const dates = Object.fromEntries(load('src/data/cityHubs.ts').CITY_HUBS.map((hub) => [hub.slug, hub.updated]));
-  assert.deepEqual([dates.bengaluru, dates.coimbatore, dates.mysuru, dates.chennai], ['2026-11-29', '2026-10-19', '2026-10-19', '2026-10-13']);
+  assert.deepEqual([dates.bengaluru, dates.coimbatore, dates.mysuru, dates.chennai], ['2026-12-03', '2026-10-19', '2026-10-19', '2026-10-13']);
 });
 
 test('bouquet groups: #mixed is "Other bouquets" (no roses or lilies recorded), never claimed as verified mixed flowers', () => {
