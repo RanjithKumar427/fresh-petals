@@ -130,6 +130,10 @@ test('static storefront: the Worker answers addresses without a file statically,
   assert.equal(miss.status, 404); assert.equal(await miss.text(), 'page /404'); assert.equal(miss.headers.get('x-frame-options'), 'DENY');
   const moved = await fallback.staticFallback(new URL('https://x.in/locations/bangalore?utm_source=a'), 'GET', assets, {});
   assert.equal(moved.status, 301); assert.equal(moved.headers.get('location'), '/locations/bengaluru?utm_source=a');
+  const jasmine = await fallback.staticFallback(new URL('https://x.in/products/jasmine-malli?city=pune'), 'GET', assets, {});
+  assert.equal(jasmine.status, 301);
+  assert.equal(jasmine.headers.get('location'), '/categories/pooja-flowers#loose-jasmine');
+  assert.equal(await jasmine.text(), '');
   const product = await fallback.staticFallback(new URL('https://x.in/products/blue-mountain-grace'), 'GET', assets, {});
   assert.equal(product.status, 404); assert.equal(await product.text(), 'page /unavailable/catalogue');
   const middleware = readFileSync('src/middleware.ts', 'utf8');

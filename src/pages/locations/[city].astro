@@ -15,7 +15,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import LandingDetails from "../../components/LandingDetails.astro";
 import DestinationCity from "../../components/DestinationCity.astro";
 import { HUB_PHOTO_NOTE, catalogueRoot, cityHub, type HubSource } from "../../data/cityHubs";
-import { CITY_PARAM, LOCATIONS_PATH, SERVICE_CITIES, findCity, hasHub, serviceCityCount } from "../../data/serviceCities";
+import { LOCATIONS_PATH, SERVICE_CITIES, findCity, hasHub, serviceCityCount } from "../../data/serviceCities";
 import { featuredGroups } from "../../data/launchCatalogue";
 import { loadPublicCatalogue } from "../../server/services/PublicCatalogue";
 import type { Product } from "../../data/productCatalog";
@@ -88,7 +88,6 @@ type Card = {
 };
 
 const origin = Astro.site ?? Astro.url;
-const withCity = (path: string) => `${path}?${CITY_PARAM}=${city.slug}`;
 
 function productCard(product: Product): Card {
   const priced = withAuthoritativePrice(product, priceMap);
@@ -98,7 +97,7 @@ function productCard(product: Product): Card {
   return {
     key: product.slug,
     name: product.name,
-    href: withCity(`/products/${product.slug}`),
+    href: `/products/${product.slug}`,
     image: {
       src: product.image,
       srcset: variants ? Object.entries(variants).map(([width, path]) => `${path} ${width}w`).join(", ") : undefined,
@@ -111,7 +110,7 @@ function productCard(product: Product): Card {
     line: isBouquet ? bouquetLine(product) : product.description,
     // No WhatsApp without a chosen city: the link leads to the product's city selector, and the
     // enquiry gate writes the draft with the chosen city (src/utils/productEnquiry.ts).
-    enquiryHref: `${withCity(`/products/${product.slug}`)}#recipient-city`,
+    enquiryHref: `/products/${product.slug}#recipient-city`,
     enquiryText: productEnquiryDraft({ name: enquiryName(product), url: new URL(`/products/${product.slug}`, origin).toString(), quoteOnly, priceLabel: priced.priceLabel, quantityLine: enquiryQuantityLine(product), brief: isBouquet, slug: product.slug }),
     enquiryLabel: isOnSiteFitting(product.slug) ? FITTING_ENQUIRY_LABEL : quoteOnly ? QUOTE_ONLY_ENQUIRE_LABEL : "Order on WhatsApp",
     garland: false,
@@ -124,7 +123,7 @@ function garlandCard(product: GarlandProduct): Card {
   return {
     key: product.slug,
     name: design.title,
-    href: withCity(`/products/${product.slug}`),
+    href: `/products/${product.slug}`,
     image: { src: design.image.path, srcset: garlandPhotoSrcset(design.image, 480), width: design.image.width, height: design.image.height, alt: design.image.alt, contain: true },
     code: design.code,
     price: QUOTE_ONLY_PRICE_LABEL,

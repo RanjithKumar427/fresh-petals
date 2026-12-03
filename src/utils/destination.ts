@@ -3,8 +3,8 @@
 // from here, so they can never name different cities.
 //
 // Two ideas are kept apart:
-//   browsing     the city of the page being looked at: a city hub, or a shop
-//                link opened with ?city=<slug>. Looking is not deciding, and
+//   browsing     the city of the page being looked at: a city hub, a product opened
+//                from a city catalogue, or a saved link with ?city=<slug>. Looking is not deciding, and
 //                it never sets the destination: the page offers that city as
 //                a choice instead (DestinationCity.astro).
 //   destination  where the order is going. Only an explicit choice by the
@@ -17,7 +17,7 @@
 //
 // Presentation state only. It asks for no pincode and promises nothing: the
 // address, date, availability and charges are confirmed on WhatsApp.
-import { CITY_PARAM, cityName, normalizeCity } from "../data/serviceCities";
+import { CITY_PARAM, LOCATIONS_PATH, cityName, normalizeCity } from "../data/serviceCities";
 
 const DESTINATION_KEY = "fresh_petals_destination_city";
 /** The explicit choice itself; written only by setDestination. */
@@ -71,11 +71,22 @@ export function setDestination(value: string | null): string | null {
   return slug;
 }
 
-/** The city of the page in view: ?city=<slug>, else the page's own city (a hub). Invalid values are ignored. */
+/** Suggestions from clean product links come from the same-site city page that opened them. */
+function referringCity(): string | null {
+  if (!window.location.pathname?.startsWith("/products/") || !document.referrer) return null;
+  const referrer = new URL(document.referrer);
+  if (referrer.origin !== window.location.origin) return null;
+  const [, directory, city, view, ...rest] = referrer.pathname.replace(/\/$/, "").split("/");
+  if (`/${directory}` !== LOCATIONS_PATH || (view && view !== "shop") || rest.length) return null;
+  return normalizeCity(city);
+}
+
+/** A legacy city parameter, the page's own city, or the referring city catalogue. */
 export function browsingCity(): string | null {
   if (typeof window === "undefined") return null;
   const fromUrl = normalizeCity(new URLSearchParams(window.location.search).get(CITY_PARAM));
-  return fromUrl ?? normalizeCity(document.querySelector<HTMLElement>("[data-city-context]")?.dataset.cityContext);
+  const fromPage = normalizeCity(document.querySelector<HTMLElement>("[data-city-context]")?.dataset.cityContext);
+  return fromUrl ?? fromPage ?? referringCity();
 }
 
 export type DestinationState = {

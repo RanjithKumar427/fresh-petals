@@ -114,6 +114,7 @@ for (const city of cities) {
   check(response.status === 200, `${path} returns 200 (got ${response.status})`);
   if (response.status !== 200) continue;
   const doc = parse(response.text);
+  check(!doc.links.some(({ href }) => href.startsWith("/products/") && href.includes("?")), `${path} publishes canonical product links`);
   check(doc.canonical === ORIGIN + path, `${path} canonical is itself (${doc.canonical})`);
   check(!/noindex/.test(doc.robots), `${path} is indexable`);
   check(doc.h1s.length === 1 && doc.h1s[0] === `Flower delivery in ${city.name}`, `${path} has the delivery H1 (${doc.h1s.join(" | ")})`);
@@ -134,6 +135,32 @@ for (const city of cities) {
   } else check(!pickup && !express && !/2-Hour/i.test(doc.title), `${path} makes no pickup or 2-hour claim`);
   check(/locality or pincode/.test(doc.text) && /before you pay/.test(doc.text), `${path} says what to send and what is confirmed before paying`);
   doc.links.filter((link) => crawlable(link.href)).forEach((link) => linkTargets.add(pathOf(link.href)));
+}
+
+// The delivery directory links every serviceable city page directly, and calls the curated hubs guides.
+{
+  const directory = await page("/locations");
+  const hrefs = new Set([...directory.text.matchAll(/href="(\/locations\/[a-z-]+)"/g)].map((m) => m[1]));
+  const missing = cities.filter((city) => !hrefs.has(`/locations/${city.slug}`)).map((city) => city.slug);
+  check(directory.status === 200 && missing.length === 0, `/locations links all ${cities.length} city pages (missing: ${missing.join(", ")})`);
+  check(/City buying guides/.test(directory.text) && !/These \d+ cities have their own page/.test(directory.text), "/locations describes the curated hubs as city buying guides");
+}
+
+// Every city's shop view (noindex by design) also publishes clean product links.
+for (const city of cities) {
+  const response = await page(`/locations/${city.slug}/shop`);
+  if (response.status !== 200) { check(false, `/locations/${city.slug}/shop returns 200 (got ${response.status})`); continue; }
+  const hrefs = [...response.text.matchAll(/href="(\/products\/[^"]*)"/g)].map((m) => decode(m[1]));
+  check(hrefs.length > 0 && hrefs.every((href) => !href.includes("?")), `/locations/${city.slug}/shop publishes canonical product links (${hrefs.filter((h) => h.includes("?")).slice(0, 2).join(" ")})`);
+}
+
+// The retired jasmine listing (REQUIRE_JASMINE_REDIRECT=1 where Jasmine Malli is archived, i.e. production now):
+// a 301 to the loose-jasmine enquiry on the pooja page, which exists.
+if (process.env.REQUIRE_JASMINE_REDIRECT === "1") {
+  const response = await get("/products/jasmine-malli");
+  check(response.status === 301 && response.location?.replace(/^https?:\/\/[^/]+/, "") === "/categories/pooja-flowers#loose-jasmine", `/products/jasmine-malli redirects 301 to /categories/pooja-flowers#loose-jasmine (${response.status} ${response.location})`);
+  const pooja = await page("/categories/pooja-flowers");
+  check(pooja.status === 200 && /id="loose-jasmine"/.test(pooja.text), "/categories/pooja-flowers returns 200 with the #loose-jasmine anchor");
 }
 
 // Priority collections: the intent phrase in the title or H1, and the links that route the intent.

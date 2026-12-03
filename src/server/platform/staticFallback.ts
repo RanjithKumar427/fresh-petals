@@ -8,6 +8,7 @@
 //
 //   - another spelling of a serviceable city (/locations/bangalore,
 //     /locations/Bengaluru/shop) → 301 to its one address, as the city page did;
+//   - the retired one-off jasmine listing → 301 to loose jasmine ordering;
 //   - /products/<slug> with no page → the prebuilt "not on sale" page with
 //     status 404: the catalogue version for a catalogue product that isn't
 //     published in this build, the garland version for anything else;
@@ -48,10 +49,12 @@ export function notFoundPage(path: string): string {
   return productCatalog.some((item) => item.slug === product) ? "/unavailable/catalogue" : "/unavailable/garland";
 }
 
-/** 301 for a city spelling, otherwise the prebuilt 404 page (status 404). `search` is kept on a redirect. */
+/** Redirect known old addresses, otherwise return the prebuilt 404 page. */
 export async function staticFallback(url: URL, method: string, assets: Assets | undefined, headers: Record<string, string>): Promise<Response> {
-  const target = cityRedirect(url.pathname);
-  if (target) return new Response(null, { status: 301, headers: { ...headers, location: target + url.search, "cache-control": "public, max-age=3600" } });
+  const cityTarget = cityRedirect(url.pathname);
+  let target = cityTarget ? cityTarget + url.search : null;
+  if (/^\/products\/jasmine-malli\/?$/.test(url.pathname)) target = "/categories/pooja-flowers#loose-jasmine";
+  if (target) return new Response(null, { status: 301, headers: { ...headers, location: target, "cache-control": "public, max-age=3600" } });
   const page = assets ? await assets.fetch(new Request(new URL(notFoundPage(url.pathname), url.origin))).catch(() => null) : null;
   const body = page && page.ok && method !== "HEAD" ? page.body : method === "HEAD" ? null : "Not found";
   return new Response(body, {

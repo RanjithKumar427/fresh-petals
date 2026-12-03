@@ -536,11 +536,11 @@ test('recipient city: only an explicit choice, validated; browsing offers a city
   const events = [];
   const window = {
     localStorage: { getItem: (key) => (store.has(key) ? store.get(key) : null), setItem: (key, value) => store.set(key, String(value)), removeItem: (key) => store.delete(key) },
-    location: { search: '' },
+    location: { search: '', origin: 'https://onlyfreshpetals.in', pathname: '/products/red-affair' },
     dispatchEvent: (event) => events.push(event.detail?.city ?? null),
     addEventListener: () => {},
   };
-  const document = { querySelector: () => null };
+  const document = { querySelector: () => null, referrer: '' };
   class CustomEvent { constructor(type, init) { this.type = type; this.detail = init?.detail; } }
   const destination = sourceLoader({ globals: { window, document, CustomEvent } })('src/utils/destination.ts');
 
@@ -550,6 +550,25 @@ test('recipient city: only an explicit choice, validated; browsing offers a city
   window.location.search = '?city=Bangalore&occ=birthday';
   assert.deepEqual(json(destination.resolveDestination()), { destination: null, browsing: 'bengaluru', conflict: false, suggest: true });
   assert.equal(store.size, 0, 'browsing writes nothing');
+  window.location.search = '';
+  for (const path of ['/locations/pune', '/locations/pune/shop?collection=all-bouquets']) {
+    document.referrer = 'https://onlyfreshpetals.in' + path;
+    assert.deepEqual(json(destination.resolveDestination()), { destination: null, browsing: 'pune', conflict: false, suggest: true });
+  }
+  window.location.search = '?city=goa';
+  assert.equal(destination.browsingCity(), 'pune', 'invalid legacy parameter falls back to the referring city');
+  window.location.search = '?city=chennai';
+  assert.equal(destination.browsingCity(), 'chennai', 'valid saved enquiry link takes precedence');
+  window.location.search = '';
+  for (const referrer of ['', 'https://example.org/locations/pune', 'https://onlyfreshpetals.in/locations/pune/other', 'https://onlyfreshpetals.in/locations/atlantis']) {
+    document.referrer = referrer;
+    assert.equal(destination.browsingCity(), null, referrer);
+  }
+  document.referrer = 'https://onlyfreshpetals.in/locations/pune';
+  window.location.pathname = '/categories/bouquets';
+  assert.equal(destination.browsingCity(), null, 'clean collection links remain national');
+  window.location.pathname = '/products/red-affair';
+  assert.equal(store.size, 0, 'a referring city never becomes a confirmed destination');
   // Only an explicit choice sets it, normalised; it is kept as the confirmed choice and mirrored.
   assert.equal(destination.setDestination('Gurgaon'), 'gurugram');
   assert.equal(store.get('fresh_petals_destination_confirmed'), 'gurugram');
@@ -821,7 +840,7 @@ test('city catalogue: one shared source with no sample limits or per-city restri
   assert(/rel: "prev"/.test(shop) && /rel: "next"/.test(shop) && /setAttribute\("aria-current", "page"\)/.test(shop) && /loading=\{index < 4 \? "eager" : "lazy"\}/.test(shop));
   assert(/Math\.min\(pages, Math\.max\(1, Math\.floor\(Number\(params\.get\("page"\)\)\) \|\| 1\)\)/.test(shop) && /Object\.hasOwn\(data\.views, id\)/.test(shop), 'an out-of-range page shows the last one; an unknown collection shows everything');
   // Product enquiries never take the page's city by themselves: the enquiry gate adds the chosen one.
-  assert(/garlandEnquiryHref\(\{ code: item\.code, quantity: 1 \}\)/.test(shop) && /productEnquiryDraft/.test(shop) && /withCity\(item\.path\)/.test(shop) && /data-product-enquiry/.test(shop));
+  assert(/garlandEnquiryHref\(\{ code: item\.code, quantity: 1 \}\)/.test(shop) && /productEnquiryDraft/.test(shop) && /href=\{item\.path\}/.test(shop) && !/withCity/.test(shop) && /data-product-enquiry/.test(shop));
   assert.equal(shop.match(/<h1/g).length, 1);
   assert(!/₹|same[- ]day delivery in|branch|store in/i.test(shop.replace('We do not promise same-day or timed delivery', '')));
   // One address per city: collections and pages are query parameters, not routes.
