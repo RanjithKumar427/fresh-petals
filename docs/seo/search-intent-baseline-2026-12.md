@@ -61,7 +61,7 @@ Queries were grouped with `scripts/seo/report.mjs` `intentFamily()`. Average pos
 
 The other priority pages are indexed: bouquets, All Flowers, garlands and lotus, car decoration, pooja flowers, subscriptions and corporate gifting.
 
-**Trailing-slash URLs:** two appeared in the page report, `/occasions/housewarming/` (13 impressions) and `/categories/pet-friendly/` (1). Production now redirects both to the URL without the slash, as it does city aliases (`/locations/bangalore` to `/locations/bengaluru`; Vizag and Mysore likewise), so no change is needed. The rendered audit checks these redirects when it runs against the Worker.
+**Trailing-slash URLs:** two appeared in the page report, `/occasions/housewarming/` (13 impressions) and `/categories/pet-friendly/` (1). Production now redirects both to the URL without the slash (a 307 from Cloudflare's static-asset handling, with the canonical tag naming the clean URL), and city aliases with a permanent redirect (`/locations/bangalore` to `/locations/bengaluru`; Vizag and Mysore likewise), so no change is needed. The rendered audit checks these redirects when it runs against the Worker.
 
 ## What the release does with this
 
