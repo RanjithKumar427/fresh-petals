@@ -1,8 +1,7 @@
 ---
 // /locations: every city we take orders for, from the registry
-// (src/data/serviceCities.ts). Cities with a published page link to it; every
-// other city has a WhatsApp enquiry that names it. No link ever points at a
-// city page that does not exist. Everything works without scripts; the name
+// (src/data/serviceCities.ts). Every city has a delivery page; selected
+// cities also have curated buying guides. Everything works without scripts; the name
 // filter and the recipient-city control are enhancements.
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import DestinationCity from "../../components/DestinationCity.astro";
@@ -58,8 +57,8 @@ const breadcrumbJsonLd = {
         </div>
 
         <section class="mt-10" aria-labelledby="city-pages">
-          <h2 id="city-pages" class="fp-h2">City pages</h2>
-          <p class="mt-2 max-w-2xl text-sm leading-7 text-moss">These {hubs.length} cities have their own page, with designs and advice chosen for that city. Every city on this list has the full catalogue: use Shop beside its name.</p>
+          <h2 id="city-pages" class="fp-h2">City buying guides</h2>
+          <p class="mt-2 max-w-2xl text-sm leading-7 text-moss">Browse designs and buying advice for these {hubs.length} cities. For any of our {count} delivery cities, select its name in the directory below to see the catalogue and ordering details.</p>
           <ul class="mt-5 flex flex-wrap gap-2">
             {hubs.map((city) => (
               <li>

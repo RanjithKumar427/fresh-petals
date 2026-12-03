@@ -114,6 +114,7 @@ for (const city of cities) {
   check(response.status === 200, `${path} returns 200 (got ${response.status})`);
   if (response.status !== 200) continue;
   const doc = parse(response.text);
+  check(!doc.links.some(({ href }) => href.startsWith("/products/") && href.includes("?")), `${path} publishes canonical product links`);
   check(doc.canonical === ORIGIN + path, `${path} canonical is itself (${doc.canonical})`);
   check(!/noindex/.test(doc.robots), `${path} is indexable`);
   check(doc.h1s.length === 1 && doc.h1s[0] === `Flower delivery in ${city.name}`, `${path} has the delivery H1 (${doc.h1s.join(" | ")})`);
