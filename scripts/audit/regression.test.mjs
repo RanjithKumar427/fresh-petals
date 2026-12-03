@@ -494,7 +494,10 @@ test('city hubs: one authored page per published hub, distinct copy, real source
       assert(!seen.has(key) || seen.get(key) === hub.slug, `${hub.slug} repeats ${seen.get(key)}: ${text.slice(0, 60)}`);
       seen.set(key, hub.slug);
     }
-    assert(hub.title.includes(registry.findCity(hub.slug).name) && /^\d{4}-\d{2}-\d{2}$/.test(hub.updated));
+    const name = registry.findCity(hub.slug).name;
+    assert(hub.title.startsWith(`Flower Delivery in ${name}`) && hub.title.endsWith(' | Fresh Petals'), hub.slug);
+    assert.equal(hub.h1, `Flower delivery in ${name}`, hub.slug);
+    assert(/^\d{4}-\d{2}-\d{2}$/.test(hub.updated));
     assert(hub.sections.length >= 2 && hub.faqs.length >= 3);
     for (const section of hub.sections) assert(section.sources.length > 0 && section.links.length > 0, section.id);
   }
@@ -835,6 +838,9 @@ test('city roots: every serviceable city has an indexable root; the catalogue ro
   assert.equal(roots.length, 44);
   for (const field of ['title', 'description', 'h1']) assert.equal(new Set(roots.map((root) => root[field])).size, 44, field);
   for (const root of roots) {
+    const name = registry.findCity(root.slug).name;
+    assert(root.title.startsWith(`Flower Delivery in ${name}`) && root.title.endsWith(' | Fresh Petals'), root.slug);
+    assert.equal(root.h1, `Flower delivery in ${name}`, root.slug);
     assert.equal(root.sections.length, 0);
     assert(/^\d{4}-\d{2}-\d{2}$/.test(root.updated));
     const copy = JSON.stringify(root);

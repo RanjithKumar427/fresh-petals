@@ -1,6 +1,6 @@
 // City pages (/locations/<city>): one entry per published hub in
-// src/data/serviceCities.ts. The layout is shared (CityHubPage.astro); the
-// words here are written for each city, not produced by swapping a name.
+// src/data/serviceCities.ts. The headings describe delivery consistently.
+// Each authored hub has its own introduction, selections and buying advice.
 //
 // What a hub may say. Each city has an editorial emphasis (what the page
 // leads with). It is a starting point for the page, not a measured ranking
@@ -16,6 +16,7 @@
 import type { LandingFaq, LandingLink } from "./seoLanding";
 import type { GarlandFilterKey } from "./garlandRules";
 import { GARLAND_PILOT_CODES } from "./garlandCollections";
+import { findCity, type ServiceCity } from "./serviceCities";
 
 export type HubSource =
   /** The first `each` bouquets of every launch group (roses, mixed, lilies). */
@@ -88,13 +89,33 @@ const CUSTOM: LandingLink = { href: "/custom-orders", label: "Custom orders" };
 /** Last material update to the shopping and delivery information shared by every city page. */
 export const CITY_DELIVERY_CONTENT_UPDATED = "2026-12-03";
 
-export const CITY_HUBS: CityHub[] = [
+type AuthoredHub = Omit<CityHub, "title" | "h1">;
+
+const DELIVERY_TITLE_ALIASES: Partial<Record<string, string>> = {
+  bengaluru: "Bangalore",
+  gurugram: "Gurgaon",
+  kochi: "Cochin",
+  mangaluru: "Mangalore",
+  mysuru: "Mysore",
+  thiruvananthapuram: "Trivandrum",
+  visakhapatnam: "Vizag",
+};
+
+function deliveryHeadings(city: Pick<ServiceCity, "slug" | "name">): Pick<CityHub, "title" | "h1"> {
+  const alias = DELIVERY_TITLE_ALIASES[city.slug];
+  const titleCity = alias ? `${city.name} (${alias})` : city.name;
+  const specialty = city.slug === "vijayawada" ? " | Poola Mala" : "";
+  return {
+    title: `Flower Delivery in ${titleCity}${specialty} | Fresh Petals`,
+    h1: `Flower delivery in ${city.name}`,
+  };
+}
+
+const authoredHubs: AuthoredHub[] = [
   {
     slug: "bengaluru",
-    title: "Bengaluru (Bangalore) Flower Delivery | 2-Hour Options | Fresh Petals",
     description:
       "Order fresh flowers in Bengaluru for delivery or pre-order pickup at KR Market. Ask about 2-hour flower delivery for eligible orders. Timing confirmed on WhatsApp.",
-    h1: "Flower delivery in Bengaluru",
     updated: "2026-12-03",
     emphasis: "Bouquets for gifts, wedding garlands and pooja flowers.",
     intro: [
@@ -179,15 +200,12 @@ export const CITY_HUBS: CityHub[] = [
 
   {
     slug: "hyderabad",
-    title: "Send Flowers to Hyderabad | Birthday & Anniversary Bouquets | Fresh Petals",
     description:
       "Send flowers to Hyderabad: bouquets chosen for birthdays and anniversaries, and made-to-order garlands for a ceremony. Tell us the date; price and availability on WhatsApp.",
-    h1: "Send flowers to Hyderabad",
     updated: "2026-11-16",
-    emphasis: "This page starts with gifts for a birthday or an anniversary, then garlands for a ceremony.",
+    emphasis: "Birthday and anniversary bouquets, and made-to-order wedding garlands.",
     intro: [
-      "This page is arranged by occasion — a birthday, an anniversary or a ceremony at home — so start with the occasion and choose from the designs listed for it.",
-      "When you write to us, give the date first. We confirm what can be made for that day in Hyderabad, the price and the delivery details on WhatsApp.",
+      "Sending flowers to Hyderabad? Choose a bouquet for the occasion, or pick a garland by design code and tell us the ceremony date.",
     ],
     sections: [
       {
@@ -247,10 +265,8 @@ export const CITY_HUBS: CityHub[] = [
 
   {
     slug: "chennai",
-    title: "Flowers in Chennai | Wedding Garlands, Jasmine & Pooja Flowers | Fresh Petals",
     description:
       "Flowers for delivery in Chennai: compare rose, lotus and tuberose wedding garlands, jasmine and gajra, and flowers for a pooja. Price and availability confirmed on WhatsApp.",
-    h1: "Flowers for delivery in Chennai",
     updated: "2026-10-13",
     emphasis: "This page starts with comparing garlands, then jasmine and gajra, then flowers for a pooja.",
     intro: [
@@ -320,10 +336,8 @@ export const CITY_HUBS: CityHub[] = [
 
   {
     slug: "pune",
-    title: "Flower Bouquets for Delivery in Pune | Fresh Petals",
     description:
       "Bouquets for delivery in Pune, chosen by occasion: what suits a birthday or an anniversary, and whether to send a wrapped bouquet or flowers in a vase. Price on WhatsApp.",
-    h1: "Bouquets for delivery in Pune",
     updated: "2026-10-13",
     emphasis: "This page starts with choosing a bouquet by occasion, then how the gift is presented.",
     intro: [
@@ -380,10 +394,8 @@ export const CITY_HUBS: CityHub[] = [
 
   {
     slug: "mumbai",
-    title: "Send a Bouquet to Mumbai | Birthday & Anniversary Flowers | Fresh Petals",
     description:
       "Send a bouquet to someone in Mumbai: what we need from you as the sender, and designs for birthdays and anniversaries. Date, price and delivery details confirmed on WhatsApp.",
-    h1: "Send a bouquet to Mumbai",
     updated: "2026-10-13",
     emphasis: "This page starts with what a sender needs to give us, then designs for birthdays and anniversaries.",
     intro: [
@@ -450,10 +462,8 @@ export const CITY_HUBS: CityHub[] = [
 
   {
     slug: "delhi",
-    title: "Send Flowers to Delhi | Choose by Occasion or Flower | Fresh Petals",
     description:
       "Flowers for delivery in Delhi: start from the occasion, a birthday or an anniversary, or from the flower, roses, lilies or a mixed bouquet. Price and date confirmed on WhatsApp.",
-    h1: "Send flowers to Delhi",
     updated: "2026-10-13",
     emphasis: "Two ways in: by the occasion, or by the kind of flower.",
     intro: [
@@ -510,10 +520,8 @@ export const CITY_HUBS: CityHub[] = [
 
   {
     slug: "gurugram",
-    title: "Flowers for Delivery in Gurugram (Gurgaon) | Home or Office | Fresh Petals",
     description:
       "Flowers for a home or an office in Gurugram (Gurgaon): whether to send a wrapped bouquet or a vase arrangement, and the receiving details we need. Price confirmed on WhatsApp.",
-    h1: "Flowers for a home or office in Gurugram",
     updated: "2026-10-13",
     emphasis: "Decide where the flowers will be received first; the right design follows from that.",
     intro: [
@@ -566,10 +574,8 @@ export const CITY_HUBS: CityHub[] = [
 
   {
     slug: "noida",
-    title: "Send Flowers to Noida | Design, Message & Gift Details | Fresh Petals",
     description:
       "Sending flowers to someone in Noida: choose the design, write the card message and give the recipient's details. Noida and Greater Noida are listed separately. Price on WhatsApp.",
-    h1: "Send flowers to someone in Noida",
     updated: "2026-10-13",
     emphasis: "Three things to settle for a gift: the design, the message, and the recipient's details.",
     intro: [
@@ -624,10 +630,8 @@ export const CITY_HUBS: CityHub[] = [
 
   {
     slug: "kolkata",
-    title: "Send Flowers to Kolkata | Family Birthdays & Anniversaries | Fresh Petals",
     description:
       "Flowers for family in Kolkata (Calcutta): designs for a birthday or an anniversary, and how rose, lily and mixed bouquets compare. Date, price and delivery confirmed on WhatsApp.",
-    h1: "Flowers for family in Kolkata",
     updated: "2026-11-16",
     emphasis: "For a parent's, sibling's or relative's day: who it is for, then roses, lilies or mixed.",
     intro: [
@@ -689,10 +693,8 @@ export const CITY_HUBS: CityHub[] = [
 
   {
     slug: "ahmedabad",
-    title: "Flower Bouquets for Delivery in Ahmedabad | Colour & Presentation | Fresh Petals",
     description:
       "Bouquets for delivery in Ahmedabad (Amdavad): compare designs by colour and by how they are presented, and how to choose when the price is quoted, not displayed.",
-    h1: "Bouquets for delivery in Ahmedabad",
     updated: "2026-10-13",
     emphasis: "Compare by colour, then by presentation, then ask for the price.",
     intro: [
@@ -752,10 +754,8 @@ export const CITY_HUBS: CityHub[] = [
 
   {
     slug: "jaipur",
-    title: "Flowers in Jaipur | Bouquets & Wedding Garland Designs | Fresh Petals",
     description:
       "Flowers for delivery in Jaipur: gift bouquets, and wedding garland (varmala, jaimala) designs to choose by photograph and code, with what a ceremony enquiry needs.",
-    h1: "Bouquets and wedding garlands for Jaipur",
     updated: "2026-10-13",
     emphasis: "Gift bouquets first, then choosing a garland design and what a ceremony enquiry needs.",
     intro: [
@@ -816,10 +816,8 @@ export const CITY_HUBS: CityHub[] = [
 
   {
     slug: "coimbatore",
-    title: "Flowers in Coimbatore | Garlands, Jasmine & Pooja Flowers | Fresh Petals",
     description:
       "Flowers for delivery in Coimbatore (Kovai): browse rose, lotus and tuberose garland designs separately, and choose the right form of jasmine and pooja flowers.",
-    h1: "Garlands, jasmine and pooja flowers for Coimbatore",
     updated: "2026-10-19",
     emphasis: "Garlands one flower group at a time, then the forms jasmine and pooja flowers come in.",
     intro: [
@@ -884,10 +882,8 @@ export const CITY_HUBS: CityHub[] = [
 
   {
     slug: "visakhapatnam",
-    title: "Send Flowers to Visakhapatnam (Vizag) | Bouquets & Ceremony Flowers | Fresh Petals",
     description:
       "Flowers for Visakhapatnam (Vizag): send a bouquet as a gift, and arrange flowers for a ceremony as a separate request. Each is confirmed on WhatsApp for your date.",
-    h1: "Bouquets and ceremony flowers for Visakhapatnam",
     updated: "2026-11-16",
     emphasis: "Two requests that are best kept apart: a bouquet to send, and flowers for a ceremony.",
     intro: [
@@ -941,10 +937,8 @@ export const CITY_HUBS: CityHub[] = [
 
   {
     slug: "vijayawada",
-    title: "Poola Mala in Vijayawada | Wedding Garland Designs by Code | Fresh Petals",
     description:
       "Poola mala (wedding garlands) for Vijayawada: choose a photographed design by its code, say whether you need one or a pair, and give the ceremony date. Price on WhatsApp.",
-    h1: "Poola mala designs for Vijayawada",
     updated: "2026-10-13",
     emphasis: "Three things settle a poola mala order: the design code, one or a pair, and the ceremony date.",
     intro: [
@@ -1003,10 +997,8 @@ export const CITY_HUBS: CityHub[] = [
 
   {
     slug: "mysuru",
-    title: "Flowers in Mysuru (Mysore) | Jasmine, Pooja Flowers & Bouquets | Fresh Petals",
     description:
       "Flowers for delivery in Mysuru (Mysore): loose jasmine or strung gajra, what to tell us for a pooja, and bouquets to give. Availability and price confirmed on WhatsApp.",
-    h1: "Jasmine, pooja flowers and bouquets for Mysuru",
     updated: "2026-10-19",
     emphasis: "Loose jasmine or strings first, then what a pooja needs, then a bouquet to give.",
     intro: [
@@ -1064,6 +1056,12 @@ export const CITY_HUBS: CityHub[] = [
   },
 ];
 
+export const CITY_HUBS: CityHub[] = authoredHubs.map((hub) => {
+  const city = findCity(hub.slug);
+  if (!city?.serviceable || city.slug !== hub.slug) throw new Error(`Invalid delivery hub: ${hub.slug}`);
+  return { ...hub, ...deliveryHeadings(city) };
+});
+
 export const cityHub = (slug: string | undefined): CityHub | null => CITY_HUBS.find((hub) => hub.slug === slug) ?? null;
 
 /** Shown on every hub: what the photographs are, and what they are not. */
@@ -1077,12 +1075,11 @@ export const HUB_PHOTO_NOTE =
  * WhatsApp. No advice sections (those are written per city), no local story.
  * Its content is the full catalogue, rendered by the city page template.
  */
-export function catalogueRoot(city: { slug: string; name: string; state: string }, cityCount: number): CityHub {
+export function catalogueRoot(city: Pick<ServiceCity, "slug" | "name">, cityCount: number): CityHub {
   return {
     slug: city.slug,
-    title: `Flower Delivery in ${city.name} | Fresh Petals`,
-    description: `Order bouquets, wedding garlands and pooja flowers for delivery in ${city.name}, ${city.state}: the full Fresh Petals catalogue by collection. Price and date confirmed on WhatsApp.`,
-    h1: `Flower delivery in ${city.name}`,
+    ...deliveryHeadings(city),
+    description: `Browse bouquets, wedding garlands and pooja flowers for delivery in ${city.name}. Confirm availability, delivery timing and price on WhatsApp.`,
     updated: CITY_DELIVERY_CONTENT_UPDATED,
     emphasis: "Bouquets, wedding garlands and pooja flowers.",
     intro: [

@@ -116,8 +116,9 @@ for (const city of cities) {
   const doc = parse(response.text);
   check(doc.canonical === ORIGIN + path, `${path} canonical is itself (${doc.canonical})`);
   check(!/noindex/.test(doc.robots), `${path} is indexable`);
-  check(doc.h1s.length === 1 && doc.h1s[0].includes(city.name), `${path} has one H1 naming ${city.name} (${doc.h1s.join(" | ")})`);
-  check(doc.title.includes(city.name) && doc.title.endsWith("| Fresh Petals"), `${path} title names the city`);
+  check(doc.h1s.length === 1 && doc.h1s[0] === `Flower delivery in ${city.name}`, `${path} has the delivery H1 (${doc.h1s.join(" | ")})`);
+  check(doc.title.startsWith(`Flower Delivery in ${city.name}`) && doc.title.endsWith(" | Fresh Petals"), `${path} title targets flower delivery (${doc.title})`);
+  check(doc.text.includes(`online florist serving ${city.name}.`), `${path} explains the online florist service`);
   check(doc.quick.length >= 2 && doc.quick.every((href) => crawlable(href) || href.startsWith("#")), `${path} quick links are crawlable (${doc.quick.join(", ")})`);
   const collections = new Set(doc.links.map((link) => pathOf(link.href)).filter((href) => /^\/(categories|occasions)\//.test(href)));
   for (const needed of ["/categories/bouquets", "/categories/garlands", "/categories/pooja-flowers", "/categories/car-decoration", "/occasions/birthday", "/occasions/anniversary"]) check(collections.has(needed), `${path} links ${needed}`);
